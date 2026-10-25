@@ -4,5 +4,7 @@ out
 .env
 .env.local
 .env.*.local
-.vercel
+.open-next
+.wrangler
+.dev.vars*
 *.tsbuildinfo
