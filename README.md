@@ -35,3 +35,4 @@ This build accepts **card payments through Stripe Checkout**. A QR code links to
 ## Build
 
 `npm run build`
+deployment pushing
