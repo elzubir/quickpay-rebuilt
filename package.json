@@ -6,10 +6,11 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint .",
+    "lint": "next lint",
     "cf:build": "opennextjs-cloudflare build",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
-    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy"
+    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.57.0",
@@ -26,8 +27,6 @@
     "@types/react-dom": "^19.0.0",
     "typescript": "^5.7.2",
     "@opennextjs/cloudflare": "^1.14.0",
-    "wrangler": "^4.45.0",
-    "eslint": "^9.0.0",
-    "eslint-config-next": "15.2.4"
+    "wrangler": "^4.45.0"
   }
 }
