@@ -1,0 +1,45 @@
+-- Run this in the Supabase SQL editor before configuring live payments.
+create extension if not exists pgcrypto;
+create table if not exists public.staff_profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  display_name text not null check (length(trim(display_name)) between 1 and 100),
+  role text not null default 'staff' check (role in ('owner', 'admin', 'staff')),
+  active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+create table if not exists public.payment_transactions (
+  id uuid primary key default gen_random_uuid(),
+  stripe_session_id text not null unique,
+  stripe_payment_intent_id text,
+  amount_pence integer not null check (amount_pence > 0),
+  currency text not null default 'GBP' check (currency = 'GBP'),
+  status text not null check (status in ('paid', 'refunded', 'payment_failed')),
+  staff_id uuid references public.staff_profiles(id) on delete set null,
+  reference text,
+  refunded_pence integer not null default 0 check (refunded_pence >= 0),
+  paid_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists payment_transactions_paid_at_idx on public.payment_transactions(paid_at desc);
+create index if not exists payment_transactions_staff_id_idx on public.payment_transactions(staff_id);
+create table if not exists public.qr_scans (
+  id bigint generated always as identity primary key,
+  staff_id uuid references public.staff_profiles(id) on delete set null,
+  scanned_at timestamptz not null default now()
+);
+alter table public.staff_profiles enable row level security;
+alter table public.payment_transactions enable row level security;
+alter table public.qr_scans enable row level security;
+-- No client policies are created: clients must not read or write the financial ledger directly.
+revoke all on public.staff_profiles, public.payment_transactions, public.qr_scans from anon, authenticated;
+create or replace function public.quickpay_payment_summary()
+returns table (paid_count bigint, paid_total_pence bigint, today_total_pence bigint, refunded_total_pence bigint)
+language sql security definer set search_path = public as $$
+  select count(*) filter (where status = 'paid'),
+         coalesce(sum(amount_pence - refunded_pence) filter (where status = 'paid'),0),
+         coalesce(sum(amount_pence - refunded_pence) filter (where status = 'paid' and paid_at >= date_trunc('day', now())),0),
+         coalesce(sum(refunded_pence),0)
+  from public.payment_transactions;
+$$;
+revoke all on function public.quickpay_payment_summary() from public, anon, authenticated;
