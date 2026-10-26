@@ -87,6 +87,26 @@ export default function StaffPage() {
     await load(token);
   }
 
+  async function resetPin(s: Staff) {
+    if (!token || !window.confirm(`Reset the passcode for ${s.display_name}? Their existing passcode will stop working immediately.`)) return;
+    setBusy(true); setMessage("");
+    try {
+      const r = await fetch("/api/staff/reset-pin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify({ staffId: s.id })
+      });
+      const d = await r.json();
+      if (!r.ok) throw Error(d.error || "Unable to reset passcode.");
+      setMessage(`New passcode for ${d.displayName}: ${d.pin}. Copy it now and give it directly to them; it will not be shown again.`);
+      await load(token);
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : "Unable to reset passcode.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const payUrl = typeof window !== "undefined" ? window.location.origin + "/?staff=" + encodeURIComponent(data?.profile.id || "") : "";
   return <main className="staff-shell staff-shell-wide">
     <Link href="/" className="staff-back"><ArrowLeft size={16}/> Back to checkout</Link>
