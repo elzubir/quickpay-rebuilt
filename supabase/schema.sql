@@ -71,3 +71,26 @@ language sql security definer set search_path = public as $$
   from public.payment_transactions;
 $$;
 revoke all on function public.quickpay_payment_summary() from public, anon, authenticated;
+
+
+-- Independent Barcelona football fundraiser; rows are written only by the signature-verified Stripe webhook.
+create table if not exists public.fundraising_contributions (
+  id uuid primary key default gen_random_uuid(),
+  stripe_session_id text not null unique,
+  stripe_payment_intent_id text unique,
+  amount_pence bigint not null check (amount_pence > 0),
+  currency text not null default 'gbp' check (currency = 'gbp'),
+  status text not null default 'paid' check (status in ('paid', 'partially_refunded', 'refunded')),
+  supporter_name text,
+  supporter_email text not null,
+  supporter_message text,
+  anonymous boolean not null default false,
+  refunded_pence bigint not null default 0 check (refunded_pence >= 0 and refunded_pence <= amount_pence),
+  paid_at timestamptz not null default now(),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists fundraising_contributions_paid_at_idx on public.fundraising_contributions(paid_at desc);
+create index if not exists fundraising_contributions_status_idx on public.fundraising_contributions(status);
+alter table public.fundraising_contributions enable row level security;
+revoke all on public.fundraising_contributions from anon, authenticated;
