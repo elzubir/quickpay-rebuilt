@@ -33,7 +33,6 @@ export default function Home() {
   async function pay(){
     setBusy(true);setError("");setPaymentStatus("");
     try{
-      if(!publishableKey) throw new Error("Stripe payments are not configured yet. Please contact the business.");
       const response=await fetch("/api/checkout",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({amount,reference,staffId:staffId.trim()||undefined})});
       const data=await response.json();
       if(!response.ok)throw new Error(data.error||"Unable to start checkout.");
