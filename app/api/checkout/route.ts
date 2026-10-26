@@ -17,10 +17,9 @@ export async function POST(request: Request) {
       const { data, error } = await db.from("staff_profiles").select("id,active").eq("id", staffId).maybeSingle();
       if (error || !data || data.active !== true) return NextResponse.json({ error: "That staff code is not active." }, { status: 400 });
     }
-    const stripe = new Stripe(secret);
-    const base = process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin;
-    const session = await stripe.checkout.sessions.create({ mode: "payment", ui_mode: "hosted", billing_address_collection: "auto", phone_number_collection: { enabled: false }, automatic_tax: { enabled: false }, allow_promotion_codes: false, submit_type: "auto", integration_identifier: "hosted_web_0001", origin_context: "web", line_items: [{ price_data: { currency: "gbp", unit_amount: Math.round(amount * 100), product_data: { name: "QuickPay service payment", description: reference ? `Reference: ${reference}` : "Payment" } }, quantity: 1 }], success_url: `${base}/success?session_id={CHECKOUT_SESSION_ID}`, cancel_url: `${base}/?cancelled=1` });
-    return NextResponse.json({ url: session.url });
+    const stripe = new Stripe(secret, { apiVersion: "2026-03-25.dahlia" });
+    const session = await stripe.checkout.sessions.create({ ui_mode: "form", mode: "payment", billing_address_collection: "auto", phone_number_collection: { enabled: false }, automatic_tax: { enabled: false }, submit_type: "auto", integration_identifier: "custom_embedded_web_0001", line_items: [{ price_data: { currency: "gbp", unit_amount: Math.round(amount * 100), product_data: { name: "QuickPay service payment", description: reference ? `Reference: ${reference}` : "Payment" } }, quantity: 1 }] });
+    return NextResponse.json({ client_secret: session.client_secret });
   } catch (error) {
     console.error("checkout_error", error instanceof Error ? error.message : "unknown");
     return NextResponse.json({ error: "We could not start checkout. Check the payment setup and try again." }, { status: 500 });
