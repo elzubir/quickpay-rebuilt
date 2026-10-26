@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getStaffContext } from "@/lib/staff-auth";
-import { hashPin, verifyPin } from "@/lib/pin-auth";
+import { digestPin, hashPin } from "@/lib/pin-auth";
 
 export const runtime = "nodejs";
 
@@ -16,9 +16,9 @@ export async function POST(request: Request) {
     if (!displayName) return NextResponse.json({ error: "Enter the staff member's name." }, { status: 400 });
     if (!/^\d{6,10}$/.test(pin)) return NextResponse.json({ error: "Passcodes must contain 6–10 digits." }, { status: 400 });
 
-    const { data: existing, error: readError } = await ctx.db.from("staff_profiles").select("id,pin_hash").not("pin_hash", "is", null).limit(500);
+    const { data: existing, error: readError } = await ctx.db.from("staff_profiles").select("id").eq("pin_digest", digestPin(pin)).maybeSingle();
     if (readError) throw readError;
-    if ((existing || []).some(p => verifyPin(pin, p.pin_hash))) return NextResponse.json({ error: "That passcode is already in use. Choose a different one." }, { status: 409 });
+    if (existing) return NextResponse.json({ error: "That passcode is already in use. Choose a different one." }, { status: 409 });
 
     const fakeEmail = `pin-${randomUUID()}@accounts.quickpay.invalid`;
     const { data: created, error: createError } = await ctx.db.auth.admin.createUser({
@@ -27,7 +27,7 @@ export async function POST(request: Request) {
     });
     if (createError || !created.user) return NextResponse.json({ error: createError?.message || "Could not create staff account." }, { status: 500 });
     const { error: saveError } = await ctx.db.from("staff_profiles").insert({
-      id: created.user.id, username: `staff-${randomUUID().slice(0, 8)}`, email: null, display_name: displayName, role: "staff", active: true, pin_hash: hashPin(pin)
+      id: created.user.id, username: `staff-${randomUUID().slice(0, 8)}`, email: null, display_name: displayName, role: "staff", active: true, pin_hash: hashPin(pin), pin_digest: digestPin(pin)
     });
     if (saveError) {
       await ctx.db.auth.admin.deleteUser(created.user.id);
