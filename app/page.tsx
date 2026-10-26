@@ -12,7 +12,7 @@ export default function Home() {
   const checkoutUrl=useMemo(()=>{if(typeof window==="undefined")return "";const u=new URL(window.location.href);u.search="";u.searchParams.set("amount",amount);if(reference.trim())u.searchParams.set("reference",reference.trim());if(staffId.trim())u.searchParams.set("staff",staffId.trim());return u.toString();},[amount,reference,staffId]);
 
   async function pay(){
-    setBusy(true);setError("");setPaymentStatus("");
+    setBusy(true);setError("");
     try{
       const response=await fetch("/api/checkout",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({amount,reference,staffId:staffId.trim()||undefined})});
       const data=await response.json();
