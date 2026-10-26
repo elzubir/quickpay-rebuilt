@@ -15,7 +15,6 @@ export async function POST(request: Request) {
     const displayName = typeof body.displayName === "string" ? body.displayName.trim().slice(0, 100) : "";
     if (!displayName) return NextResponse.json({ error: "Enter the staff member's name." }, { status: 400 });
     if (!/^\d{6,10}$/.test(pin)) return NextResponse.json({ error: "Passcodes must contain 6–10 digits." }, { status: 400 });
-    if (pin === process.env.QUICKPAY_OWNER_PIN?.trim()) return NextResponse.json({ error: "Choose a different passcode; that code is reserved for the owner." }, { status: 409 });
 
     const { data: existing, error: readError } = await ctx.db.from("staff_profiles").select("id,pin_hash").not("pin_hash", "is", null).limit(500);
     if (readError) throw readError;
