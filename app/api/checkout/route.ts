@@ -32,7 +32,7 @@ export async function POST(request: Request) {
       quantity: 1
     }];
     if (donationPence > 0) lineItems.push({
-      price_data: { currency: "gbp", unit_amount: donationPence, product_data: { name: "Barcelona football fundraiser contribution", description: "Optional contribution towards the £10,000 Barcelona training-trip goal by 28 February 2027." } },
+      price_data: { currency: "gbp", unit_amount: donationPence, product_data: { name: "Barcelona football fundraiser contribution", description: "Optional contribution towards the £10,000 Barcelona training-trip goal by February 2027." } },
       quantity: 1
     });
     const session = await stripe.checkout.sessions.create({
