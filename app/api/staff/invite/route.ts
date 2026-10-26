@@ -1,23 +1,42 @@
+import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getStaffContext } from "@/lib/staff-auth";
-export const runtime="nodejs";
-export async function POST(request:Request){
- const ctx=await getStaffContext(request);if("error" in ctx)return ctx.error;
- if(ctx.profile.role!=="owner")return NextResponse.json({error:"Only the owner can add staff."},{status:403});
- try{
-  const body=await request.json() as {email?:unknown;displayName?:unknown};
-  const email=typeof body.email==="string"?body.email.trim().toLowerCase():"",displayName=typeof body.displayName==="string"?body.displayName.trim().slice(0,100):"";
-  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return NextResponse.json({error:"Enter a valid staff email address."},{status:400});
-  if(!displayName)return NextResponse.json({error:"Enter the staff member's name."},{status:400});
-  if(email===(process.env.QUICKPAY_OWNER_EMAIL||"elzubirkuk@gmail.com").trim().toLowerCase())return NextResponse.json({error:"The owner email cannot be added as a staff member."},{status:400});
-  const {data:existing}=await ctx.db.from("staff_profiles").select("id,active").eq("email",email).maybeSingle();
-  if(existing?.active)return NextResponse.json({error:"That email is already on the staff team."},{status:409});
-  const redirectTo=(process.env.NEXT_PUBLIC_APP_URL||"https://quickpay-rebuilt.vercel.app").replace(/\/$/,"")+"/staff";
-  const {data:invited,error:inviteError}=await ctx.db.auth.admin.inviteUserByEmail(email,{redirectTo,data:{full_name:displayName}});
-  let user=invited?.user||null;
-  if(inviteError||!user){const {data:listed,error:listError}=await ctx.db.auth.admin.listUsers({page:1,perPage:1000});user=!listError?(listed.users.find(u=>u.email?.toLowerCase()===email)||null):null;if(!user)return NextResponse.json({error:inviteError?.message||"Could not invite this email. Check Supabase Auth settings."},{status:400});}
-  const {error:saveError}=await ctx.db.from("staff_profiles").upsert({id:user.id,email,display_name:displayName,role:"staff",active:true},{onConflict:"id"});
-  if(saveError)return NextResponse.json({error:"The account exists but the staff profile could not be saved. Apply the latest staff portal schema in Supabase."},{status:500});
-  return NextResponse.json({ok:true,message:"Staff member added. They can sign in using an email link.",staff:{email,display_name:displayName}});
- }catch(e){console.error("staff_invite_error",e instanceof Error?e.message:"unknown");return NextResponse.json({error:"Unable to add staff. Check server and Supabase configuration."},{status:500});}
+import { hashPin, verifyPin } from "@/lib/pin-auth";
+
+export const runtime = "nodejs";
+
+export async function POST(request: Request) {
+  const ctx = await getStaffContext(request);
+  if ("error" in ctx) return ctx.error;
+  if (ctx.profile.role !== "owner") return NextResponse.json({ error: "Only the owner can add staff." }, { status: 403 });
+  try {
+    const body = await request.json() as { pin?: unknown; displayName?: unknown };
+    const pin = typeof body.pin === "string" ? body.pin.trim() : "";
+    const displayName = typeof body.displayName === "string" ? body.displayName.trim().slice(0, 100) : "";
+    if (!displayName) return NextResponse.json({ error: "Enter the staff member's name." }, { status: 400 });
+    if (!/^\d{6,10}$/.test(pin)) return NextResponse.json({ error: "Passcodes must contain 6–10 digits." }, { status: 400 });
+    if (pin === process.env.QUICKPAY_OWNER_PIN?.trim()) return NextResponse.json({ error: "Choose a different passcode; that code is reserved for the owner." }, { status: 409 });
+
+    const { data: existing, error: readError } = await ctx.db.from("staff_profiles").select("id,pin_hash").not("pin_hash", "is", null).limit(500);
+    if (readError) throw readError;
+    if ((existing || []).some(p => verifyPin(pin, p.pin_hash))) return NextResponse.json({ error: "That passcode is already in use. Choose a different one." }, { status: 409 });
+
+    const fakeEmail = `pin-${randomUUID()}@accounts.quickpay.invalid`;
+    const { data: created, error: createError } = await ctx.db.auth.admin.createUser({
+      email: fakeEmail, email_confirm: true, password: randomUUID() + randomUUID(),
+      user_metadata: { full_name: displayName, quickpay_pin_account: true }
+    });
+    if (createError || !created.user) return NextResponse.json({ error: createError?.message || "Could not create staff account." }, { status: 500 });
+    const { error: saveError } = await ctx.db.from("staff_profiles").insert({
+      id: created.user.id, email: null, display_name: displayName, role: "staff", active: true, pin_hash: hashPin(pin)
+    });
+    if (saveError) {
+      await ctx.db.auth.admin.deleteUser(created.user.id);
+      throw saveError;
+    }
+    return NextResponse.json({ ok: true, message: `${displayName} can now sign in using their passcode.` });
+  } catch (error) {
+    console.error("staff_pin_account_create_error", error instanceof Error ? error.message : "unknown");
+    return NextResponse.json({ error: "Could not create the account. Ensure the PIN-login migration has been applied." }, { status: 500 });
+  }
 }
