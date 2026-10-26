@@ -14,7 +14,7 @@ export async function POST(request:Request){
   if(existing?.active)return NextResponse.json({error:"That email is already on the staff team."},{status:409});
   const redirectTo=(process.env.NEXT_PUBLIC_APP_URL||"https://quickpay-rebuilt.vercel.app").replace(/\/$/,"")+"/staff";
   const {data:invited,error:inviteError}=await ctx.db.auth.admin.inviteUserByEmail(email,{redirectTo,data:{full_name:displayName}});
-  let user=invited.user;
+  let user=invited?.user||null;
   if(inviteError||!user){const {data:listed,error:listError}=await ctx.db.auth.admin.listUsers({page:1,perPage:1000});user=!listError?(listed.users.find(u=>u.email?.toLowerCase()===email)||null):null;if(!user)return NextResponse.json({error:inviteError?.message||"Could not invite this email. Check Supabase Auth settings."},{status:400});}
   const {error:saveError}=await ctx.db.from("staff_profiles").upsert({id:user.id,email,display_name:displayName,role:"staff",active:true},{onConflict:"id"});
   if(saveError)return NextResponse.json({error:"The account exists but the staff profile could not be saved. Apply the latest staff portal schema in Supabase."},{status:500});
