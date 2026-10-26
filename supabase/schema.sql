@@ -1,14 +1,18 @@
--- Run this in the Supabase SQL editor before configuring live payments.
+-- QuickPay database schema. Safe to run repeatedly before configuring live payments.
 create extension if not exists pgcrypto;
+
 create table if not exists public.staff_profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   email text,
   display_name text not null check (length(trim(display_name)) between 1 and 100),
   role text not null default 'staff' check (role in ('owner', 'admin', 'staff')),
   active boolean not null default true,
+  pin_hash text,
   created_at timestamptz not null default now()
 );
+alter table public.staff_profiles add column if not exists pin_hash text;
 create unique index if not exists staff_profiles_email_lower_unique on public.staff_profiles (lower(email)) where email is not null;
+
 create table if not exists public.payment_transactions (
   id uuid primary key default gen_random_uuid(),
   stripe_session_id text not null unique,
@@ -27,16 +31,26 @@ create table if not exists public.payment_transactions (
 create index if not exists payment_transactions_paid_at_idx on public.payment_transactions(paid_at desc);
 create index if not exists payment_transactions_customer_email_idx on public.payment_transactions (lower(customer_email));
 create index if not exists payment_transactions_staff_id_idx on public.payment_transactions(staff_id);
+
 create table if not exists public.qr_scans (
   id bigint generated always as identity primary key,
   staff_id uuid references public.staff_profiles(id) on delete set null,
   scanned_at timestamptz not null default now()
 );
+
+create table if not exists public.staff_pin_login_attempts (
+  id bigint generated always as identity primary key,
+  ip_hash text not null,
+  attempted_at timestamptz not null default now()
+);
+create index if not exists staff_pin_login_attempts_ip_time_idx on public.staff_pin_login_attempts(ip_hash, attempted_at desc);
+
 alter table public.staff_profiles enable row level security;
 alter table public.payment_transactions enable row level security;
 alter table public.qr_scans enable row level security;
--- No client policies are created: clients must not read or write the financial ledger directly.
-revoke all on public.staff_profiles, public.payment_transactions, public.qr_scans from anon, authenticated;
+alter table public.staff_pin_login_attempts enable row level security;
+revoke all on public.staff_profiles, public.payment_transactions, public.qr_scans, public.staff_pin_login_attempts from anon, authenticated;
+
 create or replace function public.quickpay_payment_summary()
 returns table (paid_count bigint, paid_total_pence bigint, today_total_pence bigint, refunded_total_pence bigint)
 language sql security definer set search_path = public as $$
