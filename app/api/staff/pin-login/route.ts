@@ -18,24 +18,29 @@ export async function POST(request: Request) {
     if ((count || 0) >= 10) return NextResponse.json({ error: "Too many attempts. Please wait 15 minutes and try again." }, { status: 429 });
     await db.from("staff_pin_login_attempts").insert({ ip_hash: ipHash });
 
-    const ownerPin = process.env.QUICKPAY_OWNER_PIN?.trim();
     const ownerEmail = (process.env.QUICKPAY_OWNER_EMAIL || "elzubirkuk@gmail.com").trim().toLowerCase();
-    if (ownerPin && pin === ownerPin) {
-      let { data: profile } = await db.from("staff_profiles").select("id,email,display_name,role,active").eq("email", ownerEmail).maybeSingle();
-      if (!profile) {
+    const bootstrapPin = process.env.QUICKPAY_OWNER_PIN?.trim();
+    let { data: ownerProfile } = await db.from("staff_profiles").select("id,email,display_name,role,active,pin_hash").eq("email", ownerEmail).maybeSingle();
+
+    if (ownerProfile?.pin_hash && ownerProfile.active && verifyPin(pin, ownerProfile.pin_hash)) {
+      return NextResponse.json({ token: createPinSession(ownerProfile.id) });
+    }
+
+    if ((!ownerProfile || !ownerProfile.pin_hash) && bootstrapPin && pin === bootstrapPin) {
+      if (!ownerProfile) {
         const { data: users, error: usersError } = await db.auth.admin.listUsers({ page: 1, perPage: 1000 });
         if (usersError) throw usersError;
         const owner = users.users.find(u => u.email?.toLowerCase() === ownerEmail);
         if (!owner) return NextResponse.json({ error: "Owner account is not provisioned. Check QUICKPAY_OWNER_EMAIL and Supabase Auth users." }, { status: 503 });
         const { data: created, error } = await db.from("staff_profiles").upsert({ id: owner.id, email: ownerEmail, display_name: "QuickPay Owner", role: "owner", active: true, pin_hash: hashPin(pin) }, { onConflict: "id" }).select("id,email,display_name,role,active").single();
         if (error) throw error;
-        profile = created;
+        ownerProfile = created;
       } else {
-        const { data: refreshed, error } = await db.from("staff_profiles").update({ role: "owner", active: true, pin_hash: hashPin(pin) }).eq("id", profile.id).select("id,email,display_name,role,active").single();
+        const { data: refreshed, error } = await db.from("staff_profiles").update({ role: "owner", active: true, pin_hash: hashPin(pin) }).eq("id", ownerProfile.id).select("id,email,display_name,role,active").single();
         if (error) throw error;
-        profile = refreshed;
+        ownerProfile = refreshed;
       }
-      return NextResponse.json({ token: createPinSession(profile.id) });
+      return NextResponse.json({ token: createPinSession(ownerProfile.id) });
     }
 
     const { data: profiles, error } = await db.from("staff_profiles").select("id,pin_hash").eq("active", true).eq("role", "staff").not("pin_hash", "is", null).limit(500);
