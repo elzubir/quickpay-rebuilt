@@ -40,6 +40,9 @@ export default function StaffPage() {
     if (saved) { setToken(saved); void load(saved).catch(() => { window.sessionStorage.removeItem("quickpay_pin_session"); setToken(""); setData(null); }); }
   }, []);
 
+  function appendDigit(digit: string) { setPin(value => value.length < 10 ? value + digit : value); }
+  function removeDigit() { setPin(value => value.slice(0, -1)); }
+
   async function login(e: React.FormEvent) {
     e.preventDefault(); setBusy(true); setMessage("");
     try {
@@ -112,7 +115,7 @@ export default function StaffPage() {
         <button className="logout-button" onClick={()=>{if(token){setBusy(true);void load(token).catch(e=>setMessage(e.message)).finally(()=>setBusy(false));}}}><RefreshCw size={14}/> Refresh dashboard</button>
       </> : <>
         <div className="eyebrow">STAFF ACCESS · PASSCODE ONLY</div><h1>Enter your passcode.</h1><p>Use the numeric passcode given to you by the QuickPay owner. No email address or username is needed.</p>
-        <form onSubmit={e=>void login(e)}><label htmlFor="pin">Passcode</label><input id="pin" type="password" inputMode="numeric" pattern="[0-9]{6,10}" minLength={6} maxLength={10} autoComplete="current-password" required value={pin} onChange={e=>setPin(e.target.value.replace(/\D/g,"").slice(0,10))} placeholder="Enter 6–10 digit passcode"/><button className="pay-button" disabled={busy}><LockKeyhole size={16}/>{busy ? "Signing in…" : "Sign in"} <ShieldCheck size={16}/></button></form>
+        <form onSubmit={e=>void login(e)}><label htmlFor="pin">Passcode</label><input id="pin" type="password" inputMode="numeric" pattern="[0-9]{6,10}" minLength={6} maxLength={10} autoComplete="current-password" required value={pin} onChange={e=>setPin(e.target.value.replace(/\D/g,"").slice(0,10))} placeholder="Type passcode or use keypad"/><div className="pin-dots" aria-label={`${pin.length} digits entered`}>{Array.from({length:10},(_,i)=><span key={i} className={i<pin.length?"pin-dot pin-dot-filled":"pin-dot"}>{i<pin.length?"●":"○"}</span>)}</div><div className="pin-keypad" aria-label="Numeric passcode keypad">{["1","2","3","4","5","6","7","8","9","clear","0","delete"].map(key=><button key={key} type="button" className={`pin-key ${key==="clear"||key==="delete"?"pin-key-action":""}`} aria-label={key==="clear"?"Clear passcode":key==="delete"?"Delete last digit":`Digit ${key}`} onClick={()=>key==="clear"?setPin(""):key==="delete"?removeDigit():appendDigit(key)}>{key==="clear"?"Clear":key==="delete"?"⌫":key}</button>)}</div><button className="pay-button" disabled={busy}><LockKeyhole size={16}/>{busy ? "Signing in…" : "Sign in"} <ShieldCheck size={16}/></button></form>
         {message && <div className="staff-message" role="alert">{message}</div>}
         <small>Passcodes are checked securely. Accounts can be disabled by the owner at any time.</small>
       </>}
