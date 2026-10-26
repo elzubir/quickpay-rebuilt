@@ -9,12 +9,15 @@ create table if not exists public.staff_profiles (
   role text not null default 'staff' check (role in ('owner', 'admin', 'staff')),
   active boolean not null default true,
   pin_hash text,
+  pin_digest text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
 alter table public.staff_profiles add column if not exists email text;
 alter table public.staff_profiles add column if not exists display_name text;
 alter table public.staff_profiles add column if not exists pin_hash text;
+alter table public.staff_profiles add column if not exists pin_digest text;
+create unique index if not exists staff_profiles_pin_digest_unique on public.staff_profiles(pin_digest) where pin_digest is not null;
 create unique index if not exists staff_profiles_email_lower_unique on public.staff_profiles (lower(email)) where email is not null;
 
 create table if not exists public.payment_transactions (
