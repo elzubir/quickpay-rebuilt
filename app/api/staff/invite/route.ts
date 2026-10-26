@@ -7,12 +7,12 @@ export async function POST(request:Request){
  try{
   const body=await request.json() as {email?:unknown;displayName?:unknown};
   const email=typeof body.email==="string"?body.email.trim().toLowerCase():"",displayName=typeof body.displayName==="string"?body.displayName.trim().slice(0,100):"";
-  if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))return NextResponse.json({error:"Enter a valid staff email address."},{status:400});
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return NextResponse.json({error:"Enter a valid staff email address."},{status:400});
   if(!displayName)return NextResponse.json({error:"Enter the staff member's name."},{status:400});
   if(email===(process.env.QUICKPAY_OWNER_EMAIL||"elzubirkuk@gmail.com").trim().toLowerCase())return NextResponse.json({error:"The owner email cannot be added as a staff member."},{status:400});
   const {data:existing}=await ctx.db.from("staff_profiles").select("id,active").eq("email",email).maybeSingle();
   if(existing?.active)return NextResponse.json({error:"That email is already on the staff team."},{status:409});
-  const redirectTo=(process.env.NEXT_PUBLIC_APP_URL||"https://quickpay-rebuilt.vercel.app").replace(/\\/$/,"")+"/staff";
+  const redirectTo=(process.env.NEXT_PUBLIC_APP_URL||"https://quickpay-rebuilt.vercel.app").replace(/\/$/,"")+"/staff";
   const {data:invited,error:inviteError}=await ctx.db.auth.admin.inviteUserByEmail(email,{redirectTo,data:{full_name:displayName}});
   let user=invited.user;
   if(inviteError||!user){const {data:listed,error:listError}=await ctx.db.auth.admin.listUsers({page:1,perPage:1000});user=!listError?(listed.users.find(u=>u.email?.toLowerCase()===email)||null):null;if(!user)return NextResponse.json({error:inviteError?.message||"Could not invite this email. Check Supabase Auth settings."},{status:400});}
