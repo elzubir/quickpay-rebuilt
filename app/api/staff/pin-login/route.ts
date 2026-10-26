@@ -11,7 +11,7 @@ export async function POST(request: Request) {
     if (!/^\d{6,10}$/.test(pin)) return NextResponse.json({ error: "Enter your 6–10 digit passcode." }, { status: 400 });
 
     const db = supabaseAdmin();
-    const forwarded = request.headers.get("x-real-ip")?.trim() || request.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() || "unknown";
+    const forwarded = request.headers.get("x-real-ip")?.trim() || request.headers.get("x-forwarded-for")?.split(",").pop()?.trim() || "unknown";
     const ipHash = digestIp(forwarded);
     const since = new Date(Date.now() - 15 * 60 * 1000).toISOString();
     const { count } = await db.from("staff_pin_login_attempts").select("id", { count: "exact", head: true }).eq("ip_hash", ipHash).gte("attempted_at", since);
