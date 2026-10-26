@@ -17,14 +17,15 @@ export async function POST(request: Request) {
       const { data, error } = await db.from("staff_profiles").select("id,active").eq("id", staffId).maybeSingle();
       if (error || !data || data.active !== true) return NextResponse.json({ error: "That staff code is not active." }, { status: 400 });
     }
-    // Apple Pay and Google Pay are wallet options provided through Stripe's card payment method.
-    // Explicitly allowing card-backed payments prevents Stripe from resolving an empty payment-method set.
-    // Eligible customers can still see Apple Pay / Google Pay wallet buttons when enabled in Stripe.
+    // Use Stripe-hosted Checkout so Stripe can render eligible Apple Pay and Google Pay buttons.
+    // Hosted Checkout redirects back to the site after payment or cancellation, so no client confirm returnUrl is needed.
     const stripe = new Stripe(secret, { apiVersion: "2026-09-30.endive" });
+    const siteUrl = new URL(request.url).origin;
     const session = await stripe.checkout.sessions.create({
-      ui_mode: "form",
       mode: "payment",
       allowed_payment_method_types: ["card"],
+      success_url: `${siteUrl}/?payment=success&session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${siteUrl}/?payment=cancelled`,
       billing_address_collection: "auto",
       phone_number_collection: { enabled: false },
       automatic_tax: { enabled: false },
@@ -42,7 +43,8 @@ export async function POST(request: Request) {
         quantity: 1
       }]
     });
-    return NextResponse.json({ client_secret: session.client_secret });
+    if (!session.url) throw new Error("Stripe did not return a hosted Checkout URL.");
+    return NextResponse.json({ url: session.url });
   } catch (error) {
     console.error("checkout_error", error instanceof Error ? error.message : "unknown");
     return NextResponse.json({ error: "We could not start checkout. Check the payment setup and try again." }, { status: 500 });
