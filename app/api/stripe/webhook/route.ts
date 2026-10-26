@@ -100,18 +100,15 @@ export async function POST(request: Request) {
             if (updateError) throw updateError;
           }
         } else if (charge.refunded) {
-          const { error } = await db.from("fundraising_contributions").update({
-            status: "refunded",
-            refunded_pence: 1000000000,
-            updated_at: new Date().toISOString()
-          }).eq("stripe_payment_intent_id", paymentIntentId);
-          // If this checkout included a donation, store the actual refunded contribution amount rather than a value above the table constraint.
-          if (error) {
-            const { data } = await db.from("fundraising_contributions").select("amount_pence").eq("stripe_payment_intent_id", paymentIntentId).maybeSingle();
-            if (data) {
-              const { error: corrected } = await db.from("fundraising_contributions").update({ status: "refunded", refunded_pence: data.amount_pence, updated_at: new Date().toISOString() }).eq("stripe_payment_intent_id", paymentIntentId);
-              if (corrected) throw corrected;
-            }
+          const { data, error } = await db.from("fundraising_contributions").select("amount_pence").eq("stripe_payment_intent_id", paymentIntentId).maybeSingle();
+          if (error) throw error;
+          if (data) {
+            const { error: updateError } = await db.from("fundraising_contributions").update({
+              status: "refunded",
+              refunded_pence: Number(data.amount_pence),
+              updated_at: new Date().toISOString()
+            }).eq("stripe_payment_intent_id", paymentIntentId);
+            if (updateError) throw updateError;
           }
         }
       }
