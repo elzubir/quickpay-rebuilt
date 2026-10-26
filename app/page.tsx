@@ -37,8 +37,8 @@ export default function Home() {
       const response=await fetch("/api/checkout",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({amount,reference,staffId:staffId.trim()||undefined})});
       const data=await response.json();
       if(!response.ok)throw new Error(data.error||"Unable to start checkout.");
-      if(!data.client_secret)throw new Error("The payment provider did not return a checkout client secret.");
-      setClientSecret(data.client_secret);
+      if(!data.url)throw new Error("The payment provider did not return a Checkout URL.");
+      window.location.assign(data.url);
     }catch(e){setError(e instanceof Error?e.message:"Something went wrong.");setBusy(false);}
   }
 
