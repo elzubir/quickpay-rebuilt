@@ -35,7 +35,7 @@ The Checkout Studio parameters were applied to:
 
 `allow_promotion_codes` and `origin_context` are intentionally absent because they are not present in the current Field Intents.
 
-The embedded Checkout Session is pinned to API version `2026-03-25.dahlia`. The server Stripe SDK was upgraded from `17.7.0` to `23.0.0` so the integration uses a current SDK capable of the requested Dahlia API version.
+The checkout and webhook server clients use API version `2026-09-30.endive`, matching the API version supported by the installed Stripe SDK typings and the current Stripe Dashboard version. This replaces the earlier `2026-03-25.dahlia` setting, which caused the TypeScript build to fail.
 
 ## Setup and Next Steps
 
@@ -45,7 +45,7 @@ The embedded Checkout Session is pinned to API version `2026-03-25.dahlia`. The 
 4. The browser loads Stripe.js directly from `https://js.stripe.com/dahlia/stripe.js`; it is not bundled or self-hosted.
 5. Use Stripe test mode and test keys while validating checkout.
 6. Confirm the existing Stripe webhook is configured in the Stripe Dashboard and points to `/api/stripe/webhook` with the matching signing secret.
-7. Test the complete embedded flow: enter an amount/reference, create the session, verify the Stripe form renders inside the page, complete a test payment, and verify the existing webhook/payment ledger records the payment.
+7. Test the complete embedded flow: enter an amount/reference, create the session, verify the Stripe form renders inside the page, complete a test payment, and verify webhook delivery/ledger updates.
 8. When moving to production, switch the publishable key, secret key, and webhook signing secret to the production values and verify the production webhook endpoint.
 
 ## Project Structure
@@ -53,7 +53,7 @@ The embedded Checkout Session is pinned to API version `2026-03-25.dahlia`. The 
 No new server route was created. The existing integration was upgraded in place:
 
 - [app/api/checkout/route.ts](app/api/checkout/route.ts) — creates the embedded Checkout Session and returns `client_secret` JSON.
-- [app/api/stripe/webhook/route.ts](app/api/stripe/webhook/route.ts) — existing webhook handling, pinned to the same Dahlia API version.
+- [app/api/stripe/webhook/route.ts](app/api/stripe/webhook/route.ts) — verifies signed webhook events and updates the Supabase payment ledger.
 - [app/layout.tsx](app/layout.tsx) — loads Stripe.js directly from Stripe's Dahlia URL.
 - [app/page.tsx](app/page.tsx) — initializes the embedded Checkout Form SDK, mounts the form, and confirms payments.
 - [app/success/page.tsx](app/success/page.tsx) — existing page retained; embedded checkout no longer redirects to it as part of Session creation.
@@ -63,8 +63,8 @@ No new server route was created. The existing integration was upgraded in place:
 
 1. The customer enters the payment amount, optional reference, and optional staff code.
 2. The existing server-side checkout endpoint validates the inputs and staff code.
-3. The server creates a `mode: "payment"`, `ui_mode: "form"` Checkout Session using API version `2026-03-25.dahlia` and returns its `client_secret` as JSON.
-4. The browser initializes Stripe with `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, creates the Checkout Form SDK instance with the configured appearance, and mounts it into the page.
+3. The server creates a `mode: "payment"`, `ui_mode: "form"` Checkout Session using API version `2026-09-30.endive` and returns its `client_secret` as JSON.
+4. The browser initializes Stripe with `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, creates the Checkout Form SDK instance with the configured appearance, and mounts the form.
 5. Stripe renders the payment form inside its hosted iframe. The confirm event calls the Checkout SDK's confirmation action.
 6. The existing signed webhook remains responsible for recording verified payment results in the Supabase payment ledger.
 
