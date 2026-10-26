@@ -40,6 +40,7 @@ export async function POST(request: Request) {
         if (error) throw error;
         ownerProfile = refreshed;
       }
+      if (!ownerProfile) return NextResponse.json({ error: "Owner profile could not be created." }, { status: 503 });
       return NextResponse.json({ token: createPinSession(ownerProfile.id) });
     }
 
