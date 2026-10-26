@@ -41,7 +41,7 @@ export async function POST(request: Request) {
       cancel_url: `${site}/?payment=cancelled`,
       ...(customerEmail ? { customer_email: customerEmail } : {}),
       metadata: { reference, staff_id: staffId || "", customer_email: customerEmail, base_amount_pence: String(basePence), fundraiser_donation_pence: String(donationPence), fundraiser: donationPence > 0 ? "barcelona_espanyol_2027" : "" },
-      payment_intent_data: { metadata: { reference, staff_id: staffId || "", fundraiser_donation_pence: String(donationPence), fundraiser: donationPence > 0 ? "barcelona_espanyol_2027" : "" } },
+      payment_intent_data: { metadata: { reference, staff_id: staffId || "", base_amount_pence: String(basePence), fundraiser_donation_pence: String(donationPence), fundraiser: donationPence > 0 ? "barcelona_espanyol_2027" : "" } },
       billing_address_collection: "auto",
       phone_number_collection: { enabled: false },
       automatic_tax: { enabled: false },
