@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
-import { createPinSession, digestIp, hashPin, verifyPin } from "@/lib/pin-auth";
+import { createPinSession, digestIp, digestPin, hashPin, verifyPin } from "@/lib/pin-auth";
 
 export const runtime = "nodejs";
 
@@ -20,7 +20,7 @@ export async function POST(request: Request) {
 
     const ownerEmail = (process.env.QUICKPAY_OWNER_EMAIL || "elzubirkuk@gmail.com").trim().toLowerCase();
     const bootstrapPin = process.env.QUICKPAY_OWNER_PIN?.trim();
-    let { data: ownerProfile } = await db.from("staff_profiles").select("id,email,display_name,role,active,pin_hash").eq("email", ownerEmail).maybeSingle();
+    let { data: ownerProfile } = await db.from("staff_profiles").select("id,email,display_name,role,active,pin_hash,pin_digest").eq("email", ownerEmail).maybeSingle();
 
     if (ownerProfile?.pin_hash && ownerProfile.active && verifyPin(pin, ownerProfile.pin_hash)) {
       return NextResponse.json({ token: createPinSession(ownerProfile.id) });
@@ -32,11 +32,11 @@ export async function POST(request: Request) {
         if (usersError) throw usersError;
         const owner = users.users.find(u => u.email?.toLowerCase() === ownerEmail);
         if (!owner) return NextResponse.json({ error: "Owner account is not provisioned. Check QUICKPAY_OWNER_EMAIL and Supabase Auth users." }, { status: 503 });
-        const { data: created, error } = await db.from("staff_profiles").upsert({ id: owner.id, email: ownerEmail, username: "quickpay-owner", display_name: "QuickPay Owner", role: "owner", active: true, pin_hash: hashPin(pin) }, { onConflict: "id" }).select("id,email,display_name,role,active").single();
+        const { data: created, error } = await db.from("staff_profiles").upsert({ id: owner.id, email: ownerEmail, username: "quickpay-owner", display_name: "QuickPay Owner", role: "owner", active: true, pin_hash: hashPin(pin), pin_digest: digestPin(pin) }, { onConflict: "id" }).select("id,email,display_name,role,active").single();
         if (error) throw error;
         ownerProfile = created;
       } else {
-        const { data: refreshed, error } = await db.from("staff_profiles").update({ role: "owner", active: true, pin_hash: hashPin(pin) }).eq("id", ownerProfile.id).select("id,email,display_name,role,active").single();
+        const { data: refreshed, error } = await db.from("staff_profiles").update({ role: "owner", active: true, pin_hash: hashPin(pin), pin_digest: digestPin(pin) }).eq("id", ownerProfile.id).select("id,email,display_name,role,active").single();
         if (error) throw error;
         ownerProfile = refreshed;
       }
@@ -44,7 +44,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ token: createPinSession(ownerProfile.id) });
     }
 
-    const { data: profiles, error } = await db.from("staff_profiles").select("id,pin_hash").eq("active", true).eq("role", "staff").not("pin_hash", "is", null).limit(500);
+    const { data: profiles, error } = await db.from("staff_profiles").select("id,pin_hash").eq("active", true).eq("role", "staff").eq("pin_digest", digestPin(pin)).limit(2);
     if (error) throw error;
     const match = (profiles || []).find(p => verifyPin(pin, p.pin_hash));
     if (!match) return NextResponse.json({ error: "Incorrect passcode or inactive account." }, { status: 401 });
