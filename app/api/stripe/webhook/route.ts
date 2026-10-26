@@ -1,2 +1,124 @@
-import {NextResponse} from "next/server";import Stripe from "stripe";import {supabaseAdmin} from "@/lib/supabase-admin";export const runtime="nodejs";
-export async function POST(request:Request){const secret=process.env.STRIPE_SECRET_KEY,wh=process.env.STRIPE_WEBHOOK_SECRET;if(!secret||!wh)return NextResponse.json({error:"Webhook is not configured."},{status:503});const sig=request.headers.get("stripe-signature");if(!sig)return NextResponse.json({error:"Missing signature."},{status:400});const raw=await request.text();let event:Stripe.Event;try{event=new Stripe(secret,{apiVersion:"2026-09-30.endive"}).webhooks.constructEvent(raw,sig,wh)}catch{return NextResponse.json({error:"Invalid webhook signature."},{status:400})}try{const db=supabaseAdmin();if(event.type==="checkout.session.completed"||event.type==="checkout.session.async_payment_succeeded"){const s=event.data.object as Stripe.Checkout.Session;if(s.payment_status==="paid"&&s.amount_total&&s.amount_total>0){const email=s.customer_details?.email||s.customer_email||s.metadata?.customer_email||null;const {error}=await db.from("payment_transactions").upsert({stripe_session_id:s.id,stripe_payment_intent_id:typeof s.payment_intent==="string"?s.payment_intent:null,amount_pence:s.amount_total,currency:(s.currency||"gbp").toUpperCase(),status:"paid",staff_id:s.metadata?.staff_id||null,reference:s.metadata?.reference||null,customer_email:email?.toLowerCase()||null,paid_at:new Date().toISOString()},{onConflict:"stripe_session_id",ignoreDuplicates:true});if(error)throw error;}}else if(event.type==="charge.refunded"){const charge=event.data.object as Stripe.Charge;if(charge.payment_intent){const id=typeof charge.payment_intent==="string"?charge.payment_intent:charge.payment_intent.id;const {error}=await db.from("payment_transactions").update({status:charge.refunded?"refunded":"paid",refunded_pence:charge.amount_refunded,updated_at:new Date().toISOString()}).eq("stripe_payment_intent_id",id);if(error)throw error;}}return NextResponse.json({received:true})}catch(e){console.error("webhook_ledger_error",e instanceof Error?e.message:"unknown");return NextResponse.json({error:"Ledger update failed; provider will retry."},{status:500})}}
+import { NextResponse } from "next/server";
+import Stripe from "stripe";
+import { supabaseAdmin } from "@/lib/supabase-admin";
+export const runtime = "nodejs";
+const CAMPAIGN = "barcelona_espanyol_2027";
+
+export async function POST(request: Request) {
+  const secret = process.env.STRIPE_SECRET_KEY;
+  const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+  if (!secret || !webhookSecret) return NextResponse.json({ error: "Webhook is not configured." }, { status: 503 });
+  const signature = request.headers.get("stripe-signature");
+  if (!signature) return NextResponse.json({ error: "Missing signature." }, { status: 400 });
+  const raw = await request.text();
+  const stripe = new Stripe(secret, { apiVersion: "2026-09-30.endive" });
+  let event: Stripe.Event;
+  try { event = stripe.webhooks.constructEvent(raw, signature, webhookSecret); }
+  catch { return NextResponse.json({ error: "Invalid webhook signature." }, { status: 400 }); }
+
+  try {
+    const db = supabaseAdmin();
+    if (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") {
+      const session = event.data.object as Stripe.Checkout.Session;
+      if (session.payment_status === "paid" && session.amount_total && session.amount_total > 0) {
+        const email = session.customer_details?.email || session.customer_email || session.metadata?.supporter_email || session.metadata?.customer_email || "";
+        const paymentIntentId = typeof session.payment_intent === "string" ? session.payment_intent : session.payment_intent?.id || null;
+        const metadata = session.metadata || {};
+        const isDirectFundraiser = metadata.fundraiser === CAMPAIGN && !metadata.base_amount_pence;
+        if (isDirectFundraiser) {
+          if (!email) throw new Error("Fundraiser payment has no supporter email.");
+          const { error } = await db.from("fundraising_contributions").upsert({
+            stripe_session_id: session.id,
+            stripe_payment_intent_id: paymentIntentId,
+            amount_pence: session.amount_total,
+            currency: (session.currency || "gbp").toLowerCase(),
+            status: "paid",
+            supporter_name: metadata.supporter_name || null,
+            supporter_email: email.toLowerCase(),
+            supporter_message: metadata.supporter_message || null,
+            anonymous: metadata.anonymous === "true",
+            refunded_pence: 0,
+            paid_at: new Date().toISOString()
+          }, { onConflict: "stripe_session_id", ignoreDuplicates: true });
+          if (error) throw error;
+        } else {
+          const basePence = Math.max(0, Math.min(session.amount_total, Number(metadata.base_amount_pence) || session.amount_total));
+          const { error } = await db.from("payment_transactions").upsert({
+            stripe_session_id: session.id,
+            stripe_payment_intent_id: paymentIntentId,
+            amount_pence: basePence,
+            currency: (session.currency || "gbp").toUpperCase(),
+            status: "paid",
+            staff_id: metadata.staff_id || null,
+            reference: metadata.reference || null,
+            customer_email: email.toLowerCase() || null,
+            paid_at: new Date().toISOString()
+          }, { onConflict: "stripe_session_id", ignoreDuplicates: true });
+          if (error) throw error;
+          const donationPence = Math.max(0, Math.min(1000000, Number(metadata.fundraiser_donation_pence) || 0));
+          if (donationPence > 0) {
+            if (!email) throw new Error("Fundraiser add-on has no supporter email.");
+            const { error: donationError } = await db.from("fundraising_contributions").upsert({
+              stripe_session_id: session.id,
+              stripe_payment_intent_id: paymentIntentId,
+              amount_pence: donationPence,
+              currency: (session.currency || "gbp").toLowerCase(),
+              status: "paid",
+              supporter_name: null,
+              supporter_email: email.toLowerCase(),
+              supporter_message: null,
+              anonymous: true,
+              refunded_pence: 0,
+              paid_at: new Date().toISOString()
+            }, { onConflict: "stripe_session_id", ignoreDuplicates: true });
+            if (donationError) throw donationError;
+          }
+        }
+      }
+    } else if (event.type === "charge.refunded") {
+      const charge = event.data.object as Stripe.Charge;
+      const paymentIntentId = typeof charge.payment_intent === "string" ? charge.payment_intent : charge.payment_intent?.id;
+      if (paymentIntentId) {
+        const { error: paymentError } = await db.from("payment_transactions").update({
+          status: charge.refunded ? "refunded" : "paid",
+          refunded_pence: charge.amount_refunded,
+          updated_at: new Date().toISOString()
+        }).eq("stripe_payment_intent_id", paymentIntentId);
+        if (paymentError) throw paymentError;
+        const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
+        const isDirectFundraiser = paymentIntent.metadata?.fundraiser === CAMPAIGN && !paymentIntent.metadata?.base_amount_pence;
+        if (isDirectFundraiser) {
+          const { data, error } = await db.from("fundraising_contributions").select("amount_pence").eq("stripe_payment_intent_id", paymentIntentId).maybeSingle();
+          if (error) throw error;
+          if (data) {
+            const refunded = Math.min(Number(data.amount_pence), charge.amount_refunded);
+            const { error: updateError } = await db.from("fundraising_contributions").update({
+              status: refunded >= Number(data.amount_pence) ? "refunded" : refunded > 0 ? "partially_refunded" : "paid",
+              refunded_pence: refunded,
+              updated_at: new Date().toISOString()
+            }).eq("stripe_payment_intent_id", paymentIntentId);
+            if (updateError) throw updateError;
+          }
+        } else if (charge.refunded) {
+          const { error } = await db.from("fundraising_contributions").update({
+            status: "refunded",
+            refunded_pence: 1000000000,
+            updated_at: new Date().toISOString()
+          }).eq("stripe_payment_intent_id", paymentIntentId);
+          // If this checkout included a donation, store the actual refunded contribution amount rather than a value above the table constraint.
+          if (error) {
+            const { data } = await db.from("fundraising_contributions").select("amount_pence").eq("stripe_payment_intent_id", paymentIntentId).maybeSingle();
+            if (data) {
+              const { error: corrected } = await db.from("fundraising_contributions").update({ status: "refunded", refunded_pence: data.amount_pence, updated_at: new Date().toISOString() }).eq("stripe_payment_intent_id", paymentIntentId);
+              if (corrected) throw corrected;
+            }
+          }
+        }
+      }
+    }
+    return NextResponse.json({ received: true });
+  } catch (error) {
+    console.error("webhook_ledger_error", error instanceof Error ? error.message : "unknown");
+    return NextResponse.json({ error: "Ledger update failed; provider will retry." }, { status: 500 });
+  }
+}
