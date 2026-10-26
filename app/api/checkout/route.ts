@@ -18,13 +18,13 @@ export async function POST(request: Request) {
       if (error || !data || data.active !== true) return NextResponse.json({ error: "That staff code is not active." }, { status: 400 });
     }
     // Apple Pay and Google Pay are wallet options provided through Stripe's card payment method.
-    // Explicitly selecting card prevents Stripe from resolving an empty automatic payment-method set.
+    // Explicitly allowing card-backed payments prevents Stripe from resolving an empty payment-method set.
     // Eligible customers can still see Apple Pay / Google Pay wallet buttons when enabled in Stripe.
     const stripe = new Stripe(secret, { apiVersion: "2026-09-30.endive" });
     const session = await stripe.checkout.sessions.create({
       ui_mode: "form",
       mode: "payment",
-      payment_method_types: ["card"],
+      allowed_payment_method_types: ["card"],
       billing_address_collection: "auto",
       phone_number_collection: { enabled: false },
       automatic_tax: { enabled: false },
