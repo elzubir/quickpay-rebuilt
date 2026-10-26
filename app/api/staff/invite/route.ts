@@ -27,7 +27,7 @@ export async function POST(request: Request) {
     });
     if (createError || !created.user) return NextResponse.json({ error: createError?.message || "Could not create staff account." }, { status: 500 });
     const { error: saveError } = await ctx.db.from("staff_profiles").insert({
-      id: created.user.id, email: null, display_name: displayName, role: "staff", active: true, pin_hash: hashPin(pin)
+      id: created.user.id, username: `staff-${randomUUID().slice(0, 8)}`, email: null, display_name: displayName, role: "staff", active: true, pin_hash: hashPin(pin)
     });
     if (saveError) {
       await ctx.db.auth.admin.deleteUser(created.user.id);
