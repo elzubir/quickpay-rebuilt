@@ -4,10 +4,16 @@ This file is the single source of truth for remaining Stripe Checkout setup step
 
 ## Values to Replace
 
-No placeholder values were introduced by this integration. The existing Checkout Session already uses a real dynamic `line_items` price definition and real success/cancel URLs.
+The Checkout Session itself has no placeholder `mode` or `line_items` values: it preserves the existing one-time `payment` mode and dynamically creates the GBP line item from the amount entered by the customer.
 
 **Files containing placeholders:**
-- None.
+- [.env.example](.env.example)
+
+| Field | Current Value | What to Set |
+|-------|---------------|-------------|
+| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | `pk_test_replace_me` | Your Stripe test/live publishable key for the environment. |
+| `STRIPE_SECRET_KEY` | `sk_test_replace_me` | Your Stripe test/live secret key. Keep this server-only and never expose it to the browser. |
+| `STRIPE_WEBHOOK_SECRET` | `whsec_replace_me` | The signing secret for the Stripe webhook endpoint used by this project. |
 
 ## Configured Parameters
 
@@ -16,54 +22,62 @@ The Checkout Studio parameters were applied to:
 
 | Parameter | Value |
 |-----------|-------|
-| ui_mode | hosted |
-| mode | payment |
-| billing_address_collection | auto |
-| phone_number_collection.enabled | false |
-| automatic_tax.enabled | false |
-| allow_promotion_codes | false |
-| submit_type | auto |
-| integration_identifier | hosted_web_0001 |
-| origin_context | web |
+| `ui_mode` | `form` |
+| `mode` | `payment` |
+| `billing_address_collection` | `auto` |
+| `phone_number_collection.enabled` | `false` |
+| `automatic_tax.enabled` | `false` |
+| `submit_type` | `auto` |
+| `integration_identifier` | `custom_embedded_web_0001` |
+| `line_items` | Existing dynamic GBP `price_data` line item preserved |
 
-`payment_method_collection` is intentionally omitted because this Checkout Session uses `mode: "payment"`; the configured rule only includes it for subscriptions.
+`payment_method_collection` is intentionally omitted because this is a one-time `payment` session; the supplied rule only includes it when `mode` is `subscription`.
 
-The project uses Stripe SDK `17.7.0`, so the configured `ui_mode` is `hosted` rather than `hosted_page`.
+`allow_promotion_codes` and `origin_context` are intentionally absent because they are not present in the current Field Intents.
+
+The embedded Checkout Session is pinned to API version `2026-03-25.dahlia`. The server Stripe SDK was upgraded from `17.7.0` to `23.0.0` so the integration uses a current SDK capable of the requested Dahlia API version.
 
 ## Setup and Next Steps
 
-- Set `STRIPE_SECRET_KEY` in the deployment environment. Never commit secret keys.
-- Keep the existing `NEXT_PUBLIC_APP_URL` configured for the deployed site so the success and cancel URLs resolve to the correct domain. If it is absent, the checkout route falls back to the request origin.
-- Use Stripe test mode and test keys while validating checkout.
-- Confirm the existing Stripe webhook is configured in the Stripe Dashboard and points to the project's `/api/stripe/webhook` endpoint before relying on verified payment fulfillment.
-- Test the complete flow: enter an amount/reference, start checkout, complete a Stripe test payment, return to `/success`, and verify the existing webhook/payment ledger handling.
-- When moving to production, replace the test Stripe secret with the production secret and verify the production webhook endpoint/signing secret.
+1. Set `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, `STRIPE_SECRET_KEY`, and `STRIPE_WEBHOOK_SECRET` in the deployment environment. Do not commit real keys.
+2. Keep `NEXT_PUBLIC_APP_URL` configured for the deployed site where it is used elsewhere by the application.
+3. Install dependencies so the updated `stripe` SDK (`^23.0.0`) is installed.
+4. The browser loads Stripe.js directly from `https://js.stripe.com/dahlia/stripe.js`; it is not bundled or self-hosted.
+5. Use Stripe test mode and test keys while validating checkout.
+6. Confirm the existing Stripe webhook is configured in the Stripe Dashboard and points to `/api/stripe/webhook` with the matching signing secret.
+7. Test the complete embedded flow: enter an amount/reference, create the session, verify the Stripe form renders inside the page, complete a test payment, and verify the existing webhook/payment ledger records the payment.
+8. When moving to production, switch the publishable key, secret key, and webhook signing secret to the production values and verify the production webhook endpoint.
 
 ## Project Structure
 
-No new application route or infrastructure was created. The existing Checkout endpoint was updated in place:
+No new server route was created. The existing integration was upgraded in place:
 
-- [app/api/checkout/route.ts](app/api/checkout/route.ts) — creates the hosted Stripe Checkout Session.
-- [app/api/stripe/webhook/route.ts](app/api/stripe/webhook/route.ts) — existing Stripe webhook/payment handling.
-- [app/success/page.tsx](app/success/page.tsx) — existing post-checkout success page.
+- [app/api/checkout/route.ts](app/api/checkout/route.ts) — creates the embedded Checkout Session and returns `client_secret` JSON.
+- [app/api/stripe/webhook/route.ts](app/api/stripe/webhook/route.ts) — existing webhook handling, pinned to the same Dahlia API version.
+- [app/layout.tsx](app/layout.tsx) — loads Stripe.js directly from Stripe's Dahlia URL.
+- [app/page.tsx](app/page.tsx) — initializes the embedded Checkout Form SDK, mounts the form, and confirms payments.
+- [app/success/page.tsx](app/success/page.tsx) — existing page retained; embedded checkout no longer redirects to it as part of Session creation.
+- [.env.example](.env.example) — documents the publishable key alongside existing server-only Stripe configuration.
 
 ## Flow Overview
 
-1. The customer submits the QuickPay payment amount and optional reference.
-2. The existing server-side checkout endpoint validates the amount and staff code.
-3. The server creates a Stripe Checkout Session in `payment` mode using the configured Checkout Studio parameters.
-4. Stripe hosts the payment page and redirects the customer to the existing success URL after checkout or back to the existing cancel URL if checkout is cancelled.
-5. The existing webhook handles Stripe payment events and the project's verified-payment flow.
+1. The customer enters the payment amount, optional reference, and optional staff code.
+2. The existing server-side checkout endpoint validates the inputs and staff code.
+3. The server creates a `mode: "payment"`, `ui_mode: "form"` Checkout Session using API version `2026-03-25.dahlia` and returns its `client_secret` as JSON.
+4. The browser initializes Stripe with `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, creates the Checkout Form SDK instance with the configured appearance, and mounts it into the page.
+5. Stripe renders the payment form inside its hosted iframe. The confirm event calls the Checkout SDK's confirmation action.
+6. The existing signed webhook remains responsible for recording verified payment results in the Supabase payment ledger.
 
 ## Testing
 
-Use Stripe test mode and Stripe's official test payment details. Do not use real card details in test mode.
+Use Stripe test mode and Stripe's official test card numbers. Never enter real card details into test mode. Verify both successful and declined test scenarios and confirm webhook delivery/ledger updates.
 
 ## Remaining Product/Operations Checks
 
-- Confirm the actual Stripe products/prices and payment amounts match the business's intended pricing model.
-- Confirm fulfillment/order tracking is triggered only from verified Stripe webhook events, not from the browser success redirect alone.
-- Confirm payment references are carried through the existing payment ledger and receipt/email flow as intended.
+- Replace the environment placeholders above with real Stripe credentials.
+- Confirm the business's intended amount limits and dynamic line-item description.
+- Confirm fulfillment/order tracking is triggered only from verified Stripe webhook events, not from the browser UI alone.
+- Confirm payment references and staff attribution are carried through the existing payment ledger as intended.
 
 ## Resources
 
