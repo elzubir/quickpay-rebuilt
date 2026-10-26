@@ -87,6 +87,26 @@ export default function StaffPage() {
     await load(token);
   }
 
+  async function resetPin(s: Staff) {
+    if (!token || !window.confirm(`Reset the passcode for ${s.display_name}? Their existing passcode will stop working immediately.`)) return;
+    setBusy(true); setMessage("");
+    try {
+      const r = await fetch("/api/staff/reset-pin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify({ staffId: s.id })
+      });
+      const d = await r.json();
+      if (!r.ok) throw Error(d.error || "Unable to reset passcode.");
+      setMessage(`New passcode for ${d.displayName}: ${d.pin}. Copy it now and give it directly to them; it will not be shown again.`);
+      await load(token);
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : "Unable to reset passcode.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const payUrl = typeof window !== "undefined" ? window.location.origin + "/?staff=" + encodeURIComponent(data?.profile.id || "") : "";
   return <main className="staff-shell staff-shell-wide">
     <Link href="/" className="staff-back"><ArrowLeft size={16}/> Back to checkout</Link>
@@ -107,7 +127,7 @@ export default function StaffPage() {
           <div className="transaction-list"><h2><LockKeyhole size={18}/> Change your passcode</h2><form className="invite-form" onSubmit={e=>void changePin(e)}><label htmlFor="currentPin">Current passcode</label><input id="currentPin" type="password" inputMode="numeric" pattern="[0-9]{6,10}" minLength={6} maxLength={10} required value={currentPin} onChange={e=>setCurrentPin(e.target.value.replace(/\D/g,"").slice(0,10))} placeholder="Current passcode"/><label htmlFor="replacementPin">New passcode (6–10 digits)</label><input id="replacementPin" type="password" inputMode="numeric" pattern="[0-9]{6,10}" minLength={6} maxLength={10} required value={replacementPin} onChange={e=>setReplacementPin(e.target.value.replace(/\D/g,"").slice(0,10))} placeholder="New unique passcode"/><button className="pay-button" disabled={busy}>{busy ? "Updating…" : "Change passcode"}</button></form></div>
           <div className="transaction-list"><h2>Recent payments & customers</h2>{data.transactions.length ? data.transactions.map(t=><div className="transaction" key={t.id}><div><strong>{t.customerEmail || t.reference || "Service payment"}</strong><small>{t.reference && t.customerEmail ? t.reference + " · " : ""}{t.paidAt ? new Date(t.paidAt).toLocaleString("en-GB") : "Payment date pending"}</small></div><div style={{textAlign:"right"}}><strong>{money(Math.max(0,t.amountPence-t.refundedPence))}</strong><small><span className="status-pill">{t.status}</span></small></div></div>) : <p>No recorded payments yet.</p>}</div>
           {data.profile.role === "owner" && <>
-            <div className="transaction-list"><h2><Users size={18}/> Staff team</h2>{team.map(s=><div className="transaction" key={s.id}><div><strong>{s.display_name}</strong><small>{s.role} · {s.active ? "Active" : "Inactive"} · {s.scanCount || 0} scans</small></div><div style={{textAlign:"right"}}><strong>{money(s.netPence || 0)}</strong><small>{s.paidCount || 0} paid · <button className="inline-action" onClick={()=>void toggle(s)}>{s.active ? "Deactivate" : "Reactivate"}</button></small></div></div>)}</div>
+            <div className="transaction-list"><h2><Users size={18}/> Staff team</h2>{team.map(s=><div className="transaction" key={s.id}><div><strong>{s.display_name}</strong><small>{s.role} · {s.active ? "Active" : "Inactive"} · {s.scanCount || 0} scans</small></div><div style={{textAlign:"right"}}><strong>{money(s.netPence || 0)}</strong><small>{s.paidCount || 0} paid · <button className="inline-action" onClick={()=>void resetPin(s)} disabled={busy}>Reset PIN</button> · <button className="inline-action" onClick={()=>void toggle(s)}>{s.active ? "Deactivate" : "Reactivate"}</button></small></div></div>)}</div>
             <div className="transaction-list"><h2><UserPlus size={18}/> Create staff account</h2><p>Give each staff member a name and a unique numeric passcode. They only need the passcode to sign in; the name is for identification in the dashboard.</p><form className="invite-form" onSubmit={e=>void addStaff(e)}><label htmlFor="newName">Staff member name</label><input id="newName" required maxLength={100} value={newName} onChange={e=>setNewName(e.target.value)} placeholder="Display name"/><label htmlFor="newPin">Numeric passcode (6–10 digits)</label><input id="newPin" required inputMode="numeric" pattern="[0-9]{6,10}" minLength={6} maxLength={10} autoComplete="new-password" value={newPin} onChange={e=>setNewPin(e.target.value.replace(/\D/g,"").slice(0,10))} placeholder="Create unique passcode"/><button className="pay-button" disabled={busy}><UserPlus size={16}/>{busy ? "Creating…" : "Create account"}</button></form></div>
           </>}
         </div>
