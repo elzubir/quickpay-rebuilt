@@ -7,7 +7,7 @@ export async function POST(request: Request) {
   if (!secret || !webhookSecret) return NextResponse.json({ error: "Webhook is not configured." }, { status: 503 });
   const signature = request.headers.get("stripe-signature"); if (!signature) return NextResponse.json({ error: "Missing signature." }, { status: 400 });
   const rawBody = await request.text(); let event: Stripe.Event;
-  try { event = new Stripe(secret).webhooks.constructEvent(rawBody, signature, webhookSecret); } catch { return NextResponse.json({ error: "Invalid webhook signature." }, { status: 400 }); }
+  try { event = new Stripe(secret, { apiVersion: "2026-03-25.dahlia" }).webhooks.constructEvent(rawBody, signature, webhookSecret); } catch { return NextResponse.json({ error: "Invalid webhook signature." }, { status: 400 }); }
   try {
     const db = supabaseAdmin();
     if (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") {
