@@ -1,0 +1,50 @@
+import { NextResponse } from "next/server";
+import { supabaseAdmin } from "@/lib/supabase-admin";
+import { createPinSession, digestIp, hashPin, verifyPin } from "@/lib/pin-auth";
+
+export const runtime = "nodejs";
+
+export async function POST(request: Request) {
+  try {
+    const body = await request.json() as { pin?: unknown };
+    const pin = typeof body.pin === "string" ? body.pin.trim() : "";
+    if (!/^\d{6,10}$/.test(pin)) return NextResponse.json({ error: "Enter your 6–10 digit passcode." }, { status: 400 });
+
+    const db = supabaseAdmin();
+    const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+    const ipHash = digestIp(forwarded);
+    const since = new Date(Date.now() - 15 * 60 * 1000).toISOString();
+    const { count } = await db.from("staff_pin_login_attempts").select("id", { count: "exact", head: true }).eq("ip_hash", ipHash).gte("attempted_at", since);
+    if ((count || 0) >= 10) return NextResponse.json({ error: "Too many attempts. Please wait 15 minutes and try again." }, { status: 429 });
+    await db.from("staff_pin_login_attempts").insert({ ip_hash: ipHash });
+
+    const ownerPin = process.env.QUICKPAY_OWNER_PIN?.trim();
+    const ownerEmail = (process.env.QUICKPAY_OWNER_EMAIL || "elzubirkuk@gmail.com").trim().toLowerCase();
+    if (ownerPin && pin === ownerPin) {
+      let { data: profile } = await db.from("staff_profiles").select("id,email,display_name,role,active").eq("email", ownerEmail).maybeSingle();
+      if (!profile) {
+        const { data: users, error: usersError } = await db.auth.admin.listUsers({ page: 1, perPage: 1000 });
+        if (usersError) throw usersError;
+        const owner = users.users.find(u => u.email?.toLowerCase() === ownerEmail);
+        if (!owner) return NextResponse.json({ error: "Owner account is not provisioned. Check QUICKPAY_OWNER_EMAIL and Supabase Auth users." }, { status: 503 });
+        const { data: created, error } = await db.from("staff_profiles").upsert({ id: owner.id, email: ownerEmail, display_name: "QuickPay Owner", role: "owner", active: true, pin_hash: hashPin(pin) }, { onConflict: "id" }).select("id,email,display_name,role,active").single();
+        if (error) throw error;
+        profile = created;
+      } else {
+        const { data: refreshed, error } = await db.from("staff_profiles").update({ role: "owner", active: true, pin_hash: hashPin(pin) }).eq("id", profile.id).select("id,email,display_name,role,active").single();
+        if (error) throw error;
+        profile = refreshed;
+      }
+      return NextResponse.json({ token: createPinSession(profile.id) });
+    }
+
+    const { data: profiles, error } = await db.from("staff_profiles").select("id,pin_hash").eq("active", true).eq("role", "staff").not("pin_hash", "is", null).limit(500);
+    if (error) throw error;
+    const match = (profiles || []).find(p => verifyPin(pin, p.pin_hash));
+    if (!match) return NextResponse.json({ error: "Incorrect passcode or inactive account." }, { status: 401 });
+    return NextResponse.json({ token: createPinSession(match.id) });
+  } catch (error) {
+    console.error("staff_pin_login_error", error instanceof Error ? error.message : "unknown");
+    return NextResponse.json({ error: "Sign-in is temporarily unavailable. Check the staff portal database setup." }, { status: 503 });
+  }
+}
