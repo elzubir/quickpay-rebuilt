@@ -1,0 +1,30 @@
+import { NextResponse } from "next/server";
+import Stripe from "stripe";
+export const runtime = "nodejs";
+export async function POST(request: Request) {
+  try {
+    const body = await request.json() as { amount?: number; name?: string; email?: string; message?: string; anonymous?: boolean };
+    const amount = Number(body.amount);
+    const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+    if (!Number.isFinite(amount) || amount < 1 || amount > 1000 || Math.round(amount * 100) !== amount * 100) return NextResponse.json({ error: "Choose an amount between £1 and £1,000." }, { status: 400 });
+    if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return NextResponse.json({ error: "Enter a valid email address." }, { status: 400 });
+    if (!process.env.STRIPE_SECRET_KEY) return NextResponse.json({ error: "Checkout is not configured yet." }, { status: 503 });
+    const base = process.env.NEXT_PUBLIC_APP_URL?.startsWith("https://") ? process.env.NEXT_PUBLIC_APP_URL.replace(/\/+$/, "") : "https://quickpay-rebuilt.vercel.app";
+    const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: "2026-09-30.endive" });
+    const session = await stripe.checkout.sessions.create({
+      mode: "payment",
+      success_url: `${base}/fundraise/success?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${base}/fundraise?payment=cancelled#support`,
+      customer_email: email,
+      client_reference_id: "quickpay-barcelona-fundraiser",
+      metadata: { fundraiser: "barcelona_espanyol_2027", supporter_name: (body.name || "").trim().slice(0, 80), supporter_email: email, supporter_message: (body.message || "").trim().slice(0, 300), anonymous: String(body.anonymous === true) },
+      payment_intent_data: { metadata: { fundraiser: "barcelona_espanyol_2027" } },
+      line_items: [{ price_data: { currency: "gbp", unit_amount: Math.round(amount * 100), product_data: { name: "Barcelona football training fundraiser", description: "Voluntary contribution towards the £10,000 Barcelona training-trip goal." } }, quantity: 1 }]
+    });
+    if (!session.url) throw new Error("No checkout URL returned.");
+    return NextResponse.json({ url: session.url });
+  } catch (error) {
+    console.error("fundraise_checkout_error", error instanceof Error ? error.message : "unknown");
+    return NextResponse.json({ error: "Could not start checkout. Please try again." }, { status: 500 });
+  }
+}
