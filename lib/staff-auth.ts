@@ -2,7 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { NextResponse } from "next/server";
 export async function getStaffContext(request: Request) {
- const token=request.headers.get("authorization")?.replace(/^Bearer\\s+/i,"");
+ const token=request.headers.get("authorization")?.replace(/^Bearer\s+/i,"");
  if(!token)return {error:NextResponse.json({error:"Sign-in required."},{status:401})} as const;
  const url=process.env.NEXT_PUBLIC_SUPABASE_URL,anon=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
  if(!url||!anon)return {error:NextResponse.json({error:"Staff portal is not configured."},{status:503})} as const;
