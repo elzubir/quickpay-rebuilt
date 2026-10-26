@@ -32,7 +32,7 @@ export async function POST(request: Request) {
         if (usersError) throw usersError;
         const owner = users.users.find(u => u.email?.toLowerCase() === ownerEmail);
         if (!owner) return NextResponse.json({ error: "Owner account is not provisioned. Check QUICKPAY_OWNER_EMAIL and Supabase Auth users." }, { status: 503 });
-        const { data: created, error } = await db.from("staff_profiles").upsert({ id: owner.id, email: ownerEmail, display_name: "QuickPay Owner", role: "owner", active: true, pin_hash: hashPin(pin) }, { onConflict: "id" }).select("id,email,display_name,role,active").single();
+        const { data: created, error } = await db.from("staff_profiles").upsert({ id: owner.id, email: ownerEmail, username: "quickpay-owner", display_name: "QuickPay Owner", role: "owner", active: true, pin_hash: hashPin(pin) }, { onConflict: "id" }).select("id,email,display_name,role,active").single();
         if (error) throw error;
         ownerProfile = created;
       } else {
