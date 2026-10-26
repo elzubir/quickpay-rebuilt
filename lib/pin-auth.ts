@@ -42,6 +42,10 @@ export function verifyPinSession(token: string) {
   } catch { return null; }
 }
 
+export function digestPin(pin: string) {
+  return createHmac("sha256", secret()).update("quickpay-pin:" + pin).digest("hex");
+}
+
 export function digestIp(ip: string) {
   return createHmac("sha256", secret()).update(ip).digest("hex");
 }
