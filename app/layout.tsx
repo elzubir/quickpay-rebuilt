@@ -6,6 +6,9 @@ export const metadata: Metadata = {
   title: "QuickPay — Simple, secure checkout",
   description: "Fast QR-led checkout and clear payment reporting for your business.",
   applicationName: "QuickPay",
+  other: {
+    "google-adsense-account": "ca-pub-3804673073889274",
+  },
 };
 
 export default function RootLayout({
@@ -13,15 +16,15 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en-GB">
-      <body>
-        {children}
+      <head>
         <Script
           async
           src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3804673073889274"
           crossOrigin="anonymous"
-          strategy="afterInteractive"
+          strategy="beforeInteractive"
         />
-      </body>
+      </head>
+      <body>{children}</body>
     </html>
   );
 }
