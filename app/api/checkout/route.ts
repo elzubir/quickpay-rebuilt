@@ -17,20 +17,25 @@ export async function POST(request: Request) {
       const { data, error } = await db.from("staff_profiles").select("id,active").eq("id", staffId).maybeSingle();
       if (error || !data || data.active !== true) return NextResponse.json({ error: "That staff code is not active." }, { status: 400 });
     }
-    // Use Stripe-hosted Checkout so Stripe can render eligible Apple Pay and Google Pay buttons.
-    // Hosted Checkout redirects back to the site after payment or cancellation, so no client confirm returnUrl is needed.
+    // Let Stripe Dashboard dynamic payment methods choose eligible methods, including Apple Pay and Google Pay.
+    // Do not set a payment-method allowlist; it overrides Dashboard-managed method selection.
     const stripe = new Stripe(secret, { apiVersion: "2026-09-30.endive" });
-    const siteUrl = new URL(request.url).origin;
+    const configuredSiteUrl = process.env.NEXT_PUBLIC_APP_URL;
+    const siteUrl = configuredSiteUrl?.startsWith("https://")
+      ? configuredSiteUrl.replace(/\/+$/, "")
+      : "https://quickpay-rebuilt.vercel.app";
     const session = await stripe.checkout.sessions.create({
       mode: "payment",
-      allowed_payment_method_types: ["card"],
-      success_url: `${siteUrl}/?payment=success&session_id={CHECKOUT_SESSION_ID}`,
+      success_url: `${siteUrl}/success?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${siteUrl}/?payment=cancelled`,
+      metadata: {
+        reference,
+        staff_id: staffId || ""
+      },
       billing_address_collection: "auto",
       phone_number_collection: { enabled: false },
       automatic_tax: { enabled: false },
       submit_type: "auto",
-      integration_identifier: "custom_embedded_web_0001",
       line_items: [{
         price_data: {
           currency: "gbp",
