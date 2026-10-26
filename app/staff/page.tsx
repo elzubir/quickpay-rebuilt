@@ -1,14 +1,108 @@
 "use client";
-import {useEffect,useState} from "react";import Link from "next/link";import {createClient,SupabaseClient} from "@supabase/supabase-js";import {QRCodeSVG} from "qrcode.react";import {ArrowLeft,LockKeyhole,QrCode,LogOut,Users,UserPlus,Mail,RefreshCw,Copy,CheckCircle2} from "lucide-react";import "../secondary.css";
-let client:SupabaseClient|null=null;function sb(){if(client)return client;const u=process.env.NEXT_PUBLIC_SUPABASE_URL,k=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;if(!u||!k)throw Error("Staff sign-in is not configured.");client=createClient(u,k);return client;}function money(n:number){return(n/100).toLocaleString("en-GB",{style:"currency",currency:"GBP"});}
-type Tx={id:string;amountPence:number;refundedPence:number;status:string;reference:string|null;customerEmail:string|null;paidAt:string|null};type Staff={id:string;email:string|null;display_name:string;role:string;active:boolean;created_at?:string;paidCount?:number;netPence?:number;scanCount?:number};type Data={profile:{id:string;email:string;display_name:string;role:string};metrics:{paidCount:number;paidTotalPence:number;todayTotalPence:number;refundedPence:number;scanCount:number;customerCount:number};staffPerformance:Staff[];transactions:Tx[]};
-export default function StaffPage(){const[email,setEmail]=useState(""),[busy,setBusy]=useState(false),[message,setMessage]=useState(""),[data,setData]=useState<Data|null>(null),[sent,setSent]=useState(false),[newEmail,setNewEmail]=useState(""),[newName,setNewName]=useState(""),[team,setTeam]=useState<Staff[]>([]),[copied,setCopied]=useState(false);
- async function load(token:string){const r=await fetch("/api/staff/summary",{headers:{Authorization:"Bearer "+token}}),d=await r.json();if(!r.ok)throw Error(d.error||"Unable to load dashboard.");setData(d);if(d.profile.role==="owner"){const tr=await fetch("/api/staff/team",{headers:{Authorization:"Bearer "+token}}),td=await tr.json();if(tr.ok)setTeam((td.staff||[]).map((s:Staff)=>({...s,...((d.staffPerformance||[]).find((x:Staff)=>x.id===s.id)||{})})));}}
- useEffect(()=>{let alive=true;const c=sb();void c.auth.getSession().then(async({data})=>{if(alive&&data.session)try{await load(data.session.access_token)}catch(e){if(alive)setMessage(e instanceof Error?e.message:"Please sign in again.")}});const {data:sub}=c.auth.onAuthStateChange((_e,s)=>{if(alive&&s)void load(s.access_token).catch(e=>setMessage(e instanceof Error?e.message:"Unable to load dashboard."))});return()=>{alive=false;sub.subscription.unsubscribe()};},[]);
- async function login(e:React.FormEvent){e.preventDefault();setBusy(true);setMessage("");try{const {error}=await sb().auth.signInWithOtp({email:email.trim().toLowerCase(),options:{emailRedirectTo:window.location.origin+"/staff",shouldCreateUser:true}});if(error)throw error;setSent(true);setMessage("If this email is on the active staff team, a secure sign-in link has been sent.")}catch(e){const raw=e instanceof Error?e.message:"Unable to send sign-in link.";setMessage(/rate.?limit|too many requests/i.test(raw)?"Supabase has temporarily limited sign-in emails because too many were requested. Please wait before trying again; repeated clicks can extend the limit.":raw)}finally{setBusy(false)}}
- async function logout(){await sb().auth.signOut();setData(null);setTeam([]);setSent(false);setMessage("")}
- async function invite(e:React.FormEvent){e.preventDefault();if(!data)return;setBusy(true);setMessage("");try{const token=(await sb().auth.getSession()).data.session?.access_token;const r=await fetch("/api/staff/invite",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({email:newEmail,displayName:newName})}),d=await r.json();if(!r.ok)throw Error(d.error||"Unable to add staff.");setMessage(d.message);setNewEmail("");setNewName("");if(token)await load(token)}catch(e){setMessage(e instanceof Error?e.message:"Unable to add staff.")}finally{setBusy(false)}}
- async function toggle(s:Staff){const token=(await sb().auth.getSession()).data.session?.access_token;if(!token)return;const r=await fetch("/api/staff/team",{method:"PATCH",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({staffId:s.id,active:!s.active})}),d=await r.json();if(!r.ok){setMessage(d.error||"Update failed");return}await load(token)}
- const payUrl=typeof window!=="undefined"?window.location.origin+"/?staff="+encodeURIComponent(data?.profile.id||""):"";
- return <main className="staff-shell staff-shell-wide"><Link href="/" className="staff-back"><ArrowLeft size={16}/> Back to checkout</Link><div className="staff-card staff-card-wide"><div className="staff-logo"><QrCode size={23}/></div>{data?<><div className="staff-topline"><div><div className="eyebrow">{data.profile.role==="owner"?"OWNER CONSOLE":"PERSONAL STAFF DASHBOARD"}</div><h1>Hello, {data.profile.display_name}.</h1><p>{data.profile.email} · {data.profile.role}</p></div><button className="logout-button" onClick={()=>void logout()}><LogOut size={14}/> Sign out</button></div><div className="dashboard"><div className="metric-grid"><div className="metric"><span>{data.profile.role==="owner"?"Team net earnings":"Your net earnings"}</span><strong>{money(data.metrics.paidTotalPence)}</strong></div><div className="metric"><span>Today</span><strong>{money(data.metrics.todayTotalPence)}</strong></div><div className="metric"><span>Successful payments</span><strong>{data.metrics.paidCount}</strong></div><div className="metric"><span>Unique customers with email</span><strong>{data.metrics.customerCount}</strong></div><div className="metric"><span>QR scans</span><strong>{data.metrics.scanCount}</strong></div><div className="metric"><span>Refunds recorded</span><strong>{money(data.metrics.refundedPence)}</strong></div></div><div className="staff-qr-panel"><div><div className="eyebrow">YOUR PERSONAL PAYMENT QR</div><h2>Let customers scan and pay</h2><p>Payments made through this personal link are attributed to this staff dashboard.</p><div className="staff-qr-actions"><button className="logout-button" onClick={async()=>{try{await navigator.clipboard.writeText(payUrl);setCopied(true);setTimeout(()=>setCopied(false),1800)}catch{setMessage("Copy failed. Scan the QR code instead.")}}}><Copy size={14}/>{copied?"Copied":"Copy payment link"}</button><a className="logout-button" href={payUrl} target="_blank" rel="noreferrer">Open payment page</a></div></div><div className="staff-qr-code"><QRCodeSVG value={payUrl} size={176} level="H" includeMargin/><small>QuickPay · {data.profile.display_name}</small></div></div><div className="transaction-list"><h2>Recent payments & customers</h2>{data.transactions.length?data.transactions.map(t=><div className="transaction" key={t.id}><div><strong>{t.customerEmail||t.reference||"Service payment"}</strong><small>{t.reference&&t.customerEmail?t.reference+" · ":""}{t.paidAt?new Date(t.paidAt).toLocaleString("en-GB"):"Payment date pending"}</small></div><div style={{textAlign:"right"}}><strong>{money(Math.max(0,t.amountPence-t.refundedPence))}</strong><small><span className="status-pill">{t.status}</span></small></div></div>):<p>No recorded payments yet. Customer email appears when provided at checkout.</p>}</div>{data.profile.role==="owner"&&<><div className="transaction-list"><h2><Users size={18}/> Staff team</h2>{team.map(s=><div className="transaction" key={s.id}><div><strong>{s.display_name}</strong><small>{s.email||"No email"} · {s.role} · {s.active?"Active":"Inactive"} · {s.scanCount||0} scans</small></div><div style={{textAlign:"right"}}><strong>{money(s.netPence||0)}</strong><small>{s.paidCount||0} paid · <button className="inline-action" onClick={()=>void toggle(s)}>{s.active?"Deactivate":"Reactivate"}</button></small></div></div>)}</div><div className="transaction-list"><h2><UserPlus size={18}/> Add staff member</h2><p>Only the owner can add staff. An email invitation is sent; staff then sign in using a passwordless email link.</p><form className="invite-form" onSubmit={e=>void invite(e)}><label htmlFor="newName">Staff member name</label><input id="newName" required maxLength={100} value={newName} onChange={e=>setNewName(e.target.value)} placeholder="Full name"/><label htmlFor="newEmail">Work email</label><input id="newEmail" required type="email" value={newEmail} onChange={e=>setNewEmail(e.target.value)} placeholder="person@business.com"/><button className="pay-button" disabled={busy}><UserPlus size={16}/>{busy?"Working…":"Add staff & send invite"}</button></form></div></>}</div><button className="logout-button" onClick={async()=>{const token=(await sb().auth.getSession()).data.session?.access_token;if(token){setBusy(true);try{await load(token)}finally{setBusy(false)}}}}><RefreshCw size={14}/> Refresh dashboard</button></>:<><div className="eyebrow">STAFF ACCESS · EMAIL ONLY</div><h1>Sign in securely.</h1><p>Enter the email address the owner added to the QuickPay staff team. We’ll email a one-time sign-in link—no password needed.</p><form onSubmit={login}><label htmlFor="email">Staff email</label><input id="email" type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@business.com"/><button className="pay-button" disabled={busy}><Mail size={16}/>{busy?"Sending link…":"Email me a sign-in link"} <LockKeyhole size={16}/></button></form>{sent&&<div className="staff-message"><CheckCircle2 size={15}/> Check your inbox and open the sign-in link on this device.</div>}{message&&<div className="staff-message" role="alert">{message}</div>}<small>Access is checked against the active staff team on every dashboard request. Only the owner can invite staff.</small></>}</div></main>
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { QRCodeSVG } from "qrcode.react";
+import { ArrowLeft, LockKeyhole, QrCode, LogOut, Users, UserPlus, RefreshCw, Copy, CheckCircle2, ShieldCheck } from "lucide-react";
+import "../secondary.css";
+
+function money(n: number) { return (n / 100).toLocaleString("en-GB", { style: "currency", currency: "GBP" }); }
+type Tx = { id: string; amountPence: number; refundedPence: number; status: string; reference: string | null; customerEmail: string | null; paidAt: string | null };
+type Staff = { id: string; email: string | null; display_name: string; role: string; active: boolean; created_at?: string; paidCount?: number; netPence?: number; scanCount?: number };
+type Data = { profile: { id: string; email: string | null; display_name: string; role: string }; metrics: { paidCount: number; paidTotalPence: number; todayTotalPence: number; refundedPence: number; scanCount: number; customerCount: number }; staffPerformance: Staff[]; transactions: Tx[] };
+
+export default function StaffPage() {
+  const [pin, setPin] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [token, setToken] = useState("");
+  const [data, setData] = useState<Data | null>(null);
+  const [newName, setNewName] = useState("");
+  const [newPin, setNewPin] = useState("");
+  const [team, setTeam] = useState<Staff[]>([]);
+  const [copied, setCopied] = useState(false);
+
+  async function load(sessionToken: string) {
+    const r = await fetch("/api/staff/summary", { headers: { Authorization: "Bearer " + sessionToken } });
+    const d = await r.json();
+    if (!r.ok) throw Error(d.error || "Unable to load dashboard.");
+    setData(d);
+    if (d.profile.role === "owner") {
+      const tr = await fetch("/api/staff/team", { headers: { Authorization: "Bearer " + sessionToken } });
+      const td = await tr.json();
+      if (tr.ok) setTeam((td.staff || []).map((s: Staff) => ({ ...s, ...((d.staffPerformance || []).find((x: Staff) => x.id === s.id) || {}) })));
+    } else setTeam([]);
+  }
+
+  useEffect(() => {
+    const saved = window.sessionStorage.getItem("quickpay_pin_session");
+    if (saved) { setToken(saved); void load(saved).catch(() => { window.sessionStorage.removeItem("quickpay_pin_session"); setToken(""); setData(null); }); }
+  }, []);
+
+  async function login(e: React.FormEvent) {
+    e.preventDefault(); setBusy(true); setMessage("");
+    try {
+      const r = await fetch("/api/staff/pin-login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pin }) });
+      const d = await r.json();
+      if (!r.ok) throw Error(d.error || "Unable to sign in.");
+      window.sessionStorage.setItem("quickpay_pin_session", d.token);
+      setToken(d.token); setPin(""); await load(d.token);
+    } catch (e) { setMessage(e instanceof Error ? e.message : "Unable to sign in."); }
+    finally { setBusy(false); }
+  }
+
+  async function logout() {
+    window.sessionStorage.removeItem("quickpay_pin_session"); setToken(""); setData(null); setTeam([]); setPin(""); setMessage("");
+  }
+
+  async function addStaff(e: React.FormEvent) {
+    e.preventDefault(); if (!token) return;
+    setBusy(true); setMessage("");
+    try {
+      const r = await fetch("/api/staff/invite", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token }, body: JSON.stringify({ displayName: newName, pin: newPin }) });
+      const d = await r.json(); if (!r.ok) throw Error(d.error || "Unable to create account.");
+      setMessage(d.message || "Staff account created."); setNewName(""); setNewPin(""); await load(token);
+    } catch (e) { setMessage(e instanceof Error ? e.message : "Unable to create account."); }
+    finally { setBusy(false); }
+  }
+
+  async function toggle(s: Staff) {
+    if (!token) return; setMessage("");
+    const r = await fetch("/api/staff/team", { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token }, body: JSON.stringify({ staffId: s.id, active: !s.active }) });
+    const d = await r.json(); if (!r.ok) { setMessage(d.error || "Update failed."); return; }
+    await load(token);
+  }
+
+  const payUrl = typeof window !== "undefined" ? window.location.origin + "/?staff=" + encodeURIComponent(data?.profile.id || "") : "";
+  return <main className="staff-shell staff-shell-wide">
+    <Link href="/" className="staff-back"><ArrowLeft size={16}/> Back to checkout</Link>
+    <div className="staff-card staff-card-wide">
+      <div className="staff-logo"><QrCode size={23}/></div>
+      {data ? <>
+        <div className="staff-topline"><div><div className="eyebrow">{data.profile.role === "owner" ? "OWNER CONSOLE" : "PERSONAL STAFF DASHBOARD"}</div><h1>Hello, {data.profile.display_name}.</h1><p>{data.profile.role === "owner" ? "Owner account" : "Staff account"} · Signed in with passcode</p></div><button className="logout-button" onClick={() => void logout()}><LogOut size={14}/> Sign out</button></div>
+        <div className="dashboard">
+          <div className="metric-grid">
+            <div className="metric"><span>{data.profile.role === "owner" ? "Team net earnings" : "Your net earnings"}</span><strong>{money(data.metrics.paidTotalPence)}</strong></div>
+            <div className="metric"><span>Today</span><strong>{money(data.metrics.todayTotalPence)}</strong></div>
+            <div className="metric"><span>Successful payments</span><strong>{data.metrics.paidCount}</strong></div>
+            <div className="metric"><span>Customers with email</span><strong>{data.metrics.customerCount}</strong></div>
+            <div className="metric"><span>QR scans</span><strong>{data.metrics.scanCount}</strong></div>
+            <div className="metric"><span>Refunds recorded</span><strong>{money(data.metrics.refundedPence)}</strong></div>
+          </div>
+          <div className="staff-qr-panel"><div><div className="eyebrow">YOUR PERSONAL PAYMENT QR</div><h2>Let customers scan and pay</h2><p>Payments made through this personal link are attributed to this staff dashboard.</p><div className="staff-qr-actions"><button className="logout-button" onClick={async()=>{try{await navigator.clipboard.writeText(payUrl);setCopied(true);setTimeout(()=>setCopied(false),1800)}catch{setMessage("Copy failed. Scan the QR code instead.")}}}><Copy size={14}/>{copied ? "Copied" : "Copy payment link"}</button><a className="logout-button" href={payUrl} target="_blank" rel="noreferrer">Open payment page</a></div></div><div className="staff-qr-code"><QRCodeSVG value={payUrl} size={176} level="H" includeMargin/><small>QuickPay · {data.profile.display_name}</small></div></div>
+          <div className="transaction-list"><h2>Recent payments & customers</h2>{data.transactions.length ? data.transactions.map(t=><div className="transaction" key={t.id}><div><strong>{t.customerEmail || t.reference || "Service payment"}</strong><small>{t.reference && t.customerEmail ? t.reference + " · " : ""}{t.paidAt ? new Date(t.paidAt).toLocaleString("en-GB") : "Payment date pending"}</small></div><div style={{textAlign:"right"}}><strong>{money(Math.max(0,t.amountPence-t.refundedPence))}</strong><small><span className="status-pill">{t.status}</span></small></div></div>) : <p>No recorded payments yet.</p>}</div>
+          {data.profile.role === "owner" && <>
+            <div className="transaction-list"><h2><Users size={18}/> Staff team</h2>{team.map(s=><div className="transaction" key={s.id}><div><strong>{s.display_name}</strong><small>{s.role} · {s.active ? "Active" : "Inactive"} · {s.scanCount || 0} scans</small></div><div style={{textAlign:"right"}}><strong>{money(s.netPence || 0)}</strong><small>{s.paidCount || 0} paid · <button className="inline-action" onClick={()=>void toggle(s)}>{s.active ? "Deactivate" : "Reactivate"}</button></small></div></div>)}</div>
+            <div className="transaction-list"><h2><UserPlus size={18}/> Create staff account</h2><p>Give each staff member a name and a unique numeric passcode. They only need the passcode to sign in; the name is for identification in the dashboard.</p><form className="invite-form" onSubmit={e=>void addStaff(e)}><label htmlFor="newName">Staff member name</label><input id="newName" required maxLength={100} value={newName} onChange={e=>setNewName(e.target.value)} placeholder="Display name"/><label htmlFor="newPin">Numeric passcode (6–10 digits)</label><input id="newPin" required inputMode="numeric" pattern="[0-9]{6,10}" minLength={6} maxLength={10} autoComplete="new-password" value={newPin} onChange={e=>setNewPin(e.target.value.replace(/\D/g,"").slice(0,10))} placeholder="Create unique passcode"/><button className="pay-button" disabled={busy}><UserPlus size={16}/>{busy ? "Creating…" : "Create account"}</button></form></div>
+          </>}
+        </div>
+        {message && <div className="staff-message" role="status">{message}</div>}
+        <button className="logout-button" onClick={()=>{if(token){setBusy(true);void load(token).catch(e=>setMessage(e.message)).finally(()=>setBusy(false));}}}><RefreshCw size={14}/> Refresh dashboard</button>
+      </> : <>
+        <div className="eyebrow">STAFF ACCESS · PASSCODE ONLY</div><h1>Enter your passcode.</h1><p>Use the numeric passcode given to you by the QuickPay owner. No email address or username is needed.</p>
+        <form onSubmit={e=>void login(e)}><label htmlFor="pin">Passcode</label><input id="pin" type="password" inputMode="numeric" pattern="[0-9]{6,10}" minLength={6} maxLength={10} autoComplete="current-password" required value={pin} onChange={e=>setPin(e.target.value.replace(/\D/g,"").slice(0,10))} placeholder="Enter 6–10 digit passcode"/><button className="pay-button" disabled={busy}><LockKeyhole size={16}/>{busy ? "Signing in…" : "Sign in"} <ShieldCheck size={16}/></button></form>
+        {message && <div className="staff-message" role="alert">{message}</div>}
+        <small>Passcodes are checked securely. Accounts can be disabled by the owner at any time.</small>
+      </>}
+    </div>
+  </main>;
 }
