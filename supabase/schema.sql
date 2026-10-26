@@ -2,11 +2,13 @@
 create extension if not exists pgcrypto;
 create table if not exists public.staff_profiles (
   id uuid primary key references auth.users(id) on delete cascade,
+  email text,
   display_name text not null check (length(trim(display_name)) between 1 and 100),
   role text not null default 'staff' check (role in ('owner', 'admin', 'staff')),
   active boolean not null default true,
   created_at timestamptz not null default now()
 );
+create unique index if not exists staff_profiles_email_lower_unique on public.staff_profiles (lower(email)) where email is not null;
 create table if not exists public.payment_transactions (
   id uuid primary key default gen_random_uuid(),
   stripe_session_id text not null unique,
@@ -16,12 +18,14 @@ create table if not exists public.payment_transactions (
   status text not null check (status in ('paid', 'refunded', 'payment_failed')),
   staff_id uuid references public.staff_profiles(id) on delete set null,
   reference text,
+  customer_email text,
   refunded_pence integer not null default 0 check (refunded_pence >= 0),
   paid_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
 create index if not exists payment_transactions_paid_at_idx on public.payment_transactions(paid_at desc);
+create index if not exists payment_transactions_customer_email_idx on public.payment_transactions (lower(customer_email));
 create index if not exists payment_transactions_staff_id_idx on public.payment_transactions(staff_id);
 create table if not exists public.qr_scans (
   id bigint generated always as identity primary key,
