@@ -20,7 +20,8 @@ export async function POST(request: Request) {
 
     const ownerEmail = (process.env.QUICKPAY_OWNER_EMAIL || "elzubirkuk@gmail.com").trim().toLowerCase();
     const bootstrapPin = process.env.QUICKPAY_OWNER_PIN?.trim();
-    let { data: ownerProfile } = await db.from("staff_profiles").select("id,email,display_name,role,active,pin_hash,pin_digest").eq("email", ownerEmail).maybeSingle();
+    const { data: ownerProfileRow } = await db.from("staff_profiles").select("id,email,display_name,role,active,pin_hash,pin_digest").eq("email", ownerEmail).maybeSingle();
+    let ownerProfile: { id: string; email: string | null; display_name: string; role: string; active: boolean; pin_hash?: string | null; pin_digest?: string | null } | null = ownerProfileRow;
 
     if (ownerProfile?.pin_hash && ownerProfile.active && verifyPin(pin, ownerProfile.pin_hash)) {
       return NextResponse.json({ token: createPinSession(ownerProfile.id) });
