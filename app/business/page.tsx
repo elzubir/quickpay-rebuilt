@@ -102,7 +102,7 @@ export default function BusinessAccessPage() {
   return (
     <main className="qp-auth-shell">
       <header className="qp-auth-nav">
-        <QuickPayBrand className="qp-rocket-launch" />
+        <QuickPayBrand inverted className="qp-rocket-launch" />
         <a className="qp-back-home" href="/">Back to overview</a>
       </header>
       <section className="qp-auth-layout">
