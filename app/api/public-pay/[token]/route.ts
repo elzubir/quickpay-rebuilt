@@ -24,14 +24,11 @@ export async function GET(_request: Request, context: { params: Promise<{ token:
 
     await db.from("qr_scans").insert({ business_id: qr.business_id, staff_id: qr.staff_id });
 
-    const { data: provider } = await db.from("business_provider_accounts")
-      .select("connection_status,charges_enabled,tax_enabled")
-      .eq("business_id", qr.business_id).eq("provider", "stripe").maybeSingle();
-
+    // The QR profile is intentionally non-payable until the Connect checkout route is implemented and activated.
     return NextResponse.json({
       business: businessResult.data,
       staffName: staffResult.data.display_name,
-      paymentReady: Boolean(provider?.connection_status === "active" && provider?.charges_enabled),
+      paymentReady: false,
       taxReady: Boolean(provider?.tax_enabled)
     });
   } catch {
