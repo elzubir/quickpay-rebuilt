@@ -29,7 +29,7 @@ export async function GET(_request: Request, context: { params: Promise<{ token:
       business: businessResult.data,
       staffName: staffResult.data.display_name,
       paymentReady: false,
-      taxReady: Boolean(provider?.tax_enabled)
+      taxReady: false
     });
   } catch {
     return NextResponse.json({ error: "Unable to load this payment profile." }, { status: 503 });
