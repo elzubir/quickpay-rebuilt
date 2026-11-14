@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
 type Phase = "idle" | "launch" | "arrival";
@@ -58,7 +58,7 @@ export default function QuickPayTransition() {
 
   if (phase === "idle") return null;
   return (
-    <div className={`qp-route-transition qp-route-transition--${phase}`} style={{ "--qp-origin-x": `${origin.x}px`, "--qp-origin-y": `${origin.y}px` } as React.CSSProperties} aria-hidden="true">
+    <div className={`qp-route-transition qp-route-transition--${phase}`} style={{ "--qp-origin-x": `${origin.x}px`, "--qp-origin-y": `${origin.y}px` } as CSSProperties} aria-hidden="true">
       <div className="qp-transition-grid" />
       <div className="qp-transition-glow" />
       <div className="qp-transition-rocket">
