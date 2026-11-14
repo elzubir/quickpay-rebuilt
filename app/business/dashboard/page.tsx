@@ -256,7 +256,7 @@ export default function BusinessDashboardPage() {
   return (
     <main className="qp-dashboard-shell">
       <aside className="qp-sidebar">
-        <QuickPayBrand className="qp-rocket-launch" />
+        <QuickPayBrand inverted className="qp-rocket-launch" />
         <div className="qp-sidebar-label">WORKSPACE</div>
         <div className="qp-side-business"><span className="qp-side-business-icon"><Building2 size={17}/></span><div><strong>{business?.name || "New business"}</strong><small>Business account</small></div></div>
         <nav className="qp-side-nav" aria-label="Business navigation">
