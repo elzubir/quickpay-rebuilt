@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowRight, ArrowUpRight, Rocket, Activity, Check, CheckCircle2, ChevronRight, CircleDollarSign, Fingerprint, Layers3, LockKeyhole, QrCode, ScanLine, ShieldCheck, Sparkles, Users, WalletCards, Zap } from "lucide-react";
-import AdSenseUnit from "@/components/AdSenseUnit";
 
 function MotionField() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -45,6 +44,8 @@ export default function Home() {
   const [amount,setAmount]=useState("24.50");
   const [step,setStep]=useState(0);
   const [launching,setLaunching]=useState(false);
+  const [reactorState,setReactorState]=useState(0);
+  const runReactor=()=>{setReactorState(1);window.setTimeout(()=>setReactorState(2),1150);};
   useEffect(()=>{
     const nodes=Array.from(document.querySelectorAll<HTMLElement>(".qp-reveal"));
     const observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add("is-visible");observer.unobserve(e.target);}}),{threshold:.12});
@@ -111,6 +112,19 @@ export default function Home() {
 
       <section className="qp-marquee-band" aria-label="QuickPay principles"><div className="qp-marquee-track"><span>PAYMENTS THAT FLOW <b>✳</b> BUSINESS IN CONTROL <b>✳</b> SIMPLE BY DESIGN <b>✳</b> PAYMENTS THAT FLOW <b>✳</b> BUSINESS IN CONTROL <b>✳</b> SIMPLE BY DESIGN <b>✳</b></span></div></section>
 
+
+      <section className="qp-reactor-section" aria-labelledby="qp-reactor-title">
+        <div className="qp-reactor-copy"><span className="qp-reactor-kicker"><i/> INTERACTIVE PAYMENT LAB / 001</span><h2 id="qp-reactor-title">Don't just read<br/>about payments.<br/><em>Move one.</em></h2><p>Pick up the payment token and drop it into the QuickPay scan field. Watch the journey happen.</p><div className="qp-reactor-instructions"><span>01 <b>GRAB</b></span><span>02 <b>DROP</b></span><span>03 <b>CONFIRM</b></span></div></div>
+        <div className="qp-reactor-machine">
+          <div className="qp-reactor-topline"><span>QP / REACTOR CORE</span><span className="qp-reactor-online"><i/> SYSTEM ONLINE</span></div>
+          <div className="qp-reactor-orbit reactor-orbit-a"/><div className="qp-reactor-orbit reactor-orbit-b"/>
+          <button className={"qp-payment-token "+(reactorState===1?"token-launched":"")} draggable onDragStart={e=>e.dataTransfer.setData("text/plain","quickpay-token")} onClick={runReactor} aria-label="Pick up sample payment token"><span>£</span><strong>24.50</strong><small>PAYMENT TOKEN <b>↗</b></small></button>
+          <div className={"qp-reactor-scanner "+(reactorState===1?"is-scanning":reactorState===2?"is-confirmed":"")} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();runReactor();}} role="button" tabIndex={0} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();runReactor();}}} onClick={runReactor} aria-label="Drop or click to scan payment token"><div className="qp-scanner-corners"><i/><i/><i/><i/></div><div className="qp-scanner-symbol">{reactorState===2?<CheckCircle2 size={45}/>:<ScanLine size={45}/>}</div><strong>{reactorState===2?"PAYMENT VERIFIED":reactorState===1?"VERIFYING PAYMENT":"DROP TO SCAN"}</strong><small>{reactorState===2?"Demo complete · No money moved":"Drag the token here or tap to activate"}</small><div className="qp-scanner-sweep"/></div>
+          <div className="qp-reactor-readout"><span>NETWORK <b>READY</b></span><span>ENCRYPTION <b>ACTIVE</b></span><span>STATUS <b>{reactorState===2?"VERIFIED":"AWAITING"}</b></span></div>
+          <button className="qp-reactor-reset" onClick={()=>setReactorState(0)}>RESET SIMULATION <ArrowRight size={12}/></button>
+        </div>
+      </section>
+
       <section className="qp-experience-section" id="experience">
         <div className="qp-section-intro qp-reveal"><span className="qp-section-kicker">01 / THE EXPERIENCE</span><h2>Small actions.<br/><em>Big difference.</em></h2><p>QuickPay is designed around the moments that matter: asking for a payment, making it, and knowing it is complete.</p></div>
         <div className="qp-experience-grid">
@@ -136,7 +150,6 @@ export default function Home() {
       </section>
 
       <section className="qp-final-cta" id="about"><div className="qp-final-cta-orb"/><div className="qp-final-inner qp-reveal"><span className="qp-section-kicker">04 / THE QUICKPAY IDEA</span><h2>Make every payment<br/><em>feel effortless.</em></h2><p>We're building a clearer way for businesses and customers to meet at the moment that matters: getting paid.</p><a href="/business?mode=signup" className="qp-hero-cta qp-rocket-launch">Create your workspace <ArrowRight size={17}/></a><small>Independent project · Card payments processed by Stripe</small></div></section>
-      <div className="qp-overview-ad"><AdSenseUnit/></div>
       <footer className="qp-overview-footer qp-footer-dark"><a className="qp-overview-brand" href="/"><span><QrCode size={18}/></span> quickpay<span className="qp-overview-dot">.</span></a><div><a href="/pay">Customer checkout</a><a className="qp-rocket-launch" href="/business">For businesses</a><a href="/fundraise">Community</a></div><small>Payments should feel straightforward. · Card payments processed by Stripe.</small></footer>
     </main>
   );
