@@ -49,7 +49,15 @@ export default function Home() {
     const nodes=Array.from(document.querySelectorAll<HTMLElement>(".qp-reveal"));
     const observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add("is-visible");observer.unobserve(e.target);}}),{threshold:.12});
     nodes.forEach(n=>observer.observe(n));
-    const launch=(event:MouseEvent)=>{\n      const target=(event.target as HTMLElement).closest<HTMLAnchorElement>("a.qp-rocket-launch");\n      if(!target)return;\n      const href=target.href;\n      if(!href||new URL(href).origin!==window.location.origin)return;\n      event.preventDefault();setLaunching(true);window.setTimeout(()=>{window.location.href=href;},1450);\n    };\n    document.addEventListener("click",launch);\n    const onMove=(event:MouseEvent)=>{
+    const launch=(event:MouseEvent)=>{
+      const target=(event.target as HTMLElement).closest<HTMLAnchorElement>("a.qp-rocket-launch");
+      if(!target)return;
+      const href=target.href;
+      if(!href||new URL(href).origin!==window.location.origin)return;
+      event.preventDefault();setLaunching(true);window.setTimeout(()=>{window.location.href=href;},1450);
+    };
+    document.addEventListener("click",launch);
+    const onMove=(event:MouseEvent)=>{
       const rect=heroRef.current?.getBoundingClientRect(); if(!rect||!cardRef.current)return;
       const x=(event.clientX-rect.left)/rect.width-.5, y=(event.clientY-rect.top)/rect.height-.5;
       cardRef.current.style.setProperty("--tilt-x",String(-y*7)+"deg");
@@ -63,7 +71,8 @@ export default function Home() {
   },[]);
   const nextStep=()=>setStep(v=>(v+1)%3);
   return (
-    <main className="qp-overview qp-experience">\n      {launching&&<div className="qp-launch-screen" role="status" aria-live="polite"><div className="qp-launch-stars"/><div className="qp-launch-track"><div className="qp-launch-rocket"><Rocket size={58} strokeWidth={1.4}/><i/><i/><i/></div></div><div className="qp-launch-copy"><span>QUICKPAY / WORKSPACE ENGINE</span><strong>Taking you somewhere<br/><em>better.</em></strong><small>Preparing your business workspace <b>•••</b></small><div className="qp-launch-progress"><i/></div></div></div>}
+    <main className="qp-overview qp-experience">
+      {launching&&<div className="qp-launch-screen" role="status" aria-live="polite"><div className="qp-launch-stars"/><div className="qp-launch-track"><div className="qp-launch-rocket"><Rocket size={58} strokeWidth={1.4}/><i/><i/><i/></div></div><div className="qp-launch-copy"><span>QUICKPAY / WORKSPACE ENGINE</span><strong>Taking you somewhere<br/><em>better.</em></strong><small>Preparing your business workspace <b>•••</b></small><div className="qp-launch-progress"><i/></div></div></div>}
       <nav className="qp-overview-nav qp-nav-dark">
         <a className="qp-overview-brand" href="/"><span><Rocket size={19}/></span> quickpay<span className="qp-overview-dot">.</span></a>
         <div className="qp-overview-links"><a href="#experience">Experience</a><a href="#difference">Why QuickPay</a><a href="#how-it-works">How it works</a><a href="#about">Our story</a></div>
