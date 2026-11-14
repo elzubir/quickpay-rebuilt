@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { useParams } from "next/navigation";
 import { LockKeyhole, QrCode, ShieldCheck, Store } from "lucide-react";
 import "../../business/business.css";
@@ -39,7 +39,7 @@ export default function PublicStaffPayPage() {
   if (loading) return <main className="qp-public-pay"><div className="qp-public-pay-card">Loading business profile…</div></main>;
   if (error || !profile) return <main className="qp-public-pay"><div className="qp-public-pay-card"><span className="qp-public-pay-logo"><QrCode size={28}/></span><h1>Payment profile unavailable</h1><p className="qp-public-pay-staff">{error || "This QR code may have been paused."}</p><a className="qp-secondary-button" href="/">Return to QuickPay</a></div></main>;
 
-  const style = { "--brand-primary": profile.business.brand_primary_color, "--brand-accent": profile.business.brand_accent_color } as React.CSSProperties;
+  const style = { "--brand-primary": profile.business.brand_primary_color, "--brand-accent": profile.business.brand_accent_color } as CSSProperties;
   return (
     <main className="qp-public-pay" style={style}>
       <section className="qp-public-pay-card">
