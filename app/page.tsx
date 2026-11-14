@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowRight, ArrowUpRight, Activity, Check, CheckCircle2, ChevronRight, CircleDollarSign, Fingerprint, Layers3, LockKeyhole, QrCode, ScanLine, ShieldCheck, Sparkles, Users, WalletCards, Zap } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUpRight, Rocket, Activity, Check, CheckCircle2, ChevronRight, CircleDollarSign, Fingerprint, Layers3, LockKeyhole, QrCode, ScanLine, ShieldCheck, Sparkles, Users, WalletCards, Zap } from "lucide-react";
 import AdSenseUnit from "@/components/AdSenseUnit";
 
 function MotionField() {
@@ -44,11 +44,12 @@ export default function Home() {
   const cardRef=useRef<HTMLDivElement>(null);
   const [amount,setAmount]=useState("24.50");
   const [step,setStep]=useState(0);
+  const [launching,setLaunching]=useState(false);
   useEffect(()=>{
     const nodes=Array.from(document.querySelectorAll<HTMLElement>(".qp-reveal"));
     const observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add("is-visible");observer.unobserve(e.target);}}),{threshold:.12});
     nodes.forEach(n=>observer.observe(n));
-    const onMove=(event:MouseEvent)=>{
+    const launch=(event:MouseEvent)=>{\n      const target=(event.target as HTMLElement).closest<HTMLAnchorElement>("a.qp-rocket-launch");\n      if(!target)return;\n      const href=target.href;\n      if(!href||new URL(href).origin!==window.location.origin)return;\n      event.preventDefault();setLaunching(true);window.setTimeout(()=>{window.location.href=href;},1450);\n    };\n    document.addEventListener("click",launch);\n    const onMove=(event:MouseEvent)=>{
       const rect=heroRef.current?.getBoundingClientRect(); if(!rect||!cardRef.current)return;
       const x=(event.clientX-rect.left)/rect.width-.5, y=(event.clientY-rect.top)/rect.height-.5;
       cardRef.current.style.setProperty("--tilt-x",String(-y*7)+"deg");
@@ -58,15 +59,15 @@ export default function Home() {
     };
     const onLeave=()=>{if(cardRef.current){cardRef.current.style.setProperty("--tilt-x","0deg");cardRef.current.style.setProperty("--tilt-y","0deg");}};
     heroRef.current?.addEventListener("mousemove",onMove);heroRef.current?.addEventListener("mouseleave",onLeave);
-    return()=>{observer.disconnect();heroRef.current?.removeEventListener("mousemove",onMove);heroRef.current?.removeEventListener("mouseleave",onLeave);};
+    return()=>{observer.disconnect();document.removeEventListener("click",launch);heroRef.current?.removeEventListener("mousemove",onMove);heroRef.current?.removeEventListener("mouseleave",onLeave);};
   },[]);
   const nextStep=()=>setStep(v=>(v+1)%3);
   return (
-    <main className="qp-overview qp-experience">
+    <main className="qp-overview qp-experience">\n      {launching&&<div className="qp-launch-screen" role="status" aria-live="polite"><div className="qp-launch-stars"/><div className="qp-launch-track"><div className="qp-launch-rocket"><Rocket size={58} strokeWidth={1.4}/><i/><i/><i/></div></div><div className="qp-launch-copy"><span>QUICKPAY / WORKSPACE ENGINE</span><strong>Taking you somewhere<br/><em>better.</em></strong><small>Preparing your business workspace <b>•••</b></small><div className="qp-launch-progress"><i/></div></div></div>}
       <nav className="qp-overview-nav qp-nav-dark">
-        <a className="qp-overview-brand" href="/"><span><QrCode size={20}/></span> quickpay<span className="qp-overview-dot">.</span></a>
+        <a className="qp-overview-brand" href="/"><span><Rocket size={19}/></span> quickpay<span className="qp-overview-dot">.</span></a>
         <div className="qp-overview-links"><a href="#experience">Experience</a><a href="#difference">Why QuickPay</a><a href="#how-it-works">How it works</a><a href="#about">Our story</a></div>
-        <div className="qp-overview-actions"><a className="qp-overview-login" href="/business?mode=login">Log in</a><a className="qp-overview-signup" href="/business?mode=signup">Get started <ArrowUpRight size={15}/></a></div>
+        <div className="qp-overview-actions"><a className="qp-overview-login" href="/business?mode=login">Log in</a><a className="qp-overview-signup qp-rocket-launch" href="/business?mode=signup">Get started <ArrowUpRight size={15}/></a></div>
       </nav>
 
       <section className="qp-cinematic-hero" ref={heroRef}>
@@ -76,8 +77,8 @@ export default function Home() {
           <span className="qp-live-pill"><i/> A smarter way to move money</span>
           <h1>Payments,<br/><span>without the</span><br/><em>friction.</em></h1>
           <p>From the first scan to the final confirmation, QuickPay makes paying feel effortless — and gives businesses the tools to stay in control.</p>
-          <div className="qp-hero-actions"><a className="qp-hero-cta" href="/business?mode=signup">Build your workspace <ArrowUpRight size={17}/></a><a className="qp-hero-textlink" href="#experience">Explore the experience <ArrowDown size={15}/></a></div>
-          <div className="qp-hero-proof"><span><ShieldCheck size={15}/> Secure provider checkout</span><span><Activity size={15}/> Clear payment activity</span></div>
+          <div className="qp-hero-actions"><a className="qp-hero-cta qp-rocket-launch" href="/business?mode=signup">Build your workspace <ArrowUpRight size={17}/></a><a className="qp-hero-textlink" href="#experience">Explore the experience <ArrowDown size={15}/></a></div>
+          <div className="qp-hero-proof"><span><ShieldCheck size={15}/> Secure provider checkout</span><span><Activity size={15}/> Clear payment activity</span><a className="qp-proof-portal qp-rocket-launch" href="/business?mode=login"><Rocket size={14}/> Launch business portal <ArrowUpRight size={12}/></a></div>
         </div>
         <div className="qp-hero-stage">
           <div className="qp-stage-orbit qp-orbit-one"/><div className="qp-stage-orbit qp-orbit-two"/>
@@ -105,7 +106,7 @@ export default function Home() {
         <div className="qp-section-intro qp-reveal"><span className="qp-section-kicker">01 / THE EXPERIENCE</span><h2>Small actions.<br/><em>Big difference.</em></h2><p>QuickPay is designed around the moments that matter: asking for a payment, making it, and knowing it is complete.</p></div>
         <div className="qp-experience-grid">
           <article className="qp-experience-card qp-card-scan qp-reveal"><div className="qp-card-index">01 — FOR CUSTOMERS</div><div className="qp-scan-visual"><div className="qp-scan-frame"><div className="qp-fake-qr large"><span/><span/><span/><i/><i/><i/><b/><b/><b/><em/><em/><em/></div><div className="qp-scan-beam"/></div><span className="qp-scan-orbit orbit-a"/><span className="qp-scan-orbit orbit-b"/></div><h3>One scan.<br/>You're on your way.</h3><p>No complicated journey. Customers open a clear checkout from a QR code or shared link.</p><a href="/pay">See customer checkout <ArrowUpRight size={14}/></a></article>
-          <article className="qp-experience-card qp-card-control qp-reveal"><div className="qp-card-index">02 — FOR BUSINESSES</div><div className="qp-control-visual"><div className="qp-mini-dashboard"><div className="qp-mini-top"><span/><span/><span/></div><div className="qp-mini-title">Payment activity <small>YOUR WORKSPACE</small></div><div className="qp-mini-number">£2,840.50 <i>↗</i></div><div className="qp-mini-chart"><svg viewBox="0 0 300 90" role="img" aria-label="Illustrative upward payment activity line"><defs><linearGradient id="qpChartFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#8d7aff" stopOpacity=".32"/><stop offset="1" stopColor="#8d7aff" stopOpacity="0"/></linearGradient></defs><path d="M0 72 C25 68 28 49 55 55 S88 64 108 40 S145 49 164 29 S201 42 219 19 S266 27 300 5 L300 90 L0 90Z" fill="url(#qpChartFill)"/><path d="M0 72 C25 68 28 49 55 55 S88 64 108 40 S145 49 164 29 S201 42 219 19 S266 27 300 5" fill="none" stroke="#9a89ff" strokeWidth="2.5" strokeLinecap="round"/></svg></div><div className="qp-mini-rows"><span>QR counter <b>Active</b></span><span>Staff access <b>Managed</b></span></div></div></div><h3>Your business.<br/>Your overview.</h3><p>Bring staff access, QR payment journeys and payment records into one organised workspace.</p><a href="/business?mode=signup">Explore business tools <ArrowUpRight size={14}/></a></article>
+          <article className="qp-experience-card qp-card-control qp-reveal"><div className="qp-card-index">02 — FOR BUSINESSES</div><div className="qp-control-visual"><div className="qp-mini-dashboard"><div className="qp-mini-top"><span/><span/><span/></div><div className="qp-mini-title">Payment activity <small>YOUR WORKSPACE</small></div><div className="qp-mini-number">£2,840.50 <i>↗</i></div><div className="qp-mini-chart"><svg viewBox="0 0 300 90" role="img" aria-label="Illustrative upward payment activity line"><defs><linearGradient id="qpChartFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#8d7aff" stopOpacity=".32"/><stop offset="1" stopColor="#8d7aff" stopOpacity="0"/></linearGradient></defs><path d="M0 72 C25 68 28 49 55 55 S88 64 108 40 S145 49 164 29 S201 42 219 19 S266 27 300 5 L300 90 L0 90Z" fill="url(#qpChartFill)"/><path d="M0 72 C25 68 28 49 55 55 S88 64 108 40 S145 49 164 29 S201 42 219 19 S266 27 300 5" fill="none" stroke="#9a89ff" strokeWidth="2.5" strokeLinecap="round"/></svg></div><div className="qp-mini-rows"><span>QR counter <b>Active</b></span><span>Staff access <b>Managed</b></span></div></div></div><h3>Your business.<br/>Your overview.</h3><p>Bring staff access, QR payment journeys and payment records into one organised workspace.</p><a className="qp-rocket-launch" href="/business?mode=signup">Explore business tools <ArrowUpRight size={14}/></a></article>
           <article className="qp-experience-card qp-card-security qp-reveal"><div className="qp-card-index">03 — TRUST BY DESIGN</div><div className="qp-security-visual"><div className="qp-security-ring ring-one"/><div className="qp-security-ring ring-two"/><div className="qp-security-core"><Fingerprint size={52}/><span>SECURE</span></div><span className="qp-security-node node-one"><LockKeyhole size={15}/></span><span className="qp-security-node node-two"><ShieldCheck size={15}/></span><span className="qp-security-node node-three"><CheckCircle2 size={15}/></span></div><h3>Security isn't<br/>an afterthought.</h3><p>Checkout is handled by the payment provider. QuickPay focuses on your workspace and payment experience.</p><a href="#difference">Our approach <ArrowUpRight size={14}/></a></article>
         </div>
       </section>
@@ -125,9 +126,9 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="qp-final-cta" id="about"><div className="qp-final-cta-orb"/><div className="qp-final-inner qp-reveal"><span className="qp-section-kicker">04 / THE QUICKPAY IDEA</span><h2>Make every payment<br/><em>feel effortless.</em></h2><p>We're building a clearer way for businesses and customers to meet at the moment that matters: getting paid.</p><a href="/business?mode=signup" className="qp-hero-cta">Create your workspace <ArrowRight size={17}/></a><small>Independent project · Card payments processed by Stripe</small></div></section>
+      <section className="qp-final-cta" id="about"><div className="qp-final-cta-orb"/><div className="qp-final-inner qp-reveal"><span className="qp-section-kicker">04 / THE QUICKPAY IDEA</span><h2>Make every payment<br/><em>feel effortless.</em></h2><p>We're building a clearer way for businesses and customers to meet at the moment that matters: getting paid.</p><a href="/business?mode=signup" className="qp-hero-cta qp-rocket-launch">Create your workspace <ArrowRight size={17}/></a><small>Independent project · Card payments processed by Stripe</small></div></section>
       <div className="qp-overview-ad"><AdSenseUnit/></div>
-      <footer className="qp-overview-footer qp-footer-dark"><a className="qp-overview-brand" href="/"><span><QrCode size={18}/></span> quickpay<span className="qp-overview-dot">.</span></a><div><a href="/pay">Customer checkout</a><a href="/business">For businesses</a><a href="/fundraise">Community</a></div><small>Payments should feel straightforward. · Card payments processed by Stripe.</small></footer>
+      <footer className="qp-overview-footer qp-footer-dark"><a className="qp-overview-brand" href="/"><span><QrCode size={18}/></span> quickpay<span className="qp-overview-dot">.</span></a><div><a href="/pay">Customer checkout</a><a className="qp-rocket-launch" href="/business">For businesses</a><a href="/fundraise">Community</a></div><small>Payments should feel straightforward. · Card payments processed by Stripe.</small></footer>
     </main>
   );
 }
