@@ -142,3 +142,82 @@ body{font-family:var(--qpx-body);background:var(--qpx-paper);color:var(--qpx-ink
 @media(max-width:760px){.qpx-access-layout{grid-template-columns:1fr;gap:30px}.qpx-access-intro h3{font-size:36px}.qpx-staff-panel{min-height:0;padding:0 20px 16px}.qpx-staff-panel-content{padding:25px 2px 21px}.qpx-staff-panel-content h3{font-size:45px}.qpx-access-owner{align-items:flex-start;flex-direction:column;gap:9px}.qpx-access-owner>p{margin:0}}
 @media(max-width:430px){.qpx-staff-panel-head{font-size:7px;letter-spacing:1px}.qpx-staff-panel-content h3{font-size:40px}.qpx-staff-panel-foot{font-size:7px}}
 @media(prefers-reduced-motion:reduce){.qpx-scroll-progress{display:none}.qpx-staff-panel,.qpx-hero-team-link a svg,.qpx-access-owner>a svg{transition:none!important}}
+
+
+/* Public navigation: four direct routes, with no hidden menu */
+.qpx-nav{position:sticky;top:0;z-index:100;height:78px;background:rgba(245,244,236,.94);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-bottom:1px solid #dce3db}
+.qpx-nav-actions{margin-left:auto;display:flex;align-items:center;justify-content:flex-end;gap:8px}
+.qpx-nav-actions>a{min-height:42px;padding:0 14px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid transparent;border-radius:5px;font-size:11px;font-weight:800;text-decoration:none;white-space:nowrap;transition:background .2s,color .2s,border-color .2s,transform .2s}
+.qpx-nav-actions .qpx-nav-login{color:#41544c;background:transparent}
+.qpx-nav-actions .qpx-nav-login:hover{color:#132832;background:#e8ede3}
+.qpx-nav-actions .qpx-nav-signup{background:var(--qpx-lime);border-color:var(--qpx-lime);color:#11232b}
+.qpx-nav-actions .qpx-nav-signup:hover{background:#dcff91;border-color:#dcff91;transform:translateY(-2px)}
+.qpx-nav-actions .qpx-nav-privacy{color:#53645d;border-color:#d5dfd5;background:#fbfaf5}
+.qpx-nav-actions .qpx-nav-privacy:hover,.qpx-nav-actions .qpx-nav-privacy[aria-current="page"]{color:#263f34;background:#e9efdf;border-color:#cbd9c6}
+.qpx-nav-actions .qpx-nav-staff{background:#102531;color:#f6f5ee;border-color:#102531}
+.qpx-nav-actions .qpx-nav-staff:hover{background:#244655;border-color:#244655;transform:translateY(-2px)}
+.qpx-nav-actions>a:focus-visible{outline:3px solid #8aaa58;outline-offset:3px}
+.qpx-nav .qp-brand-lockup{flex:none}
+.qpx-privacy-page{min-height:100vh;background:#f5f4ec;color:#122630}
+.qpx-privacy-hero{background:linear-gradient(125deg,#0a1924,#123443 65%,#1b4a4c);color:#f5f4ec;padding:clamp(58px,8vw,100px) clamp(20px,7vw,100px) 66px;position:relative;overflow:hidden}
+.qpx-privacy-hero:after{content:"";position:absolute;right:-8%;top:-95%;width:min(65vw,760px);aspect-ratio:1;border:1px solid #d5f1c426;border-radius:50%;box-shadow:0 0 0 45px #d5f1c20b,0 0 0 100px #d5f1c208;pointer-events:none}
+.qpx-privacy-hero-inner{width:min(1120px,100%);margin:auto;position:relative;z-index:1}
+.qpx-privacy-kicker{display:flex;align-items:center;gap:10px;color:var(--qpx-lime);font-size:9px;font-weight:800;letter-spacing:2px}
+.qpx-privacy-kicker:before{content:"";width:24px;height:1px;background:var(--qpx-lime)}
+.qpx-privacy-hero h1{font:600 clamp(44px,7vw,78px)/.98 var(--qpx-display);letter-spacing:-.065em;margin:22px 0 16px}
+.qpx-privacy-hero h1 em{font-style:normal;color:var(--qpx-lime)}
+.qpx-privacy-hero p{max-width:650px;color:#b3c5c6;font-size:13px;line-height:1.9;margin:0}
+.qpx-privacy-updated{display:inline-flex;align-items:center;gap:8px;margin-top:23px;color:#d9e2d9;font-size:10px;letter-spacing:.6px}
+.qpx-privacy-content{width:min(1120px,calc(100% - 40px));margin:0 auto;padding:50px 0 90px;display:grid;grid-template-columns:220px minmax(0,1fr);gap:50px;align-items:start}
+.qpx-privacy-toc{position:sticky;top:105px;border:1px solid #dce3d8;border-radius:9px;background:#fbfaf5;padding:20px}
+.qpx-privacy-toc strong{display:block;color:#243a34;font-size:10px;letter-spacing:1.2px;margin-bottom:13px}
+.qpx-privacy-toc a{display:block;padding:8px 0;color:#677970;font-size:11px;text-decoration:none;border-bottom:1px solid #e7ebe3}
+.qpx-privacy-toc a:last-child{border-bottom:0}
+.qpx-privacy-toc a:hover{color:#648b43}
+.qpx-privacy-article{min-width:0}
+.qpx-privacy-notice{margin:0 0 30px;padding:19px 21px;border:1px solid #e5d4a7;border-radius:8px;background:#fff8e8;color:#64512b;font-size:11px;line-height:1.8}
+.qpx-privacy-notice strong{display:block;color:#4a3b1f;margin-bottom:5px}
+.qpx-privacy-section{padding:0 0 27px;margin:0 0 27px;border-bottom:1px solid #dce3d8;scroll-margin-top:105px}
+.qpx-privacy-section h2{font:600 23px/1.2 var(--qpx-display);letter-spacing:-.7px;color:#162c34;margin:0 0 12px}
+.qpx-privacy-section p,.qpx-privacy-section li{font-size:12px;line-height:1.9;color:#62736b}
+.qpx-privacy-section p{margin:9px 0}
+.qpx-privacy-section ul{padding-left:20px;margin:10px 0}
+.qpx-privacy-section li{padding:3px 0}
+.qpx-privacy-section a{color:#547b3e;text-decoration:underline;text-underline-offset:3px}
+.qpx-privacy-callout{padding:14px 16px;margin:15px 0;border-radius:6px;background:#eaf0e4;color:#536a4c;font-size:11px;line-height:1.8}
+.qpx-privacy-footer{display:flex;align-items:center;justify-content:space-between;gap:18px;padding-top:24px;color:#87938b;font-size:10px}
+.qpx-privacy-footer a{color:#5b7d41;font-weight:800;text-decoration:none}
+.qp-cookie-panel{position:fixed;z-index:10001;left:20px;bottom:20px;width:min(500px,calc(100vw - 40px));padding:21px;border:1px solid #cbd8cd;border-radius:12px;background:#fbfaf5;color:#172b32;box-shadow:0 24px 80px #07152136}
+.qp-cookie-panel h2{font:600 18px var(--qpx-display);margin:0 0 7px;letter-spacing:-.4px}
+.qp-cookie-panel p{font-size:11px;line-height:1.75;color:#65766d;margin:0 0 12px}
+.qp-cookie-panel a{color:#587d3f;font-weight:800;text-decoration:underline;text-underline-offset:2px}
+.qp-cookie-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:15px}
+.qp-cookie-actions button{min-height:38px;padding:0 12px;border:1px solid #d4ded2;border-radius:5px;background:#f3f5ed;color:#34483e;font-size:10px;font-weight:800;cursor:pointer}
+.qp-cookie-actions button:hover{background:#e8eee1}
+.qp-cookie-actions .qp-cookie-primary{border-color:#132b34;background:#132b34;color:#f8f8f0}
+.qp-cookie-actions .qp-cookie-primary:hover{background:#254957}
+.qp-cookie-settings-row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:13px;padding:12px 0;border-top:1px solid #e2e8df}
+.qp-cookie-settings-row strong,.qp-cookie-settings-row small{display:block}
+.qp-cookie-settings-row strong{font-size:11px;color:#253a34}
+.qp-cookie-settings-row small{font-size:10px;color:#7a8980;line-height:1.6;margin-top:3px}
+.qp-cookie-essential{font-size:9px;color:#648a48;font-weight:900;letter-spacing:1px}
+.qp-cookie-toggle{width:43px;height:25px;border:0;border-radius:99px;background:#aeb9ae;padding:3px;cursor:pointer;transition:background .2s}
+.qp-cookie-toggle:after{content:"";display:block;width:19px;height:19px;border-radius:50%;background:white;box-shadow:0 1px 4px #0002;transition:transform .2s}
+.qp-cookie-toggle[aria-checked="true"]{background:#668e48}
+.qp-cookie-toggle[aria-checked="true"]:after{transform:translateX(18px)}
+.qp-cookie-settings{position:fixed;z-index:10000;left:20px;bottom:18px;min-height:36px;padding:0 13px;border:1px solid #ccd8cb;border-radius:99px;background:#fbfaf5;color:#4a6250;box-shadow:0 8px 25px #102b3019;font-size:10px;font-weight:800;cursor:pointer}
+.qp-cookie-settings:hover{background:#eaf0e4}
+@media(max-width:760px){
+ .qpx-nav{height:auto;min-height:70px;padding:12px 17px;display:flex;flex-wrap:wrap;gap:10px 12px}
+ .qpx-nav-actions{flex:1 0 100%;width:100%;margin:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+ .qpx-nav-actions>a{min-width:0;min-height:39px;padding:0 3px;font-size:9px;letter-spacing:-.1px}
+ .qpx-nav-actions>a svg{width:12px;height:12px}
+ .qpx-privacy-content{grid-template-columns:1fr;gap:23px;padding-top:30px}
+ .qpx-privacy-toc{position:relative;top:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 15px}
+ .qpx-privacy-toc strong{grid-column:1/-1}
+ .qpx-privacy-footer{align-items:flex-start;flex-direction:column}
+ .qp-cookie-panel{left:10px;bottom:10px;width:calc(100vw - 20px);padding:17px}
+ .qp-cookie-settings{left:10px;bottom:10px}
+}
+@media(max-width:380px){.qpx-nav-actions>a{font-size:8px;padding:0 1px}.qpx-nav .qp-brand-word{font-size:19px}}
+@media(prefers-reduced-motion:reduce){.qpx-nav-actions>a,.qp-cookie-toggle,.qp-cookie-toggle:after{transition:none!important}}

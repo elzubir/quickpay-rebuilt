@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
-import { Activity, ArrowDownRight, ArrowRight, ArrowUpRight, Building2, Check, CheckCircle2, CircleDot, LockKeyhole, Menu, QrCode, ScanLine, ShieldCheck, WalletCards, X, Zap } from "lucide-react";
+import { Activity, ArrowDownRight, ArrowRight, ArrowUpRight, Building2, Check, CheckCircle2, CircleDot, LockKeyhole, QrCode, ScanLine, ShieldCheck, WalletCards, Zap } from "lucide-react";
 import QuickPayBrand from "@/components/QuickPayBrand";
+import QuickPayPublicNav from "@/components/QuickPayPublicNav";
 
 const qrPattern = "1111111001001011111111001011010100101110111010010101001000111111101000101111111001101010010110101011000100110110101001110001110001100101011010011101111001011011111111111011000100110110001001111111101100100010010001000111111101110101010010011111111";
 
@@ -12,7 +13,6 @@ function DecorativeQr() {
 
 export default function Home() {
   const sceneRef = useRef<HTMLDivElement>(null);
-  const [menuOpen,setMenuOpen] = useState(false);
   const [demoState,setDemoState] = useState<0|1|2>(0);
   const [amount,setAmount] = useState(2450);
 
@@ -44,18 +44,12 @@ export default function Home() {
     setDemoState(1);
     window.setTimeout(()=>setDemoState(2),1050);
   }
-  const closeMenu=()=>setMenuOpen(false);
   const formattedAmount=(amount/100).toLocaleString("en-GB",{style:"currency",currency:"GBP"});
 
   return (
-    <main className="qpx-home">\n      <div className="qpx-scroll-progress" aria-hidden="true"/>
-      <nav className="qpx-nav" aria-label="Main navigation">
-        <QuickPayBrand/>
-        <div className="qpx-nav-links"><a href="#flow">The flow</a><a href="#workspace">For business</a><a href="#staff-access">Staff access</a><a href="#demo">The demo</a></div>
-        <div className="qpx-nav-actions"><a href="/business?mode=login" className="qpx-nav-login qp-rocket-launch">Owner log in</a><a href="/business?mode=signup" className="qpx-nav-cta qp-rocket-launch">Open workspace <ArrowUpRight size={15}/></a></div>
-        <button className="qpx-menu" type="button" aria-label={menuOpen?"Close navigation":"Open navigation"} aria-expanded={menuOpen} onClick={()=>setMenuOpen(v=>!v)}>{menuOpen?<X size={19}/>:<Menu size={19}/>}</button>
-        {menuOpen&&<div className="qpx-mobile-menu"><a href="#flow" onClick={closeMenu}>The flow</a><a href="#workspace" onClick={closeMenu}>For business</a><a href="#staff-access" onClick={closeMenu}>Staff access</a><a href="#demo" onClick={closeMenu}>The demo</a><a href="/business?mode=login" className="qp-rocket-launch" onClick={closeMenu}>Owner log in <ArrowUpRight size={14}/></a></div>}
-      </nav>
+    <main className="qpx-home">
+      <div className="qpx-scroll-progress" aria-hidden="true"/>
+      <QuickPayPublicNav />
 
       <section className="qpx-hero">
         <div className="qpx-hero-bar"><span>Q P / DIGITAL PAYMENT SYSTEM</span><span>DESIGNED TO <strong>MOVE YOU FORWARD</strong></span><span>QR / BUSINESS / CUSTOMER</span></div>
@@ -64,8 +58,9 @@ export default function Home() {
             <span className="qpx-kicker">A NEW ROUTE TO CHECKOUT</span>
             <h1>PAYMENTS<br/>IN <em>MOTION.</em></h1>
             <p>From QR scan to clear confirmation, QuickPay brings the customer payment journey and the business workspace into one considered experience.</p>
-            <div className="qpx-hero-actions"><a href="/business?mode=signup" className="qpx-primary-cta qp-rocket-launch">Enter your workspace <ArrowUpRight size={17}/></a><a href="#flow" className="qpx-quiet-cta">Explore the system <ArrowDownRight size={16}/></a></div>
-            <div className="qpx-hero-team-link"><span>Already part of a team?</span><a href="#staff-access">Go to staff access <ArrowDownRight size={14}/></a></div>\n            <div className="qpx-proofline"><span><ShieldCheck size={14}/> Provider-led checkout</span><span><Activity size={14}/> Clear payment records</span><span><LockKeyhole size={14}/> Owner-controlled access</span></div>
+            <div className="qpx-hero-actions"><a href="/business?mode=signup" className="qpx-primary-cta qp-rocket-launch">Create your workspace <ArrowUpRight size={17}/></a><a href="#flow" className="qpx-quiet-cta">Explore the system <ArrowDownRight size={16}/></a></div>
+            <div className="qpx-hero-team-link"><span>Already part of a team?</span><a href="#staff-access">Go to staff access <ArrowDownRight size={14}/></a></div>
+            <div className="qpx-proofline"><span><ShieldCheck size={14}/> Provider-led checkout</span><span><Activity size={14}/> Clear payment records</span><span><LockKeyhole size={14}/> Owner-controlled access</span></div>
           </div>
 
           <div className="qpx-scene" ref={sceneRef} onMouseMove={moveScene} onMouseLeave={resetScene}>
@@ -173,7 +168,7 @@ export default function Home() {
 
       <footer className="qpx-footer">
         <div className="qpx-footer-top"><div className="qpx-footer-message"><QuickPayBrand inverted/><h2>Make every step<br/><em>feel considered.</em></h2><p>A clearer way for customers and businesses to meet at the moment that matters: getting paid.</p></div><div className="qpx-footer-cta"><a href="/business?mode=signup" className="qpx-primary-cta qp-rocket-launch">Launch your workspace <ArrowUpRight size={17}/></a></div></div>
-        <div className="qpx-footer-bottom"><span>© {new Date().getFullYear()} QUICKPAY · INDEPENDENT PROJECT</span><div className="qpx-footer-links"><a href="/pay">Customer checkout</a><a href="/staff">Staff access</a><a href="/business?mode=login" className="qp-rocket-launch">Business portal</a><a href="/fundraise">Community</a></div><span>Card payments processed by Stripe.</span></div>
+        <div className="qpx-footer-bottom"><span>© {new Date().getFullYear()} QUICKPAY · INDEPENDENT PROJECT</span><div className="qpx-footer-links"><a href="/pay">Customer checkout</a><a href="/staff">Staff access</a><a href="/business?mode=login" className="qp-rocket-launch">Business workspace</a><a href="/privacy">Privacy</a><a href="/fundraise">Community</a></div><span>Card payments processed by Stripe.</span></div>
       </footer>
     </main>
   );
