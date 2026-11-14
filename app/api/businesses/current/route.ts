@@ -44,7 +44,7 @@ export async function PATCH(request: Request) {
     const body = await request.json() as Record<string, unknown>;
     const update: Record<string, string | null> = {};
     if (typeof body.name === "string") {
-      const name = body.name.trim().replace(/\\s+/g, " ");
+      const name = body.name.trim().replace(/\s+/g, " ");
       if (name.length < 2 || name.length > 120) return NextResponse.json({ error: "Business name must be between 2 and 120 characters." }, { status: 400 });
       update.name = name;
     }
@@ -63,7 +63,7 @@ export async function PATCH(request: Request) {
     }
     if (typeof body.supportEmail === "string") {
       const email = body.supportEmail.trim().toLowerCase();
-      if (email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return NextResponse.json({ error: "Enter a valid support email address." }, { status: 400 });
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return NextResponse.json({ error: "Enter a valid support email address." }, { status: 400 });
       update.support_email = email || null;
     }
     if (typeof body.supportPhone === "string") update.support_phone = body.supportPhone.trim().slice(0, 40) || null;
