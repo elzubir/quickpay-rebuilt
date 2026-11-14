@@ -13,9 +13,10 @@ type BusinessContextResult =
       user: NonNullable<Awaited<ReturnType<ReturnType<typeof supabaseAdmin>["auth"]["getUser"]>>["data"]["user"]>;
       membership: { business_id: string; role: string; active: boolean };
       business: {
-        id: string; name: string; slug: string; status: string; logo_url: string | null;
-        brand_primary_color: string; brand_accent_color: string; support_email: string | null;
-        support_phone: string | null; country_code: string; currency: string;
+        id: string; name: string; legal_name: string | null; business_type: string; industry: string | null;
+        website_url: string | null; company_number: string | null; slug: string; status: string;
+        logo_url: string | null; brand_primary_color: string; brand_accent_color: string;
+        support_email: string | null; support_phone: string | null; country_code: string; currency: string;
       };
     };
 
@@ -67,7 +68,7 @@ export async function getBusinessContext(request: Request): Promise<BusinessCont
   const membership = memberships[0];
   const { data: business, error: businessError } = await auth.db
     .from("businesses")
-    .select("id,name,slug,status,logo_url,brand_primary_color,brand_accent_color,support_email,support_phone,country_code,currency")
+    .select("id,name,legal_name,business_type,industry,website_url,company_number,slug,status,logo_url,brand_primary_color,brand_accent_color,support_email,support_phone,country_code,currency")
     .eq("id", membership.business_id)
     .maybeSingle();
   if (businessError || !business) {

@@ -2,33 +2,32 @@ import { NextResponse } from "next/server";
 import { getBusinessContext } from "@/lib/business-auth";
 
 export const runtime = "nodejs";
+const businessTypes = ["sole_trader", "limited_company", "partnership", "llp", "charity", "other"];
+function clean(value: unknown, max = 160) {
+  return typeof value === "string" ? value.trim().replace(/\s+/g, " ").slice(0, max) : "";
+}
 
 export async function GET(request: Request) {
   const context = await getBusinessContext(request);
   if (!context.ok) return context.error;
-
   const [taxResult, providerResult, staffResult, qrResult, paymentResult, locationResult] = await Promise.all([
-    context.db.from("business_tax_settings").select("tax_country_code,registration_status,registration_id_last4,tax_behavior,automatic_tax_enabled").eq("business_id", context.business.id).maybeSingle(),
+    context.db.from("business_tax_settings").select("tax_country_code,registration_status,registration_id_last4,tax_behavior,vat_scheme,automatic_tax_enabled").eq("business_id", context.business.id).maybeSingle(),
     context.db.from("business_provider_accounts").select("provider,connection_status,details_submitted,charges_enabled,payouts_enabled,tax_enabled,livemode").eq("business_id", context.business.id),
     context.db.from("staff_profiles").select("id", { count: "exact", head: true }).eq("business_id", context.business.id).eq("role", "staff").eq("active", true),
     context.db.from("staff_qr_codes").select("id", { count: "exact", head: true }).eq("business_id", context.business.id).eq("active", true),
     context.db.from("payment_transactions").select("id", { count: "exact", head: true }).eq("business_id", context.business.id),
-    context.db.from("business_locations").select("id,name,city,postcode,is_default,active").eq("business_id", context.business.id).eq("active", true).order("created_at", { ascending: true })
+    context.db.from("business_locations").select("id,name,address_line_1,address_line_2,city,postcode,country_code,is_default,active").eq("business_id", context.business.id).eq("active", true).order("is_default", { ascending: false }).order("created_at", { ascending: true })
   ]);
-
-  const failed = [taxResult.error, providerResult.error, staffResult.error, qrResult.error, paymentResult.error, locationResult.error].some(Boolean);
-  if (failed) return NextResponse.json({ error: "Unable to load the business overview. Check that the latest QuickPay database migration is applied." }, { status: 500 });
-
+  if ([taxResult.error, providerResult.error, staffResult.error, qrResult.error, paymentResult.error, locationResult.error].some(Boolean)) {
+    return NextResponse.json({ error: "Unable to load the business overview. Check that the latest QuickPay database migrations are applied." }, { status: 500 });
+  }
   return NextResponse.json({
-    business: context.business,
-    role: context.membership.role,
-    tax: taxResult.data || { tax_country_code: "GB", registration_status: "not_registered", tax_behavior: "exclusive", automatic_tax_enabled: false },
+    business: context.business, role: context.membership.role,
+    tax: taxResult.data || { tax_country_code: "GB", registration_status: "not_registered", registration_id_last4: null, tax_behavior: "exclusive", vat_scheme: null, automatic_tax_enabled: false },
     providers: providerResult.data || [],
     metrics: {
-      activeStaff: staffResult.count || 0,
-      activeQrCodes: qrResult.count || 0,
-      transactions: paymentResult.count || 0,
-      locations: locationResult.data || []
+      activeStaff: staffResult.count || 0, activeQrCodes: qrResult.count || 0,
+      transactions: paymentResult.count || 0, locations: locationResult.data || []
     }
   });
 }
@@ -39,14 +38,36 @@ export async function PATCH(request: Request) {
   if (!["owner", "admin"].includes(context.membership.role)) {
     return NextResponse.json({ error: "Only a business owner or administrator can change business details." }, { status: 403 });
   }
-
   try {
     const body = await request.json() as Record<string, unknown>;
     const update: Record<string, string | null> = {};
     if (typeof body.name === "string") {
-      const name = body.name.trim().replace(/\s+/g, " ");
-      if (name.length < 2 || name.length > 120) return NextResponse.json({ error: "Business name must be between 2 and 120 characters." }, { status: 400 });
-      update.name = name;
+      const value = clean(body.name, 120);
+      if (value.length < 2) return NextResponse.json({ error: "Trading name must be at least 2 characters." }, { status: 400 });
+      update.name = value;
+    }
+    if (typeof body.legalName === "string") {
+      const value = clean(body.legalName, 160);
+      if (value.length < 2) return NextResponse.json({ error: "Legal business name must be at least 2 characters." }, { status: 400 });
+      update.legal_name = value;
+    }
+    if (typeof body.businessType === "string") {
+      if (!businessTypes.includes(body.businessType)) return NextResponse.json({ error: "Choose a valid business structure." }, { status: 400 });
+      update.business_type = body.businessType;
+    }
+    if (typeof body.industry === "string") {
+      const value = clean(body.industry, 80);
+      if (value.length < 2) return NextResponse.json({ error: "Enter the business industry." }, { status: 400 });
+      update.industry = value;
+    }
+    if (typeof body.companyNumber === "string" || body.companyNumber === null) update.company_number = clean(body.companyNumber, 32) || null;
+    if (typeof body.websiteUrl === "string" || body.websiteUrl === null) {
+      const value = clean(body.websiteUrl, 500);
+      if (value) {
+        try { if (new URL(value).protocol !== "https:") throw new Error(); }
+        catch { return NextResponse.json({ error: "Website must be a valid HTTPS address." }, { status: 400 }); }
+      }
+      update.website_url = value || null;
     }
     if (typeof body.logoUrl === "string" || body.logoUrl === null) {
       const value = body.logoUrl === null ? null : body.logoUrl.trim();
@@ -62,19 +83,47 @@ export async function PATCH(request: Request) {
       update.brand_accent_color = body.accentColor;
     }
     if (typeof body.supportEmail === "string") {
-      const email = body.supportEmail.trim().toLowerCase();
-      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return NextResponse.json({ error: "Enter a valid support email address." }, { status: 400 });
-      update.support_email = email || null;
+      const value = clean(body.supportEmail, 254).toLowerCase();
+      if (value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return NextResponse.json({ error: "Enter a valid support email address." }, { status: 400 });
+      update.support_email = value || null;
     }
-    if (typeof body.supportPhone === "string") update.support_phone = body.supportPhone.trim().slice(0, 40) || null;
+    if (typeof body.supportPhone === "string") update.support_phone = clean(body.supportPhone, 40) || null;
 
-    if (!Object.keys(update).length) return NextResponse.json({ error: "There are no valid business details to update." }, { status: 400 });
-    update.updated_at = new Date().toISOString();
-    const { data, error } = await context.db.from("businesses").update(update).eq("id", context.business.id)
-      .select("id,name,slug,status,logo_url,brand_primary_color,brand_accent_color,support_email,support_phone,country_code,currency").single();
+    const addressFields: Record<string, string | null> = {};
+    const addressMap = { addressLine1: "address_line_1", addressLine2: "address_line_2", city: "city", postcode: "postcode" } as const;
+    for (const [input, column] of Object.entries(addressMap)) {
+      if (typeof body[input] === "string" || body[input] === null) addressFields[column] = clean(body[input], column === "postcode" ? 24 : 160) || null;
+    }
+    if (!Object.keys(update).length && !Object.keys(addressFields).length) {
+      return NextResponse.json({ error: "There are no valid business details to update." }, { status: 400 });
+    }
+    if (Object.keys(update).length) {
+      update.updated_at = new Date().toISOString();
+      const { error } = await context.db.from("businesses").update(update).eq("id", context.business.id);
+      if (error) throw error;
+    }
+    if (Object.keys(addressFields).length) {
+      const { data: location, error: lookupError } = await context.db.from("business_locations").select("id")
+        .eq("business_id", context.business.id).eq("is_default", true).maybeSingle();
+      if (lookupError) throw lookupError;
+      if (location) {
+        const { error } = await context.db.from("business_locations").update({ ...addressFields, updated_at: new Date().toISOString() })
+          .eq("id", location.id).eq("business_id", context.business.id);
+        if (error) throw error;
+      } else {
+        const { error } = await context.db.from("business_locations").insert({
+          business_id: context.business.id, name: "Main location", country_code: "GB", is_default: true, ...addressFields
+        });
+        if (error) throw error;
+      }
+    }
+    const { data, error } = await context.db.from("businesses")
+      .select("id,name,legal_name,business_type,industry,website_url,company_number,slug,status,logo_url,brand_primary_color,brand_accent_color,support_email,support_phone,country_code,currency")
+      .eq("id", context.business.id).single();
     if (error) throw error;
     return NextResponse.json({ business: data });
-  } catch {
-    return NextResponse.json({ error: "Could not save business details." }, { status: 500 });
+  } catch (error) {
+    console.error("business_profile_update_error", error instanceof Error ? error.message : "unknown");
+    return NextResponse.json({ error: "Could not save business details. Please try again." }, { status: 500 });
   }
 }
