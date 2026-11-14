@@ -10,7 +10,7 @@ export async function POST(request: Request) {
     if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return NextResponse.json({ error: "Enter a valid email address." }, { status: 400 });
     if (!process.env.STRIPE_SECRET_KEY) return NextResponse.json({ error: "Checkout is not configured yet." }, { status: 503 });
     const base = process.env.NEXT_PUBLIC_APP_URL?.startsWith("https://") ? process.env.NEXT_PUBLIC_APP_URL.replace(/\/+$/, "") : "https://quickpay-rebuilt.vercel.app";
-    const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: "2026-10-28.endive" });
+    const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
     const session = await stripe.checkout.sessions.create({
       mode: "payment",
       success_url: `${base}/fundraise/success?session_id={CHECKOUT_SESSION_ID}`,
