@@ -5,7 +5,7 @@ import { getBusinessUser } from "@/lib/business-auth";
 export const runtime = "nodejs";
 
 function slugPart(value: string) {
-  return value.toLowerCase().normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "")
+  return value.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48) || "business";
 }
 
@@ -43,7 +43,7 @@ export async function POST(request: Request) {
 
   try {
     const body = await request.json() as { name?: unknown };
-    const name = typeof body.name === "string" ? body.name.trim().replace(/\\s+/g, " ") : "";
+    const name = typeof body.name === "string" ? body.name.trim().replace(/\s+/g, " ") : "";
     if (name.length < 2 || name.length > 120) {
       return NextResponse.json({ error: "Business name must be between 2 and 120 characters." }, { status: 400 });
     }
