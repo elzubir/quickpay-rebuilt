@@ -4,8 +4,8 @@ import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
 import {
-  ArrowDownToLine, ArrowUpRight, BadgeCheck, Building2, Check, ChevronDown, CircleHelp,
-  CreditCard, LayoutDashboard, LogOut, Palette, Plus, QrCode, RefreshCw, Settings2,
+  ArrowDownToLine, ArrowUpRight, Building2, Check, ChevronDown, CircleHelp,
+  CreditCard, LayoutDashboard, LogOut, Palette, Plus, QrCode, Receipt, Settings2,
   ShieldCheck, Store, Users, Wallet, X
 } from "lucide-react";
 import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
@@ -28,10 +28,16 @@ type Overview = {
   providers: { provider: string; connection_status: string; details_submitted: boolean; charges_enabled: boolean; payouts_enabled: boolean; tax_enabled: boolean; livemode: boolean }[];
   metrics: { activeStaff: number; activeQrCodes: number; transactions: number; locations: { id: string; name: string; city: string | null; postcode: string | null; is_default: boolean }[] };
 };
+type PaymentRow = {
+  id: string; amountPence: number; subtotalPence: number; taxAmountPence: number; totalAmountPence: number;
+  refundedPence: number; currency: string; status: string; reference: string | null; staffName: string;
+  customerEmail: string | null; paidAt: string | null; createdAt: string;
+};
 
 const tabs = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
   { id: "team", label: "Staff & QR codes", icon: Users },
+  { id: "payments", label: "Payments", icon: Receipt },
   { id: "tax", label: "Tax settings", icon: Wallet },
   { id: "settings", label: "Business profile", icon: Settings2 }
 ] as const;
@@ -48,6 +54,8 @@ export default function BusinessDashboardPage() {
   const [business, setBusiness] = useState<Business | null>(null);
   const [overview, setOverview] = useState<Overview | null>(null);
   const [staff, setStaff] = useState<StaffMember[]>([]);
+  const [payments, setPayments] = useState<PaymentRow[]>([]);
+  const [paymentSummary, setPaymentSummary] = useState({ transactionCount: 0, grossPence: 0, refundedPence: 0, taxRecordedPence: 0 });
   const [tab, setTab] = useState<TabId>("overview");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -74,16 +82,20 @@ export default function BusinessDashboardPage() {
 
   const loadBusiness = useCallback(async (token: string, businessId: string) => {
     const headers = requestHeaders(token, businessId);
-    const [overviewResponse, teamResponse] = await Promise.all([
+    const [overviewResponse, teamResponse, paymentsResponse] = await Promise.all([
       fetch("/api/businesses/current", { headers }),
-      fetch("/api/businesses/team", { headers })
+      fetch("/api/businesses/team", { headers }),
+      fetch("/api/businesses/payments", { headers })
     ]);
-    const [overviewData, teamData] = await Promise.all([overviewResponse.json(), teamResponse.json()]);
+    const [overviewData, teamData, paymentsData] = await Promise.all([overviewResponse.json(), teamResponse.json(), paymentsResponse.json()]);
     if (!overviewResponse.ok) throw new Error(overviewData.error || "Unable to load this business.");
     if (!teamResponse.ok) throw new Error(teamData.error || "Unable to load the staff team.");
+    if (!paymentsResponse.ok) throw new Error(paymentsData.error || "Unable to load business payments.");
     setOverview(overviewData);
     setBusiness({ ...overviewData.business, role: overviewData.role });
     setStaff(teamData.staff || []);
+    setPayments(paymentsData.payments || []);
+    setPaymentSummary(paymentsData.summary || { transactionCount: 0, grossPence: 0, refundedPence: 0, taxRecordedPence: 0 });
     setProfileName(overviewData.business.name || "");
     setLogoUrl(overviewData.business.logo_url || "");
     setPrimaryColor(overviewData.business.brand_primary_color || "#6B55E8");
@@ -335,6 +347,25 @@ export default function BusinessDashboardPage() {
                     {person.qr?.active ? <button className="qp-secondary-button" onClick={()=>setQrPreview(person)}><QrCode size={16}/> View individual QR</button> : <span className="qp-muted-label">QR unavailable</span>}
                     {!isManager && <button className="qp-staff-toggle" disabled={busy} onClick={()=>void toggleStaff(person)}>{person.active?"Pause access":"Reactivate access"}</button>}
                   </article>)}</div>}
+              </section>}
+
+              {tab==="payments" && <section className="qp-panel">
+                <div className="qp-panel-head"><div><span className="qp-eyebrow">PAYMENT ACTIVITY</span><h2>Business transactions</h2><p className="qp-panel-copy">Only transactions assigned to this business are shown. Provider confirmations are required before a payment is recorded.</p></div><span className="qp-badge pending">Read-only ledger</span></div>
+                <div className="qp-payment-summary">
+                  <article><small>Recorded transactions</small><strong>{paymentSummary.transactionCount}</strong></article>
+                  <article><small>Gross processed</small><strong>{currency(paymentSummary.grossPence)}</strong></article>
+                  <article><small>Refunded</small><strong>{currency(paymentSummary.refundedPence)}</strong></article>
+                  <article><small>Tax recorded</small><strong>{currency(paymentSummary.taxRecordedPence)}</strong></article>
+                </div>
+                {payments.length===0 ? <div className="qp-empty-state"><Receipt size={25}/><strong>No payments recorded yet</strong><span>Payments will appear here after the business payment provider is connected and verified.</span></div> :
+                  <div className="qp-table-wrap"><table className="qp-payments-table"><thead><tr><th>Payment</th><th>Staff member</th><th>Subtotal</th><th>Tax</th><th>Total</th><th>Status</th><th>Date</th></tr></thead><tbody>
+                    {payments.map(payment=><tr key={payment.id}>
+                      <td><strong>{payment.reference || "Service payment"}</strong><small>{payment.customerEmail || "No receipt email"}</small></td>
+                      <td>{payment.staffName}</td><td>{currency(payment.subtotalPence)}</td><td>{currency(payment.taxAmountPence)}</td><td><strong>{currency(payment.totalAmountPence)}</strong></td>
+                      <td><span className={"qp-payment-status "+(payment.status==="paid"?"paid":payment.status==="refunded"?"refunded":"pending")}>{payment.status.replace("_"," ")}</span></td>
+                      <td>{new Date(payment.paidAt || payment.createdAt).toLocaleDateString("en-GB")}</td>
+                    </tr>)}
+                  </tbody></table></div>}
               </section>}
 
               {tab==="tax" && <section className="qp-panel qp-form-panel">
