@@ -122,16 +122,23 @@ export default function BusinessDashboardPage() {
 
   useEffect(() => {
     let cancelled = false;
+    const auth = getSupabaseBrowserClient();
+    const { data: { subscription } } = auth.auth.onAuthStateChange((event, nextSession) => {
+      if (cancelled) return;
+      setSession(nextSession ? { access_token: nextSession.access_token } : null);
+      if (!nextSession && event === "SIGNED_OUT") router.replace("/business?mode=login");
+    });
+
     const start = async () => {
       try {
-        const auth = getSupabaseBrowserClient();
-        const { data } = await auth.auth.getSession();
+        const { data, error: sessionError } = await auth.auth.getSession();
+        if (sessionError) throw sessionError;
         if (cancelled) return;
         if (!data.session) {
-          router.replace("/business");
+          router.replace("/business?mode=login");
           return;
         }
-        setSession(data.session);
+        setSession({ access_token: data.session.access_token });
         await refreshBusinesses(data.session.access_token);
       } catch (e) {
         if (!cancelled) setError(e instanceof Error ? e.message : "Unable to open the dashboard.");
@@ -140,7 +147,10 @@ export default function BusinessDashboardPage() {
       }
     };
     void start();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+      subscription.unsubscribe();
+    };
   }, [refreshBusinesses, router]);
 
   async function createBusiness(event: FormEvent) {
@@ -250,6 +260,7 @@ export default function BusinessDashboardPage() {
 
   const provider = useMemo(() => overview?.providers.find(item => item.provider === "stripe") || null, [overview]);
   const isManager = business?.role === "manager";
+  const canManageTax = business?.role === "owner";
 
   if (loading) return <main className="qp-dashboard-loading"><div className="qp-spinner"/><span>Opening your business workspace…</span></main>;
 
@@ -376,7 +387,7 @@ export default function BusinessDashboardPage() {
                   <label>Registration reference — final four characters<input value={registrationLast4} onChange={e=>setRegistrationLast4(e.target.value)} maxLength={4} placeholder="Optional; do not enter the full number"/></label>
                   <label>How are your prices displayed?<select value={taxBehavior} onChange={e=>setTaxBehavior(e.target.value as TaxSettings["tax_behavior"])}><option value="exclusive">Tax added to the displayed price</option><option value="inclusive">Displayed price already includes tax</option></select></label>
                   <div className="qp-tax-explainer"><ShieldCheck size={19}/><div><strong>Automatic calculation is not active yet</strong><p>These settings only record your preferences. Tax calculation and the customer-facing breakdown will be activated once the connected business account, tax registrations and product tax treatment are verified with the payment provider.</p></div></div>
-                  <button className="qp-primary-button" type="submit" disabled={busy || isManager}>Save tax settings <ArrowUpRight size={17}/></button>
+                  <button className="qp-primary-button" type="submit" disabled={busy || !canManageTax}>Save tax settings <ArrowUpRight size={17}/></button>
                 </form>
               </section>}
 
