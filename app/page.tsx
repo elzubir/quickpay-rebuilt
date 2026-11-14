@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
-import { Activity, ArrowDownRight, ArrowRight, ArrowUpRight, Check, CheckCircle2, ChevronRight, CircleDot, LockKeyhole, Menu, QrCode, ScanLine, ShieldCheck, Sparkles, WalletCards, X, Zap } from "lucide-react";
+import { Activity, ArrowDownRight, ArrowRight, ArrowUpRight, Check, CheckCircle2, CircleDot, LockKeyhole, Menu, QrCode, ScanLine, ShieldCheck, WalletCards, X, Zap } from "lucide-react";
 import QuickPayBrand from "@/components/QuickPayBrand";
 
 const qrPattern = "1111111001001011111111001011010100101110111010010101001000111111101000101111111001101010010110101011000100110110101001110001110001100101011010011101111001011011111111111011000100110110001001111111101100100010010001000111111101110101010010011111111";
@@ -123,7 +123,7 @@ export default function Home() {
             <div className="qpx-sim-top"><span>QUICKPAY / SANDBOX</span><span>DEMO 001</span></div>
             <div className="qpx-sim-price"><strong>{formattedAmount}</strong><span>GBP</span></div>
             <div className="qpx-sim-desc">Example payment request · Everyday Goods</div>
-            <input aria-label="Adjust sample payment amount" type="range" min="500" max="10000" step="50" value={amount} onChange={e=>{setAmount(Number(e.target.value));setDemoState(0);}} style={{width:"100%",marginTop:19,accentColor:"#799b49"}}/>
+            <input aria-label="Adjust sample payment amount" type="range" min="500" max="10000" step="50" value={amount} disabled={demoState===1} onChange={e=>{setAmount(Number(e.target.value));setDemoState(0);}} style={{width:"100%",marginTop:19,accentColor:"#799b49"}}/>
             <div className="qpx-sim-track"/>
             <div className="qpx-sim-controls"><div className="qpx-sim-state"><span className="qpx-sim-state-icon">{demoState===2?<CheckCircle2 size={19}/>:demoState===1?<CircleDot size={19}/>:<WalletCards size={19}/>}</span><span><strong>{demoState===2?"Demo verified":demoState===1?"Checking sample…":"Request ready"}</strong><small>{demoState===2?"No money moved":demoState===1?"Simulating the checkout":"Adjust the amount, then run it"}</small></span></div><button className="qpx-sim-button" type="button" onClick={runDemo} disabled={demoState===1}>{demoState===2?"Run again":demoState===1?"Working…":"Run sample flow"} {demoState===2?<Check size={15}/>:<ArrowRight size={15}/>}</button></div>
             <div className="qpx-sim-note" aria-live="polite">CONCEPT SIMULATION · NO PAYMENT IS CREATED OR PROCESSED.</div>
