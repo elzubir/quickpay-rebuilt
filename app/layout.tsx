@@ -16,6 +16,20 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en-GB">
+      <head>
+        <Script id="google-tag-initialise" strategy="beforeInteractive">
+          {`window.dataLayer = window.dataLayer || [];
+          function gtag(){window.dataLayer.push(arguments);}
+          gtag('js', new Date());`
+          }
+        </Script>
+        <Script
+          id="google-tag-manager"
+          async
+          src="https://www.googletagmanager.com/gtm.js?id=GTM-P98TJGSF"
+          strategy="beforeInteractive"
+        />
+      </head>
       <body>
         <Script
           async
