@@ -7,7 +7,7 @@ export const runtime = "nodejs";
 
 export async function GET(request: Request) {
   const context = await getBusinessContext(request);
-  if ("error" in context) return context.error;
+  if (!context.ok) return context.error;
 
   const { data: staff, error } = await context.db.from("staff_profiles")
     .select("id,display_name,active,created_at")
@@ -30,7 +30,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   const context = await getBusinessContext(request);
-  if ("error" in context) return context.error;
+  if (!context.ok) return context.error;
   if (!["owner", "admin"].includes(context.membership.role)) {
     return NextResponse.json({ error: "Only a business owner or administrator can add staff." }, { status: 403 });
   }
@@ -98,7 +98,7 @@ export async function POST(request: Request) {
 
 export async function PATCH(request: Request) {
   const context = await getBusinessContext(request);
-  if ("error" in context) return context.error;
+  if (!context.ok) return context.error;
   if (!["owner", "admin"].includes(context.membership.role)) {
     return NextResponse.json({ error: "Only a business owner or administrator can update staff." }, { status: 403 });
   }
