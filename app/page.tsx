@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { Activity, ArrowDownRight, ArrowRight, ArrowUpRight, Check, CheckCircle2, ChevronRight, CircleDot, LockKeyhole, Menu, QrCode, ScanLine, ShieldCheck, Sparkles, WalletCards, X, Zap } from "lucide-react";
 import QuickPayBrand from "@/components/QuickPayBrand";
 
@@ -27,7 +27,7 @@ export default function Home() {
     return ()=>observer.disconnect();
   },[]);
 
-  function moveScene(event:React.MouseEvent<HTMLDivElement>){
+  function moveScene(event:ReactMouseEvent<HTMLDivElement>){
     const rect=event.currentTarget.getBoundingClientRect();
     sceneRef.current?.style.setProperty("--qpx-x",String(event.clientX-rect.left-rect.width/2)+"px");
     sceneRef.current?.style.setProperty("--qpx-y",String(event.clientY-rect.top-rect.height/2)+"px");
