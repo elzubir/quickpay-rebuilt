@@ -16,14 +16,22 @@ export async function GET(request: Request, { params }: { params: Promise<{ staf
       return NextResponse.json({ error: "Choose a staff account." }, { status: 400 });
     }
 
+    let staffQuery = ctx.db.from("staff_profiles").select("id,email,display_name,role,active,created_at").eq("id", staffId).eq("role", "staff");
+    let transactionQuery = ctx.db.from("payment_transactions").select("id,amount_pence,refunded_pence,status,reference,customer_email,paid_at,created_at").eq("staff_id", staffId);
+    let scanQuery = ctx.db.from("qr_scans").select("id", { count: "exact", head: true }).eq("staff_id", staffId);
+    if (ctx.profile.business_id) {
+      staffQuery = staffQuery.eq("business_id", ctx.profile.business_id);
+      transactionQuery = transactionQuery.eq("business_id", ctx.profile.business_id);
+      scanQuery = scanQuery.eq("business_id", ctx.profile.business_id);
+    } else {
+      staffQuery = staffQuery.is("business_id", null);
+      transactionQuery = transactionQuery.is("business_id", null);
+      scanQuery = scanQuery.is("business_id", null);
+    }
     const [{ data: staff, error: staffError }, { data: transactions, error: txError }, { count: scanCount, error: scanError }] = await Promise.all([
-      ctx.db.from("staff_profiles")
-        .select("id,email,display_name,role,active,created_at")
-        .eq("id", staffId).eq("role", "staff").maybeSingle(),
-      ctx.db.from("payment_transactions")
-        .select("id,amount_pence,refunded_pence,status,reference,customer_email,paid_at,created_at")
-        .eq("staff_id", staffId).order("created_at", { ascending: false }).limit(100),
-      ctx.db.from("qr_scans").select("id", { count: "exact", head: true }).eq("staff_id", staffId)
+      staffQuery.maybeSingle(),
+      transactionQuery.order("created_at", { ascending: false }).limit(100),
+      scanQuery
     ]);
 
     if (staffError || txError || scanError) throw staffError || txError || scanError;
