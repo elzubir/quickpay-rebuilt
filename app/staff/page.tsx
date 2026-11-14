@@ -130,11 +130,11 @@ export default function StaffPage() {
   }
 
   const payUrl = typeof window !== "undefined" ? window.location.origin + "/?staff=" + encodeURIComponent(data?.profile.id || "") : "";
-  return <main className="staff-shell staff-shell-wide">
+  return <main className={`staff-shell ${data ? "staff-shell-wide" : "staff-login-shell"}`}>
     <header className="qp-staff-nav"><QuickPayBrand inverted className="qp-rocket-launch"/><Link href="/" className="staff-back qp-rocket-launch"><ArrowLeft size={16}/> Back to QuickPay</Link></header>
-    <div className="staff-card staff-card-wide">
-      <div className="staff-logo"><QrCode size={23}/></div>
+    <div className={data ? "staff-card staff-card-wide" : "staff-card staff-login-card"}>
       {data ? <>
+        <div className="staff-logo"><QrCode size={23}/></div>
         <div className="staff-topline"><div><div className="eyebrow">{data.profile.role === "owner" ? "OWNER CONSOLE" : "PERSONAL STAFF DASHBOARD"}</div><h1>Hello, {data.profile.display_name}.</h1><p>{data.profile.role === "owner" ? "Owner account" : "Staff account"} · Signed in with passcode</p></div><button className="logout-button" onClick={() => void logout()}><LogOut size={14}/> Sign out</button></div>
         <div className="dashboard">
           <div className="metric-grid">
@@ -155,12 +155,37 @@ export default function StaffPage() {
         </div>
         {message && <div className="staff-message" role="status">{message}</div>}
         <button className="logout-button" onClick={()=>{if(token){setBusy(true);void load(token).catch(e=>setMessage(e.message)).finally(()=>setBusy(false));}}}><RefreshCw size={14}/> Refresh dashboard</button>
-      </> : <>
-        <div className="eyebrow">STAFF ACCESS · PASSCODE ONLY</div><h1>Enter your passcode.</h1><p>Use the numeric passcode given to you by the QuickPay owner. No email address or username is needed.</p>
-        <form onSubmit={e=>void login(e)}><label htmlFor="pin">Passcode</label><input id="pin" type="password" inputMode="numeric" pattern="[0-9]{6,10}" minLength={6} maxLength={10} autoComplete="current-password" required value={pin} onChange={e=>setPin(e.target.value.replace(/\D/g,"").slice(0,10))} placeholder="Type passcode or use keypad"/><div className="pin-dots" aria-label={`${pin.length} digits entered`}>{Array.from({length:10},(_,i)=><span key={i} className={i<pin.length?"pin-dot pin-dot-filled":"pin-dot"}>{i<pin.length?"●":"○"}</span>)}</div><div className="pin-keypad" aria-label="Numeric passcode keypad">{["1","2","3","4","5","6","7","8","9","clear","0","delete"].map(key=><button key={key} type="button" className={`pin-key ${key==="clear"||key==="delete"?"pin-key-action":""}`} aria-label={key==="clear"?"Clear passcode":key==="delete"?"Delete last digit":`Digit ${key}`} onClick={()=>key==="clear"?setPin(""):key==="delete"?removeDigit():appendDigit(key)}>{key==="clear"?"Clear":key==="delete"?"⌫":key}</button>)}</div><button className="pay-button" disabled={busy}><LockKeyhole size={16}/>{busy ? "Signing in…" : "Sign in"} <ShieldCheck size={16}/></button></form>
-        {message && <div className="staff-message" role="alert">{message}</div>}
-        <small>Passcodes are checked securely. Accounts can be disabled by the owner at any time.</small>
-      </>}
+      </> : <div className="staff-login-layout">
+        <section className="staff-login-visual">
+          <span className="staff-login-visual-kicker">QUICKPAY / STAFF ACCESS</span>
+          <div className="staff-login-visual-mark"><QrCode size={31}/><span>QP / 01</span></div>
+          <h2>Your shift.<br/><em>In sync.</em></h2>
+          <p>Everything you need for your day, in one focused place. Sign in to view your own activity and personal QR profile.</p>
+          <div className="staff-login-visual-list">
+            <div><span><CheckCircle2 size={14}/></span><strong>Your payment activity</strong></div>
+            <div><span><QrCode size={14}/></span><strong>Your personal QR profile</strong></div>
+            <div><span><LockKeyhole size={14}/></span><strong>Private staff access</strong></div>
+          </div>
+          <div className="staff-login-visual-foot"><span>QUICKPAY / TEAM CONSOLE</span><span>01 — 03</span></div>
+        </section>
+        <section className="staff-login-form">
+          <div className="staff-login-form-heading">
+            <span className="eyebrow">WELCOME BACK</span>
+            <h1>Sign in to<br/><em>your dashboard.</em></h1>
+            <p>Enter the 6–10 digit passcode provided by your business.</p>
+          </div>
+          <form onSubmit={e=>void login(e)}>
+            <label htmlFor="pin">Your staff passcode</label>
+            <input id="pin" type="password" inputMode="numeric" pattern="[0-9]{6,10}" minLength={6} maxLength={10} autoComplete="current-password" required value={pin} onChange={e=>setPin(e.target.value.replace(/\D/g,"").slice(0,10))} placeholder="Enter passcode"/>
+            <div className="pin-dots" aria-label={`${pin.length} digits entered`} aria-live="polite">{Array.from({length:10},(_,i)=><span key={i} className={i<pin.length?"pin-dot pin-dot-filled":"pin-dot"}>{i<pin.length?"●":"○"}</span>)}</div>
+            <div className="staff-login-keypad" aria-label="Numeric passcode keypad">{["1","2","3","4","5","6","7","8","9","clear","0","delete"].map(key=><button key={key} type="button" className={`pin-key ${key==="clear"||key==="delete"?"pin-key-action":""}`} aria-label={key==="clear"?"Clear passcode":key==="delete"?"Delete last digit":`Digit ${key}`} onClick={()=>key==="clear"?setPin(""):key==="delete"?removeDigit():appendDigit(key)}>{key==="clear"?"Clear":key==="delete"?"⌫":key}</button>)}</div>
+            <button className="pay-button" disabled={busy}><LockKeyhole size={16}/>{busy ? "Signing in…" : "Continue to dashboard"} <ArrowRight size={16}/></button>
+          </form>
+          {message && <div className="staff-message" role="alert">{message}</div>}
+          <div className="staff-login-help"><ShieldCheck size={14}/><span>Passcodes are checked securely. Your business owner can reset your passcode if needed.</span></div>
+          <a className="staff-login-back" href="/">Return to QuickPay home</a>
+        </section>
+      </div>}
     </div>
   </main>;
 }

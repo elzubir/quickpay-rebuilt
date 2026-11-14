@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
-import { Activity, ArrowDownRight, ArrowRight, ArrowUpRight, Building2, Check, CheckCircle2, CircleDot, LockKeyhole, QrCode, ScanLine, ShieldCheck, WalletCards, Zap } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Activity, ArrowDownRight, ArrowRight, ArrowUpRight, Building2, Check, CheckCircle2, CircleDot, LockKeyhole, QrCode, Receipt, ScanLine, ShieldCheck, Users, WalletCards } from "lucide-react";
 import QuickPayBrand from "@/components/QuickPayBrand";
 import QuickPayPublicNav from "@/components/QuickPayPublicNav";
 
@@ -12,7 +12,6 @@ function DecorativeQr() {
 }
 
 export default function Home() {
-  const sceneRef = useRef<HTMLDivElement>(null);
   const [demoState,setDemoState] = useState<0|1|2>(0);
   const [amount,setAmount] = useState(2450);
 
@@ -30,15 +29,6 @@ export default function Home() {
     return ()=>{observer.disconnect();window.removeEventListener("scroll",updateScrollProgress);};
   },[]);
 
-  function moveScene(event:ReactMouseEvent<HTMLDivElement>){
-    const rect=event.currentTarget.getBoundingClientRect();
-    sceneRef.current?.style.setProperty("--qpx-x",String(event.clientX-rect.left-rect.width/2)+"px");
-    sceneRef.current?.style.setProperty("--qpx-y",String(event.clientY-rect.top-rect.height/2)+"px");
-  }
-  function resetScene(){
-    sceneRef.current?.style.setProperty("--qpx-x","0px");
-    sceneRef.current?.style.setProperty("--qpx-y","0px");
-  }
   function runDemo(){
     if(demoState===1)return;
     setDemoState(1);
@@ -56,37 +46,72 @@ export default function Home() {
         <div className="qpx-hero-layout">
           <div className="qpx-hero-copy">
             <span className="qpx-kicker">A NEW ROUTE TO CHECKOUT</span>
-            <h1>PAYMENTS<br/>IN <em>MOTION.</em></h1>
-            <p>From QR scan to clear confirmation, QuickPay brings the customer payment journey and the business workspace into one considered experience.</p>
+            <h1>YOUR BUSINESS.<br/><em>IN BETTER VIEW.</em></h1>
+            <p>QuickPay brings QR-led checkout together with staff access, individual QR profiles and payment records—so the important details are easier to manage.</p>
             <div className="qpx-hero-actions"><a href="/business?mode=signup" className="qpx-primary-cta qp-rocket-launch">Create your workspace <ArrowUpRight size={17}/></a><a href="#flow" className="qpx-quiet-cta">Explore the system <ArrowDownRight size={16}/></a></div>
             <div className="qpx-hero-team-link"><span>Already part of a team?</span><a href="#staff-access">Go to staff access <ArrowDownRight size={14}/></a></div>
             <div className="qpx-proofline"><span><ShieldCheck size={14}/> Provider-led checkout</span><span><Activity size={14}/> Clear payment records</span><span><LockKeyhole size={14}/> Owner-controlled access</span></div>
           </div>
 
-          <div className="qpx-scene" ref={sceneRef} onMouseMove={moveScene} onMouseLeave={resetScene}>
-            <span className="qpx-scene-ref">FIG. 001 / PAYMENT CORE</span>
-            <div className="qpx-orbit"><span className="qpx-orbit-node"/></div>
-            <div className="qpx-core">
-              <div className="qpx-core-panel">
-                <div className="qpx-core-head"><span className="qpx-core-logo"><b>↗</b> QUICKPAY / CHECKOUT</span><span className="qpx-core-live"><i/> SYSTEM READY</span></div>
-                <div className="qpx-core-main">
-                  <div className="qpx-core-eyebrow"><span>PAYMENT REQUEST</span><span>GBP / 001</span></div>
-                  <div className="qpx-core-amount">£24.50</div>
-                  <div className="qpx-core-sub">Everyday Goods · One-time payment</div>
-                  <div className="qpx-core-scan"><DecorativeQr/><div className="qpx-core-scan-copy"><strong>Scan to continue.</strong><small>A direct route to a clear, provider-hosted checkout.</small></div></div>
-                  <div className="qpx-core-footer"><span>QUICKPAY / CUSTOMER</span><span>DEMO PREVIEW</span></div>
+          <div className="qpx-product-preview qpx-reveal" aria-label="Illustrative QuickPay business workspace preview">
+            <div className="qpx-preview-window">
+              <div className="qpx-preview-chrome">
+                <div className="qpx-preview-dots"><i/><i/><i/></div>
+                <span>QUICKPAY / BUSINESS</span>
+                <b><span/> PRODUCT PREVIEW</b>
+              </div>
+              <div className="qpx-preview-app">
+                <aside className="qpx-preview-sidebar">
+                  <div className="qpx-preview-monogram">Q<span>.</span></div>
+                  <small>WORKSPACE</small>
+                  <div className="qpx-preview-nav active"><span className="qpx-preview-nav-icon">⌂</span> Overview</div>
+                  <div className="qpx-preview-nav"><Users size={14}/> Team</div>
+                  <div className="qpx-preview-nav"><QrCode size={14}/> QR profiles</div>
+                  <div className="qpx-preview-nav"><Receipt size={14}/> Payments</div>
+                  <div className="qpx-preview-sidebar-foot"><span className="qpx-preview-avatar">N</span><span><strong>Northside</strong><small>Sample workspace</small></span></div>
+                </aside>
+                <div className="qpx-preview-main">
+                  <div className="qpx-preview-greeting">
+                    <div><small>OVERVIEW / 01</small><h2>Your business,<br/><em>in view.</em></h2></div>
+                    <span className="qpx-preview-date">SAMPLE DATA · 7 DAYS</span>
+                  </div>
+                  <div className="qpx-preview-metrics">
+                    <div><small>TEAM MEMBERS</small><strong>08</strong><span>Staff profiles</span></div>
+                    <div><small>QR PROFILES</small><strong>08</strong><span>Individual access</span></div>
+                    <div><small>PAYMENT RECORDS</small><strong>124</strong><span>Illustrative only</span></div>
+                  </div>
+                  <div className="qpx-preview-lower">
+                    <section className="qpx-preview-activity">
+                      <div className="qpx-preview-card-head"><strong>Activity overview</strong><span>EXAMPLE TREND</span></div>
+                      <div className="qpx-preview-chart">
+                        <div className="qpx-preview-chart-lines"><i/><i/><i/></div>
+                        <svg viewBox="0 0 440 120" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="qpxChartFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#9ac76b" stopOpacity=".25"/><stop offset="1" stopColor="#9ac76b" stopOpacity="0"/></linearGradient></defs><path className="qpx-preview-chart-area" d="M0 92 C35 88 45 72 82 77 S128 96 164 61 S205 71 240 48 S287 66 324 31 S385 49 440 12 L440 120 L0 120Z"/><path className="qpx-preview-chart-line" d="M0 92 C35 88 45 72 82 77 S128 96 164 61 S205 71 240 48 S287 66 324 31 S385 49 440 12"/></svg>
+                      </div>
+                      <div className="qpx-preview-chart-labels"><span>MON</span><span>TUE</span><span>WED</span><span>THU</span><span>FRI</span><span>SAT</span><span>SUN</span></div>
+                    </section>
+                    <section className="qpx-preview-team">
+                      <div className="qpx-preview-card-head"><strong>Team access</strong><span>08 ACTIVE</span></div>
+                      <div className="qpx-preview-avatars"><i>AM</i><i>JD</i><i>SK</i><b>+5</b></div>
+                      <strong className="qpx-preview-team-title">Every role, organised.</strong>
+                      <p>Staff profiles and individual QR entry points, all in one place.</p>
+                      <div className="qpx-preview-team-link"><Users size={13}/> View team <ArrowUpRight size={13}/></div>
+                    </section>
+                  </div>
+                  <div className="qpx-preview-disclaimer"><ShieldCheck size={12}/> Demonstration interface · figures are illustrative, not live account data.</div>
                 </div>
               </div>
             </div>
-            <div className="qpx-float qpx-float-a"><b><Check size={15}/></b><span><strong>Clear confirmation</strong><small>A status you can understand</small></span></div>
-            <div className="qpx-float qpx-float-b"><b><Zap size={15}/></b><span><strong>One connected flow</strong><small>Customer to business</small></span></div>
-            <span className="qpx-scene-foot">SCAN / PAY / CONFIRM</span>
+            <div className="qpx-preview-float"><span><Check size={14}/></span><div><strong>One focused workspace</strong><small>Team · QR profiles · Records</small></div></div>
           </div>
         </div>
         <div className="qpx-hero-bottom"><span>01 — ONE SYSTEM, TWO SIDES</span><span>SCROLL TO EXPLORE <b>↓</b></span><span>BUILT FOR CLARITY</span></div>
       </section>
 
-      <div className="qpx-ticker" aria-label="QuickPay principles"><div className="qpx-ticker-track"><span>LESS FRICTION <i>✳</i> MORE CLARITY <i>✳</i> BUSINESS IN CONTROL <i>✳</i> PAYMENTS IN MOTION <i>✳</i></span><span>LESS FRICTION <i>✳</i> MORE CLARITY <i>✳</i> BUSINESS IN CONTROL <i>✳</i> PAYMENTS IN MOTION <i>✳</i></span></div></div>
+            <div className="qpx-signal-strip" aria-label="QuickPay features">
+        <div><span>01</span><strong>QR-led checkout</strong><small>A direct route from scan to checkout.</small></div>
+        <div><span>02</span><strong>Staff-specific access</strong><small>Individual dashboards and QR profiles.</small></div>
+        <div><span>03</span><strong>Clear payment records</strong><small>Review provider-confirmed activity.</small></div>
+      </div>
 
       <section className="qpx-section qpx-path" id="flow">
         <div className="qpx-section-inner">
