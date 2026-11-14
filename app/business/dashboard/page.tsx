@@ -14,7 +14,8 @@ import "../business.css";
 
 type Business = {
   id: string; name: string; slug: string; status: string; role: string;
-  logo_url?: string | null; brand_primary_color?: string; brand_accent_color?: string;\n  support_email?: string | null; support_phone?: string | null;
+  logo_url?: string | null; brand_primary_color?: string; brand_accent_color?: string;
+  support_email?: string | null; support_phone?: string | null;
 };
 type TaxSettings = {
   tax_country_code: string; registration_status: "not_registered" | "pending" | "registered";
