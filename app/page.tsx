@@ -1,3 +1,4 @@
+// Deployment trigger: harmless source-only change to verify the Vercel Git integration.
 "use client";
 
 import { useEffect, useState } from "react";
