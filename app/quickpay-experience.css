@@ -22,3 +22,71 @@ body{font-family:var(--qpx-body);background:var(--qpx-paper);color:var(--qpx-ink
 .qpx-fake-qr i{display:block;background:transparent;border-radius:1px}.qpx-fake-qr i.on{background:#132b38}.qpx-fake-qr i:nth-child(7n+1).on,.qpx-fake-qr i:nth-child(7n+2).on{background:#638a59}
 .qpx-mobile-menu{display:none}
 @media(max-width:760px){.qpx-menu{display:flex}.qpx-mobile-menu{position:absolute;left:12px;right:12px;top:66px;z-index:30;padding:12px;border:1px solid #d6dfd7;background:#fbfaf5;box-shadow:0 18px 35px #0715211f;border-radius:8px;display:grid;gap:4px}.qpx-mobile-menu a{min-height:42px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;color:#24343c;font-size:12px;font-weight:700}.qpx-mobile-menu a:hover{background:#eef2e8}}
+
+
+/* Customer checkout: same design language, quieter for the payment task */
+.qpx-checkout-page{min-height:100vh;background:var(--qpx-paper);color:var(--qpx-ink);font-family:var(--qpx-body)}
+.qpx-checkout-page .nav{width:100%;max-width:none;padding:0 clamp(20px,5vw,76px);height:80px;background:#f7f6ef;border-bottom:1px solid #dce3d8}
+.qpx-checkout-page .nav-right{gap:clamp(10px,2vw,25px)}
+.qpx-checkout-page .nav-link{font-size:11px;color:#4d625b}
+.qpx-checkout-page .nav-link:hover{color:#172a31}
+.qpx-checkout-page .secure-label{font-size:10px;color:#71847b}
+.qpx-checkout-page .secure-label svg{color:#779f53}
+.qpx-checkout-page .nav-link.fundraiser-nav{background:#e9efdf;color:#4c713d;border:1px solid #d7e2ce;border-radius:4px;padding:8px 10px}
+.qpx-checkout-page .hero{width:min(1300px,calc(100% - 10vw));grid-template-columns:minmax(0,1fr) minmax(390px,470px);gap:clamp(45px,8vw,130px);padding-top:74px;padding-bottom:78px}
+.qpx-checkout-page .hero-copy{padding-bottom:0}
+.qpx-checkout-page .eyebrow{color:#708b4d;letter-spacing:1.8px}
+.qpx-checkout-page .pulse{background:#a0c75a;box-shadow:0 0 0 4px #a0c75a25}
+.qpx-checkout-page h1{font:600 clamp(52px,6vw,82px)/.97 var(--qpx-display);letter-spacing:-.07em;color:#10222c;margin:22px 0}
+.qpx-checkout-page .gradient-text{background:none;color:#78964a}
+.qpx-checkout-page .hero-lead{font-size:14px;line-height:1.9;color:#6e7d78;max-width:440px}
+.qpx-checkout-page .hero-points{gap:13px;color:#415951;font-size:12px}
+.qpx-checkout-page .hero-points svg{color:#719b4c}
+.qpx-checkout-page .trust-row{border-color:#dce4da;margin-top:35px;padding-top:22px}
+.qpx-checkout-page .trust-icons span{border-color:#dce4da;color:#607d47;background:#fbfaf5}
+.qpx-checkout-page .trust-row strong{color:#344b43}
+.qpx-checkout-page .trust-row small{color:#849189}
+.qpx-checkout-page .checkout-card{background:#fbfaf5;border:1px solid #dbe3d8;border-radius:8px;padding:29px;box-shadow:0 22px 70px #1d33210d}
+.qpx-checkout-page .card-kicker{color:#718d4c;letter-spacing:1.8px}
+.qpx-checkout-page .card-top h2{font:600 23px var(--qpx-display);letter-spacing:-.8px;color:#172a31}
+.qpx-checkout-page .card-top p{color:#7d8982;font-size:10px}
+.qpx-checkout-page .card-icon{border-radius:8px;background:#e7efdc;color:#5b813e}
+.qpx-checkout-page form label{color:#41564d}
+.qpx-checkout-page .amount-input{border:1px solid #cbd8c9;border-radius:5px;box-shadow:none;background:#fff}
+.qpx-checkout-page .amount-input:focus-within{border-color:#89ae57;box-shadow:0 0 0 3px #99c65a22}
+.qpx-checkout-page .amount-input>span{color:#7b9271}
+.qpx-checkout-page .amount-input input{font-family:var(--qpx-display);color:#122630}
+.qpx-checkout-page .text-input{border:1px solid #d6dfd5;border-radius:5px;background:#fff;color:#10242c}
+.qpx-checkout-page .text-input:focus{border-color:#8aac57;box-shadow:0 0 0 3px #9fcb6220}
+.qpx-checkout-page .amount-summary{border-color:#e0e6dd;color:#728078}
+.qpx-checkout-page .amount-summary strong{font-family:var(--qpx-display);color:#122630}
+.qpx-checkout-page .pay-button{background:#cffa6b;color:#10232c;border-radius:5px;box-shadow:0 8px 20px #8ba94a25}
+.qpx-checkout-page .pay-button:hover{background:#dcff91}
+.qpx-checkout-page .qr-button{border:1px solid #d5dfd4;border-radius:5px;background:#f7f8f0;color:#4c6851}
+.qpx-checkout-page .qr-box{background:#f2f5ea;border:1px solid #dbe4d5;border-radius:7px}
+.qpx-checkout-page .card-foot{color:#83918a}
+.qpx-checkout-page .card-foot svg{color:#729e4d}
+.qpx-checkout-page .home-fundraiser-banner{background:#eaf1e1;border:1px solid #d7e4ce;border-radius:7px}
+.qpx-checkout-page .home-fundraiser-icon{background:#78964a;border-radius:7px}
+.qpx-checkout-page .home-fundraiser-copy .eyebrow{color:#668547}
+.qpx-checkout-page .home-fundraiser-copy h2{font:600 22px var(--qpx-display);color:#1a302d}
+.qpx-checkout-page .home-fundraiser-copy p{color:#6d7d73}
+.qpx-checkout-page .home-fundraiser-button{background:#102531;border-radius:4px}
+.qpx-checkout-page .home-fundraiser-button:hover{background:#234552}
+.qpx-checkout-page .features{border-color:#dce4da}
+.qpx-checkout-page .section-heading h2{font:600 38px/1.13 var(--qpx-display);letter-spacing:-1.8px;color:#162a31}
+.qpx-checkout-page .muted{color:#8aa36a}
+.qpx-checkout-page .feature{background:#fbfaf5;border:1px solid #dce4d9;border-radius:7px;transition:transform .2s,box-shadow .2s}
+.qpx-checkout-page .feature:hover{transform:translateY(-4px);box-shadow:0 16px 35px #172e1e12}
+.qpx-checkout-page .feature-icon{border-radius:7px}
+.qpx-checkout-page .feature-icon.violet{background:#e8efdc;color:#66884a}
+.qpx-checkout-page .feature-icon.mint{background:#e2f0e9;color:#458a70}
+.qpx-checkout-page .feature-icon.amber{background:#f0eadc;color:#987d44}
+.qpx-checkout-page .feature h3{font:600 15px var(--qpx-display);color:#192d34}
+.qpx-checkout-page .feature p{color:#74827b}
+.qpx-checkout-page .footer{border-color:#dce4da}
+.qpx-checkout-page .footer .qp-brand-word{font-size:18px}
+.qpx-checkout-page .footer>span{color:#89948d}
+.qpx-checkout-page .footer-fundraise-link{color:#6d9147}
+@media(max-width:850px){.qpx-checkout-page .hero{width:calc(100% - 40px);gap:35px;grid-template-columns:minmax(0,1fr) minmax(330px,390px)}}
+@media(max-width:700px){.qpx-checkout-page .nav{height:auto;min-height:70px;padding:12px 17px;gap:12px}.qpx-checkout-page .nav-right{gap:9px;flex-wrap:wrap;justify-content:flex-end}.qpx-checkout-page .nav-link{font-size:9px}.qpx-checkout-page .secure-label{display:none}.qpx-checkout-page .hero{width:calc(100% - 34px);grid-template-columns:1fr;padding:42px 0 55px;gap:34px}.qpx-checkout-page h1{font-size:56px}.qpx-checkout-page .checkout-card{max-width:490px;padding:22px}.qpx-checkout-page .section-heading h2{font-size:31px}.qpx-checkout-page .home-fundraiser-banner{margin:0 17px 40px}.qpx-checkout-page .features{padding-top:45px;padding-bottom:55px}}
