@@ -8,7 +8,7 @@ export default async function FundraiseSuccess({ searchParams }: { searchParams:
   let verified = false;
   if (session_id && process.env.STRIPE_SECRET_KEY) {
     try {
-      const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: "2026-10-28.endive" });
+      const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: "2026-09-30.endive" });
       const session = await stripe.checkout.sessions.retrieve(session_id);
       verified = session.payment_status === "paid" && session.metadata?.fundraiser === "barcelona_espanyol_2027" && !!session.amount_total;
       if (verified) {
