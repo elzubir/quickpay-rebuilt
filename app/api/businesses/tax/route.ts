@@ -5,7 +5,7 @@ export const runtime = "nodejs";
 
 export async function GET(request: Request) {
   const context = await getBusinessContext(request);
-  if ("error" in context) return context.error;
+  if (!context.ok) return context.error;
 
   const { data, error } = await context.db.from("business_tax_settings")
     .select("tax_country_code,registration_status,registration_id_last4,tax_behavior,automatic_tax_enabled")
@@ -18,7 +18,7 @@ export async function GET(request: Request) {
 
 export async function PATCH(request: Request) {
   const context = await getBusinessContext(request);
-  if ("error" in context) return context.error;
+  if (!context.ok) return context.error;
   if (context.membership.role !== "owner") {
     return NextResponse.json({ error: "Only the business owner can change tax registration settings." }, { status: 403 });
   }
