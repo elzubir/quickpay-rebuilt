@@ -29,7 +29,7 @@ export default function QuickPayTransition() {
     const onClick = (event: MouseEvent) => {
       if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       const source = event.target;
-      if (!(source instanceof HTMLElement)) return;
+      if (!(source instanceof Element)) return;
       const anchor = source.closest<HTMLAnchorElement>("a.qp-rocket-launch, a[data-qp-launch]");
       if (!anchor || anchor.target === "_blank" || anchor.hasAttribute("download")) return;
 
