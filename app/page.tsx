@@ -55,7 +55,7 @@ export default function Home() {
       </nav>
 
       <section className="qpx-hero">
-        <div className="qpx-hero-bar"><span>Q P / DIGITAL PAYMENT SYSTEM</span><span>DESIGNED TO <strong>MOVE YOU FORWARD</strong></span><span>EST. 2025 — UK</span></div>
+        <div className="qpx-hero-bar"><span>Q P / DIGITAL PAYMENT SYSTEM</span><span>DESIGNED TO <strong>MOVE YOU FORWARD</strong></span><span>QR / BUSINESS / CUSTOMER</span></div>
         <div className="qpx-hero-layout">
           <div className="qpx-hero-copy">
             <span className="qpx-kicker">A NEW ROUTE TO CHECKOUT</span>
