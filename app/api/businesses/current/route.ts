@@ -5,7 +5,7 @@ export const runtime = "nodejs";
 
 export async function GET(request: Request) {
   const context = await getBusinessContext(request);
-  if ("error" in context) return context.error;
+  if (!context.ok) return context.error;
 
   const [taxResult, providerResult, staffResult, qrResult, paymentResult, locationResult] = await Promise.all([
     context.db.from("business_tax_settings").select("tax_country_code,registration_status,registration_id_last4,tax_behavior,automatic_tax_enabled").eq("business_id", context.business.id).maybeSingle(),
@@ -35,7 +35,7 @@ export async function GET(request: Request) {
 
 export async function PATCH(request: Request) {
   const context = await getBusinessContext(request);
-  if ("error" in context) return context.error;
+  if (!context.ok) return context.error;
   if (!["owner", "admin"].includes(context.membership.role)) {
     return NextResponse.json({ error: "Only a business owner or administrator can change business details." }, { status: 403 });
   }
