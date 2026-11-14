@@ -20,7 +20,7 @@ type BusinessContextResult =
     };
 
 export async function getBusinessUser(request: Request): Promise<BusinessUserResult> {
-  const token = request.headers.get("authorization")?.replace(/^Bearer\\s+/i, "");
+  const authorization = request.headers.get("authorization")?.trim() ?? "";\n  const token = authorization.slice(0, 7).toLowerCase() === "bearer " ? authorization.slice(7).trim() : "";
   if (!token) {
     return { ok: false, error: NextResponse.json({ error: "Sign in to your business account." }, { status: 401 }) };
   }
