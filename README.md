@@ -1,40 +1,43 @@
-# QuickPay Rebuilt
+# QuickPay
 
-QuickPay is a Next.js QR-led checkout app for GBP card payments, with Stripe Checkout, a Supabase-backed staff portal, and a webhook-driven payment ledger.
+QuickPay is a QR-led payment and staff-management platform. The business workspace foundation supports separate merchants, business owners, staff accounts, individual QR codes, tax-registration preferences and business-specific payment-provider records.
 
-## Hosting and deployment
+## Hosting
 
-The source of truth is this GitHub repository. GitHub Actions runs type-checks and a production build on pushes to `main`. Production deployment is configured for **Cloudflare Workers** using the OpenNext adapter; it does not require Vercel.
+The source of truth is this GitHub repository. GitHub Actions checks pull requests and pushes to `main`. Production deployment is configured for Cloudflare Workers using the OpenNext adapter.
 
-### One-time deployment setup
+## Business workspace
 
-1. In Cloudflare, create or select an account and note the account ID.
-2. In GitHub, open **Settings → Secrets and variables → Actions** and add:
-   - `CLOUDFLARE_API_TOKEN` — a Cloudflare API token with permission to edit Workers.
-   - `CLOUDFLARE_ACCOUNT_ID` — the Cloudflare account ID.
-   - `NEXT_PUBLIC_APP_URL` — the final public URL for the deployed app.
-   - `NEXT_PUBLIC_SUPABASE_URL` — the Supabase project URL.
-   - `NEXT_PUBLIC_SUPABASE_ANON_KEY` — the Supabase anon/publishable key.
-3. In Cloudflare Workers, set these **server-side secrets** for the `quickpay-rebuilt` Worker:
-   - `SUPABASE_SERVICE_ROLE_KEY`
-   - `STRIPE_SECRET_KEY`
-   - `STRIPE_WEBHOOK_SECRET`
-4. Apply `supabase/schema.sql` in the Supabase SQL editor.
-5. In Stripe test mode, create a webhook endpoint at `<your-public-app-url>/api/stripe/webhook` for `checkout.session.completed`, `checkout.session.async_payment_succeeded`, and `charge.refunded`.
-6. Open **Actions → Deploy QuickPay to Cloudflare Workers** and run the workflow, or push a code change to `main`.
+- Visit `/business` to register or sign in with an email address and password.
+- Confirm the email address using Supabase Auth before creating a business workspace.
+- The dashboard at `/business/dashboard` lets an owner create a workspace, customise the business profile, invite staff and display each employee's QR code.
+- Staff sign in to the existing staff portal using their individual 6–10 digit passcode.
+- Staff QR codes open a public, branded business profile at `/pay/<token>`. QR tokens are random, unguessable values; staff UUIDs are not used as public QR identifiers.
+- Business membership is checked server-side for every business-management API request. Business data tables have RLS enabled and direct `anon` / `authenticated` table access revoked; server routes use the service-role key.
 
-Do not place server-side secrets in `NEXT_PUBLIC_*` variables, source files, or committed `.env` files. Keep Stripe in test mode until checkout, webhook verification, refunds, and the staff portal have been tested end-to-end.
+## Database setup
 
-### Local development
+For a new Supabase project, apply `supabase/schema.sql`.
 
-1. Create a Supabase project and run `supabase/schema.sql` in its SQL editor.
-2. Copy `.env.example` to `.env.local` and fill in the values.
-3. Run `npm install`, then `npm run dev`.
-4. Run `npm run typecheck` and `npm run build` before committing.
+For the existing QuickPay database, apply migrations in order. The multi-business foundation migration is:
 
-## Important payment distinction
+`supabase/migrations/20261114164344_multi_business_foundation.sql`
 
-This build accepts **card payments through Stripe Checkout**. A QR code links to the web checkout; it does not initiate a UK bank transfer. Do not describe a QR scan as proof of payment. The payment ledger is updated only from a signature-verified Stripe webhook. If bank-transfer QR codes are required, a compatible bank/payment provider and business onboarding are needed.
+It creates business workspaces, memberships, locations, payment-provider account records, tax settings and unique staff QR codes. It adds tenant and tax columns to the existing staff, QR-scan and payment-ledger tables without deleting existing records.
+
+## Payment and tax activation status
+
+**The new business workspace does not yet accept live merchant payments.** The existing root checkout is the legacy single-account Stripe Checkout flow and must not be used as the payment route for newly onboarded businesses.
+
+The new platform stores a separate provider account reference per business, but Connect onboarding and connected-account checkout remain disabled pending an eligible platform owner/legal entity, Stripe approval and a confirmed Connect charge/responsibility configuration. Do not enable live payment credentials until those requirements are complete.
+
+Tax registration preferences can be saved per business. Automatic tax calculation is deliberately marked inactive until each connected business account has the required tax registration and Stripe Tax configuration. A saved registration preference is not proof of registration and does not submit tax returns or remit tax.
+
+The Android Tap to Pay app is not included in this web foundation. It requires a native Android integration using Stripe Terminal and Tap to Pay SDKs, plus Stripe's platform enablement and supported-device checks.
+
+## Existing legacy checkout
+
+The root page and `/fundraise` remain the pre-existing QuickPay checkout and independent fundraiser. The legacy checkout uses the existing platform Stripe account and is not the multi-business direct-payment flow. QR scanning is not proof that a payment succeeded; the ledger is updated only from signature-verified provider webhooks.
 
 ## Environment variables
 
@@ -42,14 +45,15 @@ This build accepts **card payments through Stripe Checkout**. A QR code links to
 - `NEXT_PUBLIC_SUPABASE_URL`
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
 - `SUPABASE_SERVICE_ROLE_KEY` — server only
-- `STRIPE_SECRET_KEY` — server only
-- `STRIPE_WEBHOOK_SECRET` — server only
+- `STRIPE_SECRET_KEY` — legacy checkout only; keep test mode until verified
+- `STRIPE_WEBHOOK_SECRET` — legacy checkout only
 
-## Current scope and launch checklist
+Never expose a Supabase service-role key or Stripe secret in browser code or a `NEXT_PUBLIC_*` variable.
 
-- Checkout uses Stripe Checkout for cards; no bank-transfer processing is implemented.
-- Staff sign-in checks the Supabase Auth session and active staff profile; the summary API enforces the role and returns the latest 100 ledger rows.
-- QR scan logging is best-effort and requires a valid staff UUID.
-- The schema intentionally provides no direct client access to financial tables; server routes use the service-role key.
-- Before live use, complete refund reconciliation (including partial refunds), rate limiting and abuse controls, monitoring/alerting, password reset/invite workflow, full audit logging, accessibility/security review, and legal/compliance review.
-- A successful build is not proof that payment processing is ready for real money. Run test-mode checkout and verify the signed webhook and staff dashboard before enabling live Stripe credentials.
+## Local development
+
+1. Copy `.env.example` to `.env.local` and fill in the Supabase values.
+2. Run `npm install`, then `npm run dev`.
+3. Run `npm run typecheck` and `npm run build` before merging.
+
+Before live payments, complete provider onboarding, webhook reconciliation, partial-refund handling, rate limiting, abuse controls, monitoring, audit logging, accessibility/security review and the appropriate legal/compliance review.
