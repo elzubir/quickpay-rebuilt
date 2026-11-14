@@ -11,7 +11,7 @@ export async function POST(request: Request) {
   const signature = request.headers.get("stripe-signature");
   if (!signature) return NextResponse.json({ error: "Missing signature." }, { status: 400 });
   const raw = await request.text();
-  const stripe = new Stripe(secret, { apiVersion: "2026-10-28.endive" });
+  const stripe = new Stripe(secret, { apiVersion: "2026-09-30.endive" });
   let event: Stripe.Event;
   try { event = stripe.webhooks.constructEvent(raw, signature, webhookSecret); }
   catch { return NextResponse.json({ error: "Invalid webhook signature." }, { status: 400 }); }
