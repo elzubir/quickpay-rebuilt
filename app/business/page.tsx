@@ -63,7 +63,7 @@ export default function BusinessAccessPage() {
         if (signUpError) throw signUpError;
         if (!data.session) {
           setConfirmationPending(true);
-          setMessage("We've requested an email confirmation. Check your inbox and spam folder. Once confirmed, return here and sign in to create your business workspace.");
+          setMessage("If this address needs email confirmation, a message will be sent. Check your inbox and spam folder. If you've already registered with QuickPay, switch to Sign in—creating the account again will not send a new confirmation.");
         } else {
           router.replace("/business/dashboard");
         }
