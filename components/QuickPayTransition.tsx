@@ -45,7 +45,7 @@ export default function QuickPayTransition() {
       setPhase("launch");
       launchTimer.current = window.setTimeout(() => {
         router.push(destination.pathname + destination.search + destination.hash);
-      }, 500);
+      }, 760);
     };
 
     document.addEventListener("click", onClick, true);
