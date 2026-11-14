@@ -4,7 +4,7 @@ QuickPay is a QR-led payment and staff-management platform. The business workspa
 
 ## Hosting
 
-The source of truth is this GitHub repository. GitHub Actions checks pull requests and pushes to `main`. Production deployment is configured for Cloudflare Workers using the OpenNext adapter.
+The source of truth is this GitHub repository. GitHub Actions checks pull requests and pushes to `main`. Production deployment is configured for Cloudflare Workers using the OpenNext adapter. The repository is also connected to a Vercel project, which starts a build when commits are pushed to `main`.
 
 ## Business workspace
 
