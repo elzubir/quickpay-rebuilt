@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Script from "next/script";
 import "./globals.css";
+import QuickPayTransition from "@/components/QuickPayTransition";
 
 export const metadata: Metadata = {
   title: "QuickPay — Simple, secure checkout",
@@ -31,6 +32,7 @@ export default function RootLayout({
         />
       </head>
       <body>
+        <QuickPayTransition />
         <Script
           async
           src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3804673073889274"
