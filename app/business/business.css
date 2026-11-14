@@ -273,3 +273,57 @@
 @keyframes qp-progress{to{width:100%}}
 @media(max-width:800px){.qp-launch-screen{grid-template-columns:1fr;grid-template-rows:1fr auto 1fr;text-align:center}.qp-launch-track{grid-row:1}.qp-launch-rocket{width:105px;height:105px}.qp-launch-copy{grid-row:2;padding:0 25px 12vh}.qp-launch-progress{margin-inline:auto}}
 @media(prefers-reduced-motion:reduce){.qp-launch-screen,.qp-launch-rocket,.qp-launch-progress i,.qp-launch-stars{animation-duration:.01ms!important}.qp-launch-rocket{transform:none;opacity:1}}
+
+
+/* Interactive payment reactor — a playable product moment, not another feature card */
+.qp-reactor-section{position:relative;isolation:isolate;min-height:760px;padding:125px max(5vw,calc((100% - 1190px)/2));display:grid;grid-template-columns:.78fr 1.22fr;align-items:center;gap:7vw;overflow:hidden;background:#08131d;color:#eff8f4}
+.qp-reactor-section:before{content:"";position:absolute;z-index:-1;inset:0;background:radial-gradient(ellipse at 72% 48%,#1e4a4a 0%,#102b36 30%,transparent 67%),linear-gradient(135deg,#09121d,#0b1922 55%,#101d2a)}
+.qp-reactor-section:after{content:"";position:absolute;z-index:-1;inset:0;opacity:.12;background-image:linear-gradient(#a5f7d51c 1px,transparent 1px),linear-gradient(90deg,#a5f7d51c 1px,transparent 1px);background-size:48px 48px;mask-image:linear-gradient(90deg,transparent,#000 45%,#000)}
+.qp-reactor-copy{position:relative;z-index:2}
+.qp-reactor-kicker{display:inline-flex;align-items:center;gap:10px;color:#b9f6b7;font-size:9px;font-weight:900;letter-spacing:2px}
+.qp-reactor-kicker i,.qp-reactor-online i{width:7px;height:7px;border-radius:50%;background:#c5ff72;box-shadow:0 0 16px #c5ff72;animation:qp-pulse 2s infinite}
+.qp-reactor-copy h2{font:700 clamp(48px,6vw,78px)/.94 "Space Grotesk",sans-serif;letter-spacing:-4.5px;margin:27px 0;color:#f4faf7}
+.qp-reactor-copy h2 em{font-style:normal;color:#c5ff72}
+.qp-reactor-copy>p{max-width:365px;color:#a3b9ba;font-size:13px;line-height:1.9}
+.qp-reactor-instructions{display:flex;gap:25px;margin-top:45px}
+.qp-reactor-instructions span{font:700 9px "Space Grotesk",sans-serif;color:#64817f;letter-spacing:1.4px}
+.qp-reactor-instructions b{display:block;margin-top:7px;color:#e5f6ef;font-size:10px}
+.qp-reactor-machine{position:relative;min-height:490px;border:1px solid #a3f3d128;border-radius:28px;background:linear-gradient(145deg,#18313bd9,#0d202bd9);box-shadow:0 40px 110px #0008,inset 0 1px #ffffff18;overflow:hidden;display:grid;place-items:center;perspective:1000px}
+.qp-reactor-machine:before{content:"";position:absolute;inset:12px;border:1px solid #a5f7d51b;border-radius:20px;pointer-events:none}
+.qp-reactor-topline{position:absolute;z-index:5;top:28px;left:30px;right:30px;display:flex;justify-content:space-between;color:#71928d;font:700 8px "Space Grotesk",sans-serif;letter-spacing:1.7px}
+.qp-reactor-online{display:flex;align-items:center;gap:8px;color:#c5ff72}
+.qp-reactor-online i{width:5px;height:5px}
+.qp-reactor-orbit{position:absolute;width:390px;height:390px;border:1px solid #a4f3d11c;border-radius:50%;animation:qp-reactor-spin 22s linear infinite}
+.qp-reactor-orbit:before,.qp-reactor-orbit:after{content:"";position:absolute;width:9px;height:9px;border-radius:50%;background:#c5ff72;box-shadow:0 0 20px #c5ff72;top:50%;left:-5px}
+.qp-reactor-orbit:after{width:5px;height:5px;top:15%;left:83%;background:#62e8d1;box-shadow:0 0 17px #62e8d1}
+.reactor-orbit-b{width:300px;height:300px;border-style:dashed;border-color:#7ce8d12b;animation-direction:reverse;animation-duration:15s}
+.qp-payment-token{position:absolute;z-index:4;left:13%;top:33%;width:144px;height:150px;border:1px solid #c5ff7270;border-radius:23px;background:linear-gradient(145deg,#d4ff9a,#5be1bc);color:#0b2529;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:19px;box-shadow:0 20px 55px #75f2c33b, inset 0 1px #fff9;cursor:grab;transform:rotate(-11deg);transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .3s}
+.qp-payment-token:active{cursor:grabbing;transform:rotate(0) scale(1.08)}
+.qp-payment-token>span{font:700 18px "Space Grotesk",sans-serif}
+.qp-payment-token strong{font:700 29px "Space Grotesk",sans-serif;letter-spacing:-1.4px;margin:5px 0 10px}
+.qp-payment-token small{font:800 7px "Space Grotesk",sans-serif;letter-spacing:1px}
+.qp-payment-token small b{margin-left:7px}
+.qp-payment-token.token-launched{animation:qp-token-launch 1.1s cubic-bezier(.2,.7,.2,1) forwards}
+.qp-reactor-scanner{position:absolute;right:12%;top:28%;width:205px;height:225px;border:1px solid #70e9d26b;border-radius:25px;background:linear-gradient(145deg,#163d45,#0b222d);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#c5ff72;box-shadow:0 0 65px #4ce6c21a,inset 0 0 40px #4ce6c20a;cursor:pointer;transition:background .35s,border-color .35s,box-shadow .35s,transform .35s}
+.qp-reactor-scanner:hover{transform:translateY(-5px);box-shadow:0 20px 75px #4ce6c22a,inset 0 0 40px #4ce6c20c}
+.qp-scanner-corners{position:absolute;inset:12px;pointer-events:none}
+.qp-scanner-corners i{position:absolute;width:17px;height:17px;border-color:#c5ff72;border-style:solid}
+.qp-scanner-corners i:nth-child(1){top:0;left:0;border-width:2px 0 0 2px}.qp-scanner-corners i:nth-child(2){top:0;right:0;border-width:2px 2px 0 0}.qp-scanner-corners i:nth-child(3){bottom:0;left:0;border-width:0 0 2px 2px}.qp-scanner-corners i:nth-child(4){bottom:0;right:0;border-width:0 2px 2px 0}
+.qp-scanner-symbol{width:76px;height:76px;display:grid;place-items:center;border:1px solid #a5f7d12c;border-radius:22px;background:#b6ff7210;color:#bfff81}
+.qp-reactor-scanner strong{font:800 9px "Space Grotesk",sans-serif;letter-spacing:1.8px}
+.qp-reactor-scanner small{font-size:8px;color:#8eb0aa}
+.qp-scanner-sweep{position:absolute;left:20px;right:20px;top:24px;height:2px;background:#c5ff72;box-shadow:0 0 16px 3px #c5ff72;opacity:0}
+.qp-reactor-scanner.is-scanning{border-color:#c5ff72;background:#1d4944;box-shadow:0 0 80px #c5ff7240}
+.qp-reactor-scanner.is-scanning .qp-scanner-sweep{opacity:1;animation:qp-scan 1s ease-in-out infinite}
+.qp-reactor-scanner.is-confirmed{border-color:#c5ff72;background:linear-gradient(145deg,#1d5145,#102f36);box-shadow:0 0 85px #c5ff7240}
+.qp-reactor-scanner.is-confirmed .qp-scanner-symbol{background:#c5ff72;color:#10272b;animation:qp-confirm-pop .45s cubic-bezier(.2,.8,.2,1)}
+.qp-reactor-readout{position:absolute;bottom:45px;left:30px;right:30px;display:flex;justify-content:space-between;border-top:1px solid #b5f2d21d;padding-top:16px;color:#71928d;font:700 7px "Space Grotesk",sans-serif;letter-spacing:1px}
+.qp-reactor-readout b{display:block;margin-top:6px;color:#c5ff72;font-size:8px}
+.qp-reactor-reset{position:absolute;bottom:12px;right:30px;display:flex;align-items:center;gap:7px;border:0;background:none;color:#75938d;font:800 7px "Space Grotesk",sans-serif;letter-spacing:1px;cursor:pointer}
+.qp-reactor-reset:hover{color:#c5ff72}
+@keyframes qp-reactor-spin{to{transform:rotate(360deg)}}
+@keyframes qp-token-launch{0%{transform:translate(0,0) rotate(-11deg) scale(1);opacity:1}55%{transform:translate(175px,28px) rotate(18deg) scale(.65);opacity:.9}100%{transform:translate(220px,30px) rotate(28deg) scale(.1);opacity:0}}
+@keyframes qp-confirm-pop{0%{transform:scale(.5) rotate(-20deg);opacity:0}75%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
+@media(max-width:900px){.qp-reactor-section{grid-template-columns:1fr;gap:45px;padding:90px 28px}.qp-reactor-copy h2{font-size:60px}.qp-reactor-machine{min-height:470px}}
+@media(max-width:560px){.qp-reactor-section{padding:75px 18px}.qp-reactor-copy h2{font-size:49px;letter-spacing:-3px}.qp-reactor-machine{min-height:440px}.qp-reactor-orbit{width:300px;height:300px}.reactor-orbit-b{width:235px;height:235px}.qp-payment-token{left:5%;top:28%;width:115px;height:130px;padding:13px}.qp-payment-token strong{font-size:24px}.qp-reactor-scanner{right:5%;top:28%;width:165px;height:200px}.qp-reactor-readout{left:20px;right:20px;bottom:45px}.qp-reactor-topline{left:20px;right:20px}.qp-reactor-reset{right:20px}}
+@media(prefers-reduced-motion:reduce){.qp-reactor-section *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
