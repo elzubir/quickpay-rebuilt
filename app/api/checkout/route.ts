@@ -21,8 +21,8 @@ export async function POST(request: Request) {
     if (!secret) return NextResponse.json({ error: "Payments are not configured yet. Please contact the business." }, { status: 503 });
     if (staffId) {
       const db = supabaseAdmin();
-      const { data, error } = await db.from("staff_profiles").select("id,active,role").eq("id", staffId).maybeSingle();
-      if (error || !data || data.active !== true || data.role !== "staff") return NextResponse.json({ error: "That staff payment link is not active." }, { status: 400 });
+      const { data, error } = await db.from("staff_profiles").select("id,active,role,business_id").eq("id", staffId).maybeSingle();
+      if (error || !data || data.active !== true || data.role !== "staff" || data.business_id !== null) return NextResponse.json({ error: "That staff code does not belong to the legacy QuickPay checkout. Use the business payment QR code instead." }, { status: 400 });
     }
     const stripe = new Stripe(secret, { apiVersion: "2026-09-30.endive" });
     const configured = process.env.NEXT_PUBLIC_APP_URL;
