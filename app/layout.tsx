@@ -5,8 +5,8 @@ import "./quickpay-experience.css";
 import QuickPayTransition from "@/components/QuickPayTransition";
 
 export const metadata: Metadata = {
-  title: "QuickPay — Simple, secure checkout",
-  description: "Fast QR-led checkout and clear payment reporting for your business.",
+  title: "QuickPay — Payments in motion",
+  description: "A clearer QR-led checkout and business workspace for everyday payments.",
   applicationName: "QuickPay",
   other: {
     "google-adsense-account": "ca-pub-3804673073889274",
