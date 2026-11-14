@@ -82,7 +82,7 @@ export default function BusinessDashboardPage() {
     if (!overviewResponse.ok) throw new Error(overviewData.error || "Unable to load this business.");
     if (!teamResponse.ok) throw new Error(teamData.error || "Unable to load the staff team.");
     setOverview(overviewData);
-    setBusiness(overviewData.business);
+    setBusiness({ ...overviewData.business, role: overviewData.role });
     setStaff(teamData.staff || []);
     setProfileName(overviewData.business.name || "");
     setLogoUrl(overviewData.business.logo_url || "");
