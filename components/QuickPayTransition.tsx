@@ -1,27 +1,31 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 
 type Phase = "idle" | "launch" | "arrival";
 
 export default function QuickPayTransition() {
+  const router = useRouter();
+  const pathname = usePathname();
   const [phase, setPhase] = useState<Phase>("idle");
   const [origin, setOrigin] = useState({ x: 0, y: 0 });
+  const lastPath = useRef(pathname);
+  const launchTimer = useRef<number | null>(null);
+  const arrivalTimer = useRef<number | null>(null);
 
   useEffect(() => {
-    let timer: number | undefined;
-    try {
-      if (window.sessionStorage.getItem("qp:arrival") === "1") {
-        window.sessionStorage.removeItem("qp:arrival");
-        if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-          setPhase("arrival");
-          timer = window.setTimeout(() => setPhase("idle"), 720);
-        }
-      }
-    } catch {
-      // Navigation still works when storage is unavailable.
+    if (lastPath.current !== pathname && phase === "launch") {
+      lastPath.current = pathname;
+      if (launchTimer.current) window.clearTimeout(launchTimer.current);
+      setPhase("arrival");
+      arrivalTimer.current = window.setTimeout(() => setPhase("idle"), 560);
+    } else {
+      lastPath.current = pathname;
     }
+  }, [pathname, phase]);
 
+  useEffect(() => {
     const onClick = (event: MouseEvent) => {
       if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       const source = event.target;
@@ -30,43 +34,31 @@ export default function QuickPayTransition() {
       if (!anchor || anchor.target === "_blank" || anchor.hasAttribute("download")) return;
 
       let destination: URL;
-      try {
-        destination = new URL(anchor.href, window.location.href);
-      } catch {
-        return;
-      }
-      if (destination.origin !== window.location.origin || destination.href === window.location.href) return;
+      try { destination = new URL(anchor.href, window.location.href); } catch { return; }
+      if (destination.origin !== window.location.origin || destination.pathname === pathname) return;
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
       event.preventDefault();
+      event.stopPropagation();
       const rect = anchor.getBoundingClientRect();
       setOrigin({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
       setPhase("launch");
-      window.setTimeout(() => {
-        try {
-          window.sessionStorage.setItem("qp:arrival", "1");
-        } catch {
-          // The destination is still opened if storage is unavailable.
-        }
-        window.location.assign(destination.href);
-      }, 690);
+      launchTimer.current = window.setTimeout(() => {
+        router.push(destination.pathname + destination.search + destination.hash);
+      }, 500);
     };
 
-    document.addEventListener("click", onClick);
+    document.addEventListener("click", onClick, true);
     return () => {
-      document.removeEventListener("click", onClick);
-      if (timer) window.clearTimeout(timer);
+      document.removeEventListener("click", onClick, true);
+      if (launchTimer.current) window.clearTimeout(launchTimer.current);
+      if (arrivalTimer.current) window.clearTimeout(arrivalTimer.current);
     };
-  }, []);
+  }, [pathname, router]);
 
   if (phase === "idle") return null;
-
   return (
-    <div
-      className={`qp-route-transition qp-route-transition--${phase}`}
-      style={{ "--qp-origin-x": `${origin.x}px`, "--qp-origin-y": `${origin.y}px` } as React.CSSProperties}
-      aria-hidden="true"
-    >
+    <div className={`qp-route-transition qp-route-transition--${phase}`} style={{ "--qp-origin-x": `${origin.x}px`, "--qp-origin-y": `${origin.y}px` } as React.CSSProperties} aria-hidden="true">
       <div className="qp-transition-grid" />
       <div className="qp-transition-glow" />
       <div className="qp-transition-rocket">
@@ -79,10 +71,7 @@ export default function QuickPayTransition() {
           <path d="M37 66c-2 7-1 12 4 17 1-7 4-12 9-16" fill="#FF9D68" />
         </svg>
       </div>
-      <div className="qp-transition-copy">
-        <span>QUICKPAY / MOVING YOU FORWARD</span>
-        <strong>{phase === "launch" ? "Workspace, incoming." : "You’re in."}</strong>
-      </div>
+      <div className="qp-transition-copy"><span>QUICKPAY / MOVING YOU FORWARD</span><strong>{phase === "launch" ? "Workspace, incoming." : "You’re in."}</strong></div>
     </div>
   );
 }
