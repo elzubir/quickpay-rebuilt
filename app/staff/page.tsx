@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { QRCodeSVG } from "qrcode.react";
-import { ArrowLeft, LockKeyhole, QrCode, LogOut, Users, UserPlus, RefreshCw, Copy, CheckCircle2, ShieldCheck, Eye, EyeOff } from "lucide-react";
+import { ArrowLeft, ArrowRight, LockKeyhole, QrCode, LogOut, Users, UserPlus, RefreshCw, Copy, CheckCircle2, ShieldCheck, Eye, EyeOff } from "lucide-react";
 import "../secondary.css";
 import QuickPayBrand from "@/components/QuickPayBrand";
 
