@@ -205,10 +205,18 @@ update public.payment_transactions
 set subtotal_pence = amount_pence,
     total_amount_pence = amount_pence
 where subtotal_pence = 0 or total_amount_pence = 0;
-alter table public.payment_transactions
-  add constraint payment_transactions_tax_amount_nonnegative check (tax_amount_pence >= 0),
-  add constraint payment_transactions_subtotal_nonnegative check (subtotal_pence >= 0),
-  add constraint payment_transactions_total_covers_subtotal check (total_amount_pence >= subtotal_pence);
+do $
+begin
+  if not exists (select 1 from pg_constraint where conname = 'payment_transactions_tax_amount_nonnegative' and conrelid = 'public.payment_transactions'::regclass) then
+    alter table public.payment_transactions add constraint payment_transactions_tax_amount_nonnegative check (tax_amount_pence >= 0);
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'payment_transactions_subtotal_nonnegative' and conrelid = 'public.payment_transactions'::regclass) then
+    alter table public.payment_transactions add constraint payment_transactions_subtotal_nonnegative check (subtotal_pence >= 0);
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'payment_transactions_total_covers_subtotal' and conrelid = 'public.payment_transactions'::regclass) then
+    alter table public.payment_transactions add constraint payment_transactions_total_covers_subtotal check (total_amount_pence >= subtotal_pence);
+  end if;
+end $;
 create index if not exists payment_transactions_business_id_idx on public.payment_transactions(business_id, paid_at desc);
 
 alter table public.qr_scans
