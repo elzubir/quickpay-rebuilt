@@ -9,6 +9,7 @@ import {
   ShieldCheck, Store, Users, Wallet, X
 } from "lucide-react";
 import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
+import QuickPayBrand from "@/components/QuickPayBrand";
 import "../business.css";
 
 type Business = {
@@ -255,7 +256,7 @@ export default function BusinessDashboardPage() {
   return (
     <main className="qp-dashboard-shell">
       <aside className="qp-sidebar">
-        <a href="/" className="qp-brand"><span className="qp-brand-mark"><Store size={18}/></span> quickpay<span>.</span></a>
+        <QuickPayBrand className="qp-rocket-launch" />
         <div className="qp-sidebar-label">WORKSPACE</div>
         <div className="qp-side-business"><span className="qp-side-business-icon"><Building2 size={17}/></span><div><strong>{business?.name || "New business"}</strong><small>Business account</small></div></div>
         <nav className="qp-side-nav" aria-label="Business navigation">
@@ -269,7 +270,7 @@ export default function BusinessDashboardPage() {
 
       <section className="qp-dashboard-main">
         <header className="qp-dashboard-topbar">
-          <div className="qp-mobile-brand"><span className="qp-brand-mark"><Store size={17}/></span> quickpay<span>.</span></div>
+          <div className="qp-mobile-brand"><QuickPayBrand compact className="qp-rocket-launch" /></div>
           <div className="qp-topbar-right">
             {businesses.length>1 && <label className="qp-business-select"><span>Business</span><select value={business?.id || ""} onChange={e=>void changeBusiness(e.target.value)}>{businesses.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select><ChevronDown size={14}/></label>}
             <span className="qp-account-pill"><span/> {business?.role || "owner"}</span>
