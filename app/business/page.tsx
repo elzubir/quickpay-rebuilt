@@ -2,7 +2,8 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Building2, Check, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck, Store } from "lucide-react";
+import { ArrowRight, Building2, Check, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck } from "lucide-react";
+import QuickPayBrand from "@/components/QuickPayBrand";
 import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
 import "./business.css";
 
@@ -101,7 +102,7 @@ export default function BusinessAccessPage() {
   return (
     <main className="qp-auth-shell">
       <header className="qp-auth-nav">
-        <a href="/" className="qp-brand"><span className="qp-brand-mark"><Store size={19}/></span> quickpay<span>.</span></a>
+        <QuickPayBrand className="qp-rocket-launch" />
         <a className="qp-back-home" href="/">Back to overview</a>
       </header>
       <section className="qp-auth-layout">
