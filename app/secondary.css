@@ -6,3 +6,53 @@
 
 
 .owner-staff-item{border:1px solid #eeecf5;border-radius:13px;margin-top:10px;padding:0 13px;background:#fff}.owner-staff-item .transaction{border-bottom:0}.owner-staff-row{gap:14px}.owner-staff-identity{min-width:0}.owner-details-toggle{display:inline-flex;align-items:center;gap:5px;margin-top:7px;padding:0}.owner-staff-details{border-top:1px solid #eeecf5;padding:18px 0 16px}.owner-detail-header{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:start}.owner-detail-header h3{font:800 18px Manrope,sans-serif;margin:8px 0}.owner-detail-header p{font-size:11px;line-height:1.6;color:#77768a;margin:5px 0;overflow-wrap:anywhere}.owner-detail-header code{font-size:10px;overflow-wrap:anywhere}.owner-detail-qr{display:flex;flex-direction:column;align-items:center;gap:9px;padding:12px;border:1px solid #eeecf5;border-radius:12px;background:#faf9ff}.owner-detail-qr small{font-size:9px;color:#77768a;text-align:center}.owner-detail-qr .inline-action{display:inline-flex;align-items:center;gap:5px}.owner-detail-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:16px}.owner-detail-metrics>div{min-width:0;padding:12px;border:1px solid #eeecf5;border-radius:10px}.owner-detail-metrics small,.owner-detail-metrics strong{display:block}.owner-detail-metrics small{font-size:9px;color:#89879a;margin-bottom:7px}.owner-detail-metrics strong{font:800 16px Manrope;overflow-wrap:anywhere}.owner-detail-columns{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:18px;margin-top:20px}.owner-detail-columns h4{font:800 12px Manrope;margin:0 0 9px}.owner-detail-columns section>p{font-size:10px;color:#89879a;line-height:1.6}.owner-detail-line{padding:9px 0;border-bottom:1px solid #f1eff7;font-size:10px;overflow-wrap:anywhere}.owner-payment-line{display:flex;align-items:center;justify-content:space-between;gap:10px}.owner-payment-line>span:last-child{text-align:right;flex-shrink:0}.owner-payment-line strong,.owner-payment-line small{display:block}.owner-payment-line small{font-size:9px;color:#89879a;margin-top:4px}.owner-staff-details .logout-button{margin-top:9px}@media(max-width:650px){.owner-detail-header{grid-template-columns:1fr}.owner-detail-qr{justify-self:start}.owner-detail-metrics{grid-template-columns:1fr 1fr}.owner-detail-columns{grid-template-columns:1fr}.owner-staff-row{align-items:flex-start;flex-direction:column}.owner-staff-row>div:last-child{text-align:left!important;width:100%}.owner-staff-row>div:last-child small{line-height:2}.owner-staff-item{padding:0 10px}.owner-payment-line{align-items:flex-start}}
+
+
+/* STAFF PORTAL / QuickPay night-signal treatment */
+.staff-shell{background:#091723;color:#f3f4ed;position:relative;isolation:isolate}
+.staff-shell:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 20% 15%,#1d3d4a 0,transparent 40%),radial-gradient(ellipse at 88% 85%,#1d3c34 0,transparent 36%)}
+.qp-staff-nav{position:absolute;top:18px;left:50%;transform:translateX(-50%);width:min(1000px,calc(100% - 50px));display:flex;align-items:center;justify-content:space-between;gap:20px;z-index:3}
+.qp-staff-nav .qp-brand-word{color:#f2f4ed}.qp-staff-nav .qp-brand-word i{color:#cff76a}
+.qp-staff-nav .staff-back{position:static;margin:0;color:#a2b5b5;justify-content:flex-end}.qp-staff-nav .staff-back:hover{color:#cff76a}
+.staff-card{background:#f8f7ef;border:1px solid #e0e6d9;border-radius:10px;color:#112630;box-shadow:0 30px 90px #0005}
+.staff-card h1{font:600 34px/1.12 "Space Grotesk",sans-serif;letter-spacing:-1.5px;color:#112630}
+.staff-card>p{color:#71817d}
+.staff-logo{background:#e5f0d8;color:#5d813e;border-radius:9px}
+.staff-card .eyebrow{color:#738d4d;letter-spacing:1.8px}
+.staff-card .staff-topline p{color:#71817d}
+.staff-card .logout-button{border:1px solid #d5dfd4;border-radius:5px;background:#f6f7ef;color:#486345;font-weight:800}
+.staff-card .logout-button:hover{background:#eaf1de;border-color:#c3d6b5}
+.staff-card .pay-button{height:49px;background:#cffa6b;color:#10232b;border-radius:5px;box-shadow:0 8px 20px #8ba94a25}
+.staff-card .pay-button:hover{background:#dcff91}
+.staff-card input{border:1px solid #d5dfd5;border-radius:5px;background:#fff;color:#142731}
+.staff-card input:focus{border-color:#8dad5d;box-shadow:0 0 0 3px #a6d26724}
+.staff-card>small{color:#82918a}
+.staff-card .dashboard h2{font:600 20px "Space Grotesk",sans-serif;color:#1b3036;letter-spacing:-.5px}
+.staff-card .metric{background:#f6f7ef;border:1px solid #e0e7dc;border-radius:7px}
+.staff-card .metric span{color:#7b8981}
+.staff-card .metric strong{font:600 20px "Space Grotesk",sans-serif;color:#132832}
+.staff-card .transaction-list{border-color:#e0e6dc}
+.staff-card .transaction-list>p{color:#708078}
+.staff-card .transaction{border-color:#e8ece3;color:#20343a}
+.staff-card .transaction small{color:#85918a}
+.staff-card .status-pill{background:#e4f0d9;color:#52783d;border-radius:4px}
+.staff-card .staff-qr-panel{background:linear-gradient(120deg,#eef3e5,#f4f6ee);border-color:#dce6d8;border-radius:8px}
+.staff-card .staff-qr-panel p{color:#71817a}
+.staff-card .staff-qr-code{border-color:#dce5d8;border-radius:7px}
+.staff-card .staff-qr-code small{color:#77867c}
+.staff-card .staff-message{background:#eef3e4;border:1px solid #dbe7ce;color:#4d713c;border-radius:6px}
+.staff-card .pin-dot{color:#a2afa4}.staff-card .pin-dot-filled{color:#6e9948}
+.staff-card .pin-key{background:#f5f6ef;border:1px solid #dbe4d9;border-radius:6px;color:#193139}
+.staff-card .pin-key:hover{background:#eaf2dd;border-color:#bad39e}
+.staff-card .pin-key-action{color:#5b7b44}
+.owner-staff-item{border-color:#e0e7dc;border-radius:7px;background:#fbfbf5}
+.owner-staff-details{border-color:#e1e8dd}
+.owner-detail-header p{color:#71817a}
+.owner-detail-qr,.owner-detail-metrics>div{border-color:#e1e8dc;background:#f6f7ef;border-radius:6px}
+.owner-detail-metrics small,.owner-detail-columns section>p,.owner-payment-line small{color:#7d8c83}
+.owner-detail-metrics strong{font-family:"Space Grotesk",sans-serif;color:#20353a}
+.owner-detail-line{border-color:#e8ece4;color:#40544b}
+.owner-detail-columns h4{font:600 14px "Space Grotesk",sans-serif;color:#233b3d}
+.inline-action{color:#668b43}
+@media(max-width:700px){.qp-staff-nav{top:14px;width:calc(100% - 32px)}.staff-shell-wide{padding-top:76px}.staff-card-wide{padding:22px 16px}.staff-card h1{font-size:29px}.staff-card .metric-grid{grid-template-columns:1fr 1fr}.staff-qr-panel{padding:16px}.staff-card .staff-topline>.logout-button{margin-top:5px}}
+@media(prefers-reduced-motion:reduce){.staff-shell *{transition:none!important;animation:none!important}}
