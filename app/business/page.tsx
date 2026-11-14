@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { ArrowRight, Building2, Check, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck, Store } from "lucide-react";
 import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
 import "./business.css";
@@ -16,7 +16,6 @@ const passwordChecks = [
 
 export default function BusinessAccessPage() {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const [mode, setMode] = useState<"login" | "signup">("signup");
   const [ownerName, setOwnerName] = useState("");
   const [email, setEmail] = useState("");
@@ -29,13 +28,18 @@ export default function BusinessAccessPage() {
   const [confirmationPending, setConfirmationPending] = useState(false);
 
   useEffect(() => {
-    if (searchParams.get("mode") === "login") setMode("login");
-    if (searchParams.get("confirmed") === "1") setMessage("Email confirmed. You can now sign in to create your business workspace.");
-    const auth = getSupabaseBrowserClient();
-    void auth.auth.getSession().then(({ data }) => {
-      if (data.session) router.replace("/business/dashboard");
-    });
-  }, [router, searchParams]);
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("mode") === "login") setMode("login");
+    if (params.get("confirmed") === "1") setMessage("Email confirmed. You can now sign in to create your business workspace.");
+    try {
+      const auth = getSupabaseBrowserClient();
+      void auth.auth.getSession().then(({ data }) => {
+        if (data.session) router.replace("/business/dashboard");
+      });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Business sign-in is not configured yet.");
+    }
+  }, [router]);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
