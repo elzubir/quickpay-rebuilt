@@ -24,7 +24,7 @@ export async function POST(request: Request) {
       const { data, error } = await db.from("staff_profiles").select("id,active,role,business_id").eq("id", staffId).maybeSingle();
       if (error || !data || data.active !== true || data.role !== "staff" || data.business_id !== null) return NextResponse.json({ error: "That staff code does not belong to the legacy QuickPay checkout. Use the business payment QR code instead." }, { status: 400 });
     }
-    const stripe = new Stripe(secret, { apiVersion: "2026-10-28.endive" });
+    const stripe = new Stripe(secret, { apiVersion: "2026-09-30.endive" });
     const configured = process.env.NEXT_PUBLIC_APP_URL;
     const site = configured?.startsWith("https://") ? configured.replace(/\/+$/, "") : "https://quickpay-rebuilt.vercel.app";
     const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [{
