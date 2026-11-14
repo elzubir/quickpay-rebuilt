@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Script from "next/script";
 import "./globals.css";
+import "./quickpay-experience.css";
 import QuickPayTransition from "@/components/QuickPayTransition";
 
 export const metadata: Metadata = {
