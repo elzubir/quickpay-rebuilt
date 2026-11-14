@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
-import { Activity, ArrowDownRight, ArrowRight, ArrowUpRight, Check, CheckCircle2, CircleDot, LockKeyhole, Menu, QrCode, ScanLine, ShieldCheck, WalletCards, X, Zap } from "lucide-react";
+import { Activity, ArrowDownRight, ArrowRight, ArrowUpRight, Building2, Check, CheckCircle2, CircleDot, LockKeyhole, Menu, QrCode, ScanLine, ShieldCheck, WalletCards, X, Zap } from "lucide-react";
 import QuickPayBrand from "@/components/QuickPayBrand";
 
 const qrPattern = "1111111001001011111111001011010100101110111010010101001000111111101000101111111001101010010110101011000100110110101001110001110001100101011010011101111001011011111111111011000100110110001001111111101100100010010001000111111101110101010010011111111";
@@ -18,13 +18,16 @@ export default function Home() {
 
   useEffect(()=>{
     const targets=Array.from(document.querySelectorAll<HTMLElement>(".qpx-reveal"));
+    const updateScrollProgress=()=>{const max=document.documentElement.scrollHeight-window.innerHeight;document.documentElement.style.setProperty("--qpx-scroll-progress",String(max>0?window.scrollY/max:0));};
+    updateScrollProgress();
+    window.addEventListener("scroll",updateScrollProgress,{passive:true});
     const observer=new IntersectionObserver(entries=>{
       entries.forEach(entry=>{
         if(entry.isIntersecting){entry.target.classList.add("is-visible");observer.unobserve(entry.target);}
       });
     },{threshold:.12});
     targets.forEach(target=>observer.observe(target));
-    return ()=>observer.disconnect();
+    return ()=>{observer.disconnect();window.removeEventListener("scroll",updateScrollProgress);};
   },[]);
 
   function moveScene(event:ReactMouseEvent<HTMLDivElement>){
@@ -45,13 +48,13 @@ export default function Home() {
   const formattedAmount=(amount/100).toLocaleString("en-GB",{style:"currency",currency:"GBP"});
 
   return (
-    <main className="qpx-home">
+    <main className="qpx-home">\n      <div className="qpx-scroll-progress" aria-hidden="true"/>
       <nav className="qpx-nav" aria-label="Main navigation">
         <QuickPayBrand/>
-        <div className="qpx-nav-links"><a href="#flow">The flow</a><a href="#workspace">For business</a><a href="#demo">Try the demo</a></div>
-        <div className="qpx-nav-actions"><a href="/business?mode=login" className="qpx-nav-login qp-rocket-launch">Log in</a><a href="/business?mode=signup" className="qpx-nav-cta qp-rocket-launch">Open workspace <ArrowUpRight size={15}/></a></div>
+        <div className="qpx-nav-links"><a href="#flow">The flow</a><a href="#workspace">For business</a><a href="#staff-access">Staff access</a><a href="#demo">The demo</a></div>
+        <div className="qpx-nav-actions"><a href="/business?mode=login" className="qpx-nav-login qp-rocket-launch">Owner log in</a><a href="/business?mode=signup" className="qpx-nav-cta qp-rocket-launch">Open workspace <ArrowUpRight size={15}/></a></div>
         <button className="qpx-menu" type="button" aria-label={menuOpen?"Close navigation":"Open navigation"} aria-expanded={menuOpen} onClick={()=>setMenuOpen(v=>!v)}>{menuOpen?<X size={19}/>:<Menu size={19}/>}</button>
-        {menuOpen&&<div className="qpx-mobile-menu"><a href="#flow" onClick={closeMenu}>The flow</a><a href="#workspace" onClick={closeMenu}>For business</a><a href="#demo" onClick={closeMenu}>Try the demo</a><a href="/business?mode=login" className="qp-rocket-launch" onClick={closeMenu}>Log in <ArrowUpRight size={14}/></a></div>}
+        {menuOpen&&<div className="qpx-mobile-menu"><a href="#flow" onClick={closeMenu}>The flow</a><a href="#workspace" onClick={closeMenu}>For business</a><a href="#staff-access" onClick={closeMenu}>Staff access</a><a href="#demo" onClick={closeMenu}>The demo</a><a href="/business?mode=login" className="qp-rocket-launch" onClick={closeMenu}>Owner log in <ArrowUpRight size={14}/></a></div>}
       </nav>
 
       <section className="qpx-hero">
@@ -62,7 +65,7 @@ export default function Home() {
             <h1>PAYMENTS<br/>IN <em>MOTION.</em></h1>
             <p>From QR scan to clear confirmation, QuickPay brings the customer payment journey and the business workspace into one considered experience.</p>
             <div className="qpx-hero-actions"><a href="/business?mode=signup" className="qpx-primary-cta qp-rocket-launch">Enter your workspace <ArrowUpRight size={17}/></a><a href="#flow" className="qpx-quiet-cta">Explore the system <ArrowDownRight size={16}/></a></div>
-            <div className="qpx-proofline"><span><ShieldCheck size={14}/> Provider-led checkout</span><span><Activity size={14}/> Clear payment records</span><span><LockKeyhole size={14}/> Owner-controlled access</span></div>
+            <div className="qpx-hero-team-link"><span>Already part of a team?</span><a href="#staff-access">Go to staff access <ArrowDownRight size={14}/></a></div>\n            <div className="qpx-proofline"><span><ShieldCheck size={14}/> Provider-led checkout</span><span><Activity size={14}/> Clear payment records</span><span><LockKeyhole size={14}/> Owner-controlled access</span></div>
           </div>
 
           <div className="qpx-scene" ref={sceneRef} onMouseMove={moveScene} onMouseLeave={resetScene}>
@@ -116,9 +119,46 @@ export default function Home() {
         </div>
       </section>
 
+
+      <section className="qpx-section qpx-access" id="staff-access">
+        <div className="qpx-section-inner">
+          <div className="qpx-section-head qpx-reveal">
+            <div className="qpx-index">04 / ACCESS FOR YOUR TEAM</div>
+            <div><h2>One platform.<br/><em>A clear route for every role.</em></h2><p>Staff and business owners have separate sign-in routes, so each person can get to the tools they actually need.</p></div>
+          </div>
+          <div className="qpx-access-layout">
+            <div className="qpx-access-intro qpx-reveal">
+              <span className="qpx-access-label"><span/> FOR THE PEOPLE ON SHIFT</span>
+              <h3>Your shift starts<br/>with a simple sign-in.</h3>
+              <p>Staff members use their personal passcode to open their own QuickPay dashboard. From there, they can see their payment activity and access their individual QR code.</p>
+              <div className="qpx-access-steps">
+                <div><b>01</b><span><strong>Enter your passcode</strong><small>Use the 6–10 digit code provided by your business.</small></span></div>
+                <div><b>02</b><span><strong>Open your dashboard</strong><small>See your own recorded payments and activity.</small></span></div>
+                <div><b>03</b><span><strong>Share your QR code</strong><small>Let customers reach your personal payment link.</small></span></div>
+              </div>
+            </div>
+            <article className="qpx-staff-panel qpx-reveal">
+              <div className="qpx-staff-panel-head"><span>QUICKPAY / STAFF PORTAL</span><span>TEAM ACCESS · 01</span></div>
+              <div className="qpx-staff-panel-content">
+                <div className="qpx-staff-icon"><LockKeyhole size={25}/></div>
+                <div className="qpx-staff-panel-kicker">EMPLOYEE SIGN IN</div>
+                <h3>Your dashboard.<br/><em>Your shift.</em></h3>
+                <p>Have your staff passcode ready. Your secure sign-in opens your personal payment and QR overview.</p>
+                <a href="/staff" className="qpx-staff-login qp-rocket-launch">Open staff sign in <ArrowUpRight size={17}/></a>
+              </div>
+              <div className="qpx-staff-panel-foot"><span><ShieldCheck size={14}/> Individual staff access</span><span>QUICKPAY / TEAM</span></div>
+            </article>
+          </div>
+          <div className="qpx-access-owner qpx-reveal">
+            <span><Building2 size={17}/> BUSINESS OWNERS</span>
+            <p>Need to manage the wider operation?</p>
+            <a href="/business?mode=login" className="qp-rocket-launch">Open the business workspace <ArrowUpRight size={15}/></a>
+          </div>
+        </div>
+      </section>
       <section className="qpx-section qpx-demo" id="demo">
         <div className="qpx-section-inner qpx-demo-grid">
-          <div className="qpx-demo-copy qpx-reveal"><span className="qpx-kicker" style={{color:"#779748"}}>04 / INTERACTIVE STUDY</span><h2>See the payment<br/><em>flow, in motion.</em></h2><p>Change the sample amount and run a demonstration of the customer journey. It is a visual demo only; it does not initiate a real payment.</p></div>
+          <div className="qpx-demo-copy qpx-reveal"><span className="qpx-kicker" style={{color:"#779748"}}>05 / INTERACTIVE STUDY</span><h2>See the payment<br/><em>flow, in motion.</em></h2><p>Change the sample amount and run a demonstration of the customer journey. It is a visual demo only; it does not initiate a real payment.</p></div>
           <div className="qpx-sim qpx-reveal">
             <div className="qpx-sim-top"><span>QUICKPAY / SANDBOX</span><span>DEMO 001</span></div>
             <div className="qpx-sim-price"><strong>{formattedAmount}</strong><span>GBP</span></div>
