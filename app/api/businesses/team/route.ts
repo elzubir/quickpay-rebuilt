@@ -37,10 +37,10 @@ export async function POST(request: Request) {
 
   try {
     const body = await request.json() as { displayName?: unknown; pin?: unknown };
-    const displayName = typeof body.displayName === "string" ? body.displayName.trim().replace(/\\s+/g, " ").slice(0, 100) : "";
+    const displayName = typeof body.displayName === "string" ? body.displayName.trim().replace(/\s+/g, " ").slice(0, 100) : "";
     const pin = typeof body.pin === "string" ? body.pin.trim() : "";
     if (!displayName) return NextResponse.json({ error: "Enter the staff member's name." }, { status: 400 });
-    if (!/^\\d{6,10}$/.test(pin)) return NextResponse.json({ error: "Staff passcodes must contain 6–10 digits." }, { status: 400 });
+    if (!/^\d{6,10}$/.test(pin)) return NextResponse.json({ error: "Staff passcodes must contain 6–10 digits." }, { status: 400 });
 
     const pinDigest = digestPin(pin);
     const { data: existing, error: existingError } = await context.db.from("staff_profiles")
