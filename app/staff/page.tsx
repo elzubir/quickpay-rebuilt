@@ -4,6 +4,7 @@ import Link from "next/link";
 import { QRCodeSVG } from "qrcode.react";
 import { ArrowLeft, LockKeyhole, QrCode, LogOut, Users, UserPlus, RefreshCw, Copy, CheckCircle2, ShieldCheck, Eye, EyeOff } from "lucide-react";
 import "../secondary.css";
+import QuickPayBrand from "@/components/QuickPayBrand";
 
 function money(n: number) { return (n / 100).toLocaleString("en-GB", { style: "currency", currency: "GBP" }); }
 type Tx = { id: string; amountPence: number; refundedPence: number; status: string; reference: string | null; customerEmail: string | null; paidAt: string | null };
@@ -130,7 +131,7 @@ export default function StaffPage() {
 
   const payUrl = typeof window !== "undefined" ? window.location.origin + "/?staff=" + encodeURIComponent(data?.profile.id || "") : "";
   return <main className="staff-shell staff-shell-wide">
-    <Link href="/" className="staff-back"><ArrowLeft size={16}/> Back to checkout</Link>
+    <header className="qp-staff-nav"><QuickPayBrand inverted className="qp-rocket-launch"/><Link href="/" className="staff-back qp-rocket-launch"><ArrowLeft size={16}/> Back to QuickPay</Link></header>
     <div className="staff-card staff-card-wide">
       <div className="staff-logo"><QrCode size={23}/></div>
       {data ? <>
