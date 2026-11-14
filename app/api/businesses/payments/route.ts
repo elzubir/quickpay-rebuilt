@@ -5,7 +5,7 @@ export const runtime = "nodejs";
 
 export async function GET(request: Request) {
   const context = await getBusinessContext(request);
-  if ("error" in context) return context.error;
+  if (!context.ok) return context.error;
 
   const { data: rows, error } = await context.db.from("payment_transactions")
     .select("id,stripe_session_id,stripe_payment_intent_id,amount_pence,subtotal_pence,tax_amount_pence,total_amount_pence,refunded_pence,currency,status,reference,staff_id,customer_email,paid_at,created_at")
