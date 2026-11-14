@@ -62,9 +62,13 @@ export default function BusinessAccessPage() {
           }
         });
         if (signUpError) throw signUpError;
-        if (!data.session) {
+        if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+          setMode("login");
+          setConfirmationPending(false);
+          setMessage("An account with this email already exists. Sign in instead. No new confirmation email was sent.");
+        } else if (!data.session) {
           setConfirmationPending(true);
-          setMessage("If this address needs email confirmation, a message will be sent. Check your inbox and spam folder. If you've already registered with QuickPay, switch to Sign in—creating the account again will not send a new confirmation.");
+          setMessage("Your account request was accepted. Check your inbox and spam folder for the confirmation email. If nothing arrives, contact the project administrator because email delivery may not be configured yet.");
         } else {
           router.replace("/business/dashboard");
         }
