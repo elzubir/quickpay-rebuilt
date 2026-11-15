@@ -13,3 +13,31 @@
 .qp-public-pay-footer{color:#94a198;font-size:7px}
 .qp-public-pay-card .qp-secondary-button{margin-top:5px}
 @media(max-width:480px){.qp-public-pay{padding:13px}.qp-public-pay-card{padding:26px 19px}}
+
+
+/* Accessible size and spacing for customer QR destinations and payment links. */
+.qp-public-pay{padding:clamp(16px,3vw,30px);color:#1b373b}
+.qp-public-pay-card{width:min(100%,480px);padding:clamp(25px,4vw,38px);border-color:#dfe8de;border-radius:16px}
+.qp-public-pay-logo{width:58px;height:58px;margin-bottom:19px}
+.qp-public-pay-card h1{font-size:clamp(25px,4vw,32px);line-height:1.15;overflow-wrap:anywhere}
+.qp-public-pay-staff{margin:0;color:#64796d;font-size:12px;line-height:1.55}
+.qp-public-pay-divider{margin:22px 0}
+.qp-public-pay-state{padding:18px;text-align:left}
+.qp-public-pay-state strong{display:block;color:#315b4b;font-size:16px;line-height:1.35}
+.qp-public-pay-state p{margin:8px 0 0;color:#63796c;font-size:12px;line-height:1.7}
+.qp-public-pay-footer{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:5px;color:#647a6e;font-size:10px;line-height:1.5}
+.qp-public-pay-card .qp-secondary-button{min-height:42px;margin-top:14px;font-size:11px}
+.qp-public-link .qp-public-pay-card>.qp-eyebrow{display:block;margin:5px 0 9px;color:#577966;font-size:10px;line-height:1.4;letter-spacing:1.2px}
+.qp-public-link .qp-public-pay-card>p:not(.qp-public-pay-staff){margin:12px 0;color:#586e63;font-size:13px;line-height:1.7;overflow-wrap:anywhere}
+.qp-public-link .qp-public-link-amount{margin:20px 0;padding:17px;border:1px solid #e1eae0;border-radius:10px;background:#f7faf5;text-align:left}
+.qp-public-link .qp-public-link-amount>strong{display:block;color:#1d4039;font:600 28px "Space Grotesk",sans-serif;line-height:1.2}
+.qp-public-link .qp-public-link-amount label{display:grid;gap:8px;color:#405f50;font-size:12px;font-weight:700}
+.qp-public-link .qp-public-link-amount input{width:100%;min-height:47px;padding:0 12px;border:1px solid #d5e2d4;border-radius:8px;background:#fff;color:#1d3938;font:600 16px "DM Sans",sans-serif}
+.qp-public-link .qp-public-link-back{display:inline-flex;align-items:center;gap:7px;margin-top:18px;color:#52745f;font-size:11px;font-weight:800}
+.qp-public-pay-card :focus-visible{outline:3px solid #9acb70;outline-offset:3px}
+@media(max-width:480px){
+ .qp-public-pay{padding:13px}
+ .qp-public-pay-card{padding:24px 18px}
+ .qp-public-pay-state{padding:15px}
+ .qp-public-pay-state p{font-size:11px}
+}
