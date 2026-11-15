@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import type { LucideIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
 import {
@@ -44,7 +45,11 @@ type InvoiceRow = { id: string; invoice_number: string; customer_name: string; c
 type CustomerRow = { customer_email: string; transaction_count: number; gross_pence: number; refunded_pence: number; last_paid_at: string | null };
 type LocationRow = { id: string; name: string; address_line_1: string | null; city: string | null; postcode: string | null; is_default: boolean; active: boolean };
 
-const navGroups = [
+type TabId = "overview" | "payments" | "payouts" | "links" | "invoices" | "customers" | "products" | "team" | "qr" | "locations" | "reports" | "tax" | "settings";
+type NavItem = { id: TabId; label: string; icon: LucideIcon };
+type NavGroup = { label: string; items: NavItem[] };
+
+const navGroups: NavGroup[] = [
   { label: "Workspace", items: [{ id: "overview", label: "Overview", icon: LayoutDashboard }] },
   { label: "Money", items: [
     { id: "payments", label: "Payments", icon: Receipt },
@@ -66,9 +71,8 @@ const navGroups = [
     { id: "tax", label: "Tax settings", icon: Wallet },
     { id: "settings", label: "Business profile", icon: Settings2 }
   ] }
-] as const;
-const tabs = navGroups.flatMap(group => group.items);
-type TabId = typeof tabs[number]["id"];
+];
+const tabs: NavItem[] = navGroups.flatMap(group => group.items);
 
 function currency(pence: number) {
   return (pence / 100).toLocaleString("en-GB", { style: "currency", currency: "GBP" });
