@@ -22,8 +22,6 @@ export async function GET(_request: Request, context: { params: Promise<{ token:
       return NextResponse.json({ error: "This payment profile is currently unavailable." }, { status: 404 });
     }
 
-    await db.from("qr_scans").insert({ business_id: qr.business_id, staff_id: qr.staff_id });
-
     // The QR profile is intentionally non-payable until the Connect checkout route is implemented and activated.
     return NextResponse.json({
       business: businessResult.data,
