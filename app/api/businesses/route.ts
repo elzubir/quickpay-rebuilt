@@ -159,10 +159,9 @@ export async function DELETE(request: Request) {
       if (staffPayments.error) throw staffPayments.error;
       staffLinkedPaymentCount = staffPayments.count || 0;
     }
-    const { count: unassignedPaymentCount, error: unassignedPaymentError } = await auth.db.from("payment_transactions")
-      .select("id", { count: "exact", head: true }).is("business_id", null);
-    if (unassignedPaymentError) throw unassignedPaymentError;
-    if ((payments.count || 0) > 0 || staffLinkedPaymentCount > 0 || (unassignedPaymentCount || 0) > 0) {
+    // Unassigned legacy payments are not owned by this workspace. They must not
+    // prevent an unrelated business from being closed.
+    if ((payments.count || 0) > 0 || staffLinkedPaymentCount > 0) {
       return NextResponse.json({
         error: "This business or the legacy ledger has payment records that cannot be safely detached. QuickPay will preserve financial history and requires a managed closure review."
       }, { status: 409 });

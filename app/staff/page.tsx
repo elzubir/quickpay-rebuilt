@@ -4,8 +4,9 @@ import Link from "next/link";
 import { QRCodeSVG } from "qrcode.react";
 import { ArrowLeft, ArrowRight, ArrowUpRight, BadgeCheck, LockKeyhole, QrCode, Receipt, LogOut, Users, UserPlus, RefreshCw, Copy, CheckCircle2, ShieldCheck, Eye, EyeOff, UserRound, KeyRound, Trash2, RotateCcw, X } from "lucide-react";
 import "../secondary.css";
-import "./staff-access.css";
 import "./staff-polish.css";
+import "./staff-access.css";
+import "./staff-studio.css";
 import QuickPayBrand from "@/components/QuickPayBrand";
 import { QuickPayFlowIllustration } from "@/components/QuickPayMotion";
 
@@ -234,12 +235,12 @@ export default function StaffPage() {
         <button className="logout-button" onClick={()=>{if(token){setBusy(true);void load(token).catch(e=>setMessage(e.message)).finally(()=>setBusy(false));}}}><RefreshCw size={14}/> Refresh dashboard</button>
       </> : checkingSession ? <div className="staff-session-loading"><div className="staff-session-spinner"/><strong>Restoring your workspace</strong><span>Checking your secure staff session…</span></div> : <div className="staff-login-layout">
         <section className="staff-login-visual" aria-labelledby="staff-access-story">
-          <div className="staff-login-visual-top"><span className="staff-login-visual-kicker">QUICKPAY / TEAM</span><span className="staff-access-label"><i/> PRIVATE STAFF ACCESS</span></div>
+          
           <div className="staff-login-hero">
             <div className="staff-login-visual-copy">
-              <span className="staff-login-overline">YOUR WORKSPACE, READY WHEN YOU ARE</span>
-              <h2 id="staff-access-story">Your work.<br/><em>In view.</em></h2>
-              <p>Sign in to see the payment activity and QR profile connected to your staff account. Your business owner manages your access.</p>
+              <span className="staff-login-overline">STAFF ACCOUNT</span>
+              <h2 id="staff-access-story">Your account.<br/><em>Your activity.</em></h2>
+              <p>Use your Staff ID and passcode to access the QR profile and payment records linked to your account.</p>
               <div className="staff-login-benefits">
                 <div><span><Receipt size={16}/></span><div><strong>Your activity</strong><small>See records attributed to you.</small></div></div>
                 <div><span><QrCode size={16}/></span><div><strong>Your QR profile</strong><small>Open your assigned destination.</small></div></div>
@@ -248,7 +249,7 @@ export default function StaffPage() {
             </div>
             <div className="staff-flow-scene" aria-label="QuickPay transaction flow: scan, secure payment, transaction record."><QuickPayFlowIllustration compact variant="dark"/></div>
           </div>
-          <div className="staff-login-visual-foot"><span>PEOPLE · PAYMENTS · QR PROFILES</span><span>STAFF WORKSPACE / 01</span></div>
+          
         </section>
         <section className="staff-login-form" aria-labelledby="staff-login-title">
           <div className="staff-login-form-heading">

@@ -34,13 +34,15 @@ export async function POST(request: Request) {
     }
     if (!pin) return NextResponse.json({ error: "Could not generate a unique passcode. Please try again." }, { status: 503 });
 
-    let updateQuery = ctx.db.from("staff_profiles").update({ pin_hash: hashPin(pin), pin_digest: digest, pin_updated_at: new Date().toISOString() }).eq("id", staffId);
+    let updateQuery = ctx.db.from("staff_profiles").update({
+      pin_hash: hashPin(pin), pin_digest: digest, pin_updated_at: new Date().toISOString()
+    }).eq("id", staffId);
     updateQuery = ctx.profile.business_id ? updateQuery.eq("business_id", ctx.profile.business_id) : updateQuery.is("business_id", null);
     const { error: updateError } = await updateQuery;
     if (updateError) throw updateError;
 
     return NextResponse.json({ ok: true, displayName: staff.display_name, username: staff.username, pin,
-      message: "Passcode reset. Copy it now and give it directly to the staff member; it will not be shown again." });
+      message: "Passcode reset. Copy it now and give it directly to the staff member; all previous staff sessions have been invalidated." });
   } catch (error) {
     console.error("staff_pin_reset_error", error instanceof Error ? error.message : "unknown");
     return NextResponse.json({ error: "Unable to reset this staff passcode. Please try again." }, { status: 500 });
