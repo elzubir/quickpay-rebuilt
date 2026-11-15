@@ -30,14 +30,17 @@ export async function POST(request: Request) {
     if (attemptInsertError) throw attemptInsertError;
 
     const ownerEmail = process.env.QUICKPAY_OWNER_EMAIL?.trim().toLowerCase();
-    if (!ownerEmail) return NextResponse.json({ error: "Owner sign-in is not configured. Set QUICKPAY_OWNER_EMAIL in the server environment." }, { status: 503 });
     const bootstrapPin = process.env.QUICKPAY_OWNER_PIN?.trim();
-    const { data: ownerProfileRow } = await db.from("staff_profiles")
-      .select("id,email,username,display_name,role,active,pin_hash,pin_updated_at")
-      .eq("email", ownerEmail).maybeSingle();
-    let ownerProfile = ownerProfileRow;
+    let ownerProfile = null;
+    if (ownerEmail) {
+      const { data, error } = await db.from("staff_profiles")
+        .select("id,email,username,display_name,role,active,pin_hash,pin_updated_at")
+        .eq("email", ownerEmail).maybeSingle();
+      if (error) throw error;
+      ownerProfile = data;
+    }
 
-    if (ownerProfile && (identifier === ownerEmail || identifier === ownerProfile.username)) {
+    if (ownerEmail && ownerProfile && (identifier === ownerEmail || identifier === ownerProfile.username)) {
       if (ownerProfile.pin_hash && ownerProfile.active && verifyPin(pin, ownerProfile.pin_hash)) {
         return NextResponse.json({ token: createPinSession(ownerProfile.id, ownerProfile.pin_updated_at ?? null) });
       }
@@ -76,7 +79,7 @@ export async function POST(request: Request) {
     if (error) throw error;
     if (!profile && identifier.includes("@")) {
       const emailResult = await db.from("staff_profiles")
-        .select("id,username,email,pin_hash")
+        .select("id,username,email,pin_hash,pin_updated_at")
         .eq("active", true)
         .in("role", ["staff", "admin"])
         .eq("email", identifier).maybeSingle();
