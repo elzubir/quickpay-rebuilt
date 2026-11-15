@@ -7,7 +7,7 @@ import QuickPayTransition from "@/components/QuickPayTransition";
 import PrivacyConsent from "@/components/PrivacyConsent";
 
 export const metadata: Metadata = {
-  title: "QuickPay — Payments in motion",
+  title: "QuickPay | Business payments and team tools",
   description: "A clearer QR-led checkout and business workspace for everyday payments.",
   applicationName: "QuickPay",
   other: {
