@@ -55,31 +55,29 @@ type NavItem = { id: TabId; label: string; icon: LucideIcon };
 type NavGroup = { label: string; items: NavItem[] };
 
 const navGroups: NavGroup[] = [
-  { label: "Workspace", items: [{ id: "overview", label: "Home", icon: LayoutDashboard }] },
-  { label: "Money", items: [
+  { label: "Workspace", items: [{ id: "overview", label: "Overview", icon: LayoutDashboard }] },
+  { label: "Payments", items: [
     { id: "payments", label: "Transactions", icon: Receipt },
     { id: "tap", label: "Tap to Pay", icon: Smartphone },
-    { id: "payouts", label: "Payouts", icon: Banknote },
     { id: "links", label: "Payment links", icon: Link2 },
-    { id: "invoices", label: "Invoice drafts", icon: FileText }
+    { id: "invoices", label: "Invoices", icon: FileText },
+    { id: "payouts", label: "Payouts", icon: Banknote }
   ] },
-  { label: "Sales", items: [
+  { label: "Customers & products", items: [
     { id: "customers", label: "Customers", icon: Users },
-    { id: "products", label: "Product catalogue", icon: Package }
+    { id: "products", label: "Products", icon: Package }
   ] },
-  { label: "Team & locations", items: [
-    { id: "team", label: "Staff & access", icon: Users },
+  { label: "People & locations", items: [
+    { id: "team", label: "Team", icon: Users },
     { id: "qr", label: "QR codes", icon: QrCode },
     { id: "locations", label: "Locations", icon: MapPin }
   ] },
-  { label: "Reports", items: [
-    { id: "reports", label: "Business reports", icon: BarChart3 },
-    { id: "activity", label: "Activity log", icon: Activity }
-  ] },
-  { label: "Business & security", items: [
+  { label: "Manage", items: [
+    { id: "reports", label: "Reports", icon: BarChart3 },
+    { id: "activity", label: "Activity log", icon: Activity },
     { id: "tax", label: "Tax profile", icon: Wallet },
-    { id: "settings", label: "Business profile", icon: Settings2 },
-    { id: "account", label: "Account & security", icon: ShieldCheck }
+    { id: "settings", label: "Settings", icon: Settings2 },
+    { id: "account", label: "Security", icon: ShieldCheck }
   ] }
 ];
 const tabs: NavItem[] = navGroups.flatMap(group => group.items);
@@ -770,7 +768,7 @@ export default function BusinessDashboardPage() {
           </div>)}
         </nav>
         <div className="qp-sidebar-bottom">
-          <button type="button" className="qp-help-box" onClick={()=>navigateTab("account")}><span className="qp-help-icon"><ShieldCheck size={17}/></span><div><strong>Account &amp; security</strong><span>Access, safety and account controls.</span></div><ArrowUpRight size={14}/></button>
+          <button type="button" className="qp-help-box" onClick={()=>navigateTab("account")}><span className="qp-help-icon"><ShieldCheck size={17}/></span><div><strong>Security</strong><span>Account access and protection.</span></div><ArrowUpRight size={14}/></button>
           <button className="qp-signout" onClick={signOut}><LogOut size={16}/> Sign out</button>
           
         </div>
