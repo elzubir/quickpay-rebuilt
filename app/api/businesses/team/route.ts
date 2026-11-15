@@ -161,11 +161,17 @@ export async function PATCH(request: Request) {
       update.pin_updated_at = new Date().toISOString();
       hasChanges = true;
     }
+    let temporaryPin: string | null = null;
     if (body.restore === true) {
       if (!member.removed_at) return NextResponse.json({ error: "This staff member is not removed." }, { status: 409 });
+      const generated = await generateUniquePin(context);
+      temporaryPin = generated.pin;
       update.active = true;
       update.removed_at = null;
       update.removed_by = null;
+      update.pin_hash = hashPin(generated.pin);
+      update.pin_digest = generated.digest;
+      update.pin_updated_at = new Date().toISOString();
       hasChanges = true;
     }
     if (body.active !== undefined) {
@@ -208,7 +214,6 @@ export async function PATCH(request: Request) {
     if (body.resetPin !== undefined && typeof body.resetPin !== "boolean") {
       return NextResponse.json({ error: "Invalid passcode reset request." }, { status: 400 });
     }
-    let temporaryPin: string | null = null;
     if (body.resetPin === true) {
       if (member.removed_at) return NextResponse.json({ error: "Restore this staff member before resetting their passcode." }, { status: 409 });
       const generated = await generateUniquePin(context);
