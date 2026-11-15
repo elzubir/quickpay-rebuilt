@@ -79,14 +79,19 @@ export async function POST(request: Request) {
     const bootstrapPin = process.env.QUICKPAY_OWNER_PIN?.trim();
     let matched: LoginProfile | null = null;
 
-    if (ownerEmail && (identifier === ownerEmail || identifier === "quickpay-owner")) {
+    if (ownerEmail) {
       const { data: owner, error } = await db.from("staff_profiles")
         .select("id,username,email,display_name,role,business_id,pin_updated_at,active,pin_hash")
         .eq("email", ownerEmail).maybeSingle();
       if (error) throw error;
-      if (owner?.active && owner.pin_hash && verifyPin(pin, owner.pin_hash)) {
+
+      const ownerIdentifierMatches = identifier === ownerEmail ||
+        identifier === "quickpay-owner" ||
+        Boolean(owner?.username && identifier === owner.username.toLowerCase());
+
+      if (ownerIdentifierMatches && owner?.active && owner.pin_hash && verifyPin(pin, owner.pin_hash)) {
         matched = owner as LoginProfile;
-      } else if (owner && bootstrapPin && pin === bootstrapPin) {
+      } else if (ownerIdentifierMatches && owner && (!owner.pin_hash || !owner.active) && bootstrapPin && pin === bootstrapPin) {
         const refreshedAt = new Date().toISOString();
         const { data: refreshed, error: updateError } = await db.from("staff_profiles")
           .update({ role: "owner", active: true, pin_hash: hashPin(pin), pin_digest: digestPin(pin), pin_updated_at: refreshedAt })
@@ -94,20 +99,21 @@ export async function POST(request: Request) {
           .select("id,username,email,display_name,role,business_id,pin_updated_at").single();
         if (updateError) throw updateError;
         matched = refreshed as LoginProfile;
-      } else if (!owner && bootstrapPin && pin === bootstrapPin) {
+      } else if (ownerIdentifierMatches && !owner && bootstrapPin && pin === bootstrapPin) {
         const { data: users, error: usersError } = await db.auth.admin.listUsers({ page: 1, perPage: 1000 });
         if (usersError) throw usersError;
         const ownerUser = users.users.find(u => u.email?.toLowerCase() === ownerEmail);
-        if (ownerUser) {
-          const createdAt = new Date().toISOString();
-          const { data: created, error: createError } = await db.from("staff_profiles").upsert({
-            id: ownerUser.id, email: ownerEmail, username: "quickpay-owner",
-            display_name: "QuickPay Owner", role: "owner", active: true,
-            pin_hash: hashPin(pin), pin_digest: digestPin(pin), pin_updated_at: createdAt
-          }, { onConflict: "id" }).select("id,username,email,display_name,role,business_id,pin_updated_at").single();
-          if (createError) throw createError;
-          matched = created as LoginProfile;
+        if (!ownerUser) {
+          return NextResponse.json({ error: "Owner account is not provisioned. Check the configured owner email and Supabase Auth users." }, { status: 503 });
         }
+        const createdAt = new Date().toISOString();
+        const { data: created, error: createError } = await db.from("staff_profiles").upsert({
+          id: ownerUser.id, email: ownerEmail, username: "quickpay-owner",
+          display_name: "QuickPay Owner", role: "owner", active: true,
+          pin_hash: hashPin(pin), pin_digest: digestPin(pin), pin_updated_at: createdAt
+        }, { onConflict: "id" }).select("id,username,email,display_name,role,business_id,pin_updated_at").single();
+        if (createError) throw createError;
+        matched = created as LoginProfile;
       }
     }
 
