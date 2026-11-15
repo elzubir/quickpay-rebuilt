@@ -133,3 +133,171 @@
 @media(max-width:980px){.staff-flow-scene{right:-4%;width:260px;opacity:.45}.staff-login-visual-copy{max-width:345px}}
 @media(max-width:760px){.staff-flow-scene{display:none}.staff-login-visual-copy{max-width:520px}.staff-login-visual-copy>p{max-width:500px}.staff-created-access{align-items:flex-start;gap:8px}.staff-created-copy{min-height:31px}}
 @media(prefers-reduced-motion:reduce){.staff-flow-scene *{animation:none!important}}
+
+
+/* QUICKPAY VISUAL RESET — STAFF PORTAL */
+.staff-login-shell,
+.staff-shell-wide {
+  background: #f3f7ef !important;
+  color: #10271d !important;
+  font-family: "Inter", sans-serif !important;
+}
+
+.staff-login-shell .qp-staff-nav,
+.staff-shell-wide .qp-staff-nav {
+  border-bottom-color: #dce7da !important;
+}
+
+.qp-staff-nav .qp-brand-lockup {
+  color: #073b2b !important;
+}
+
+.qp-staff-nav .qp-brand-word {
+  font: 800 25px "Outfit", sans-serif !important;
+}
+
+.qp-staff-nav .qp-brand-word > span {
+  color: #08784f !important;
+}
+
+.staff-login-shell .staff-login-visual {
+  border: 1px solid #1a6745 !important;
+  border-radius: 20px !important;
+  background:
+    radial-gradient(ellipse at 82% 25%, #16814d 0, transparent 38%),
+    linear-gradient(130deg, #08251c 0%, #0b3927 62%, #0e4b31 100%) !important;
+  box-shadow: 0 25px 70px #08251c28 !important;
+}
+
+.staff-login-shell .staff-login-visual-kicker,
+.staff-login-shell .staff-login-visual-copy h2 em {
+  color: #d8ff5b !important;
+}
+
+.staff-login-shell .staff-login-visual-copy h2 {
+  color: #f5f8f0 !important;
+  font: 800 clamp(44px, 5vw, 72px)/.97 "Outfit", sans-serif !important;
+  letter-spacing: -.065em;
+}
+
+.staff-login-shell .staff-login-visual-copy > p {
+  color: #c0d4c5 !important;
+  font: 400 13px/1.8 "Inter", sans-serif;
+}
+
+.staff-login-shell .staff-login-visual-list strong,
+.staff-login-shell .staff-login-benefits strong {
+  color: #f3f8ef !important;
+  font: 750 12px "Outfit", sans-serif;
+}
+
+.staff-login-shell .staff-login-visual-list small,
+.staff-login-shell .staff-login-benefits small {
+  color: #b4cbb9 !important;
+}
+
+.staff-login-shell .staff-login-form {
+  border: 1px solid #d6e4d3 !important;
+  border-radius: 19px !important;
+  background: #fbfdf8 !important;
+  box-shadow: 0 24px 65px #153b2514 !important;
+}
+
+.staff-login-shell .staff-login-form-heading h1 {
+  color: #10271d !important;
+  font: 800 clamp(30px, 3.1vw, 42px)/1.05 "Outfit", sans-serif !important;
+}
+
+.staff-login-shell .staff-login-form-heading p {
+  color: #65786b !important;
+  font: 400 12px/1.7 "Inter", sans-serif;
+}
+
+.staff-login-shell .staff-login-input {
+  border: 1px solid #d6e4d3 !important;
+  border-radius: 10px !important;
+  background: #fff !important;
+}
+
+.staff-login-shell .staff-login-input > svg {
+  color: #668b70 !important;
+}
+
+.staff-login-shell .staff-login-input:focus-within {
+  border-color: #0b9562 !important;
+  box-shadow: 0 0 0 4px #0b95621b !important;
+}
+
+.staff-login-shell .staff-login-input input {
+  color: #10271d !important;
+  font: 500 14px "Inter", sans-serif !important;
+}
+
+.staff-login-shell .staff-login-form .pay-button {
+  min-height: 49px;
+  border: 1px solid #08784f !important;
+  border-radius: 10px !important;
+  background: #08784f !important;
+  color: #fff !important;
+  font: 800 12px "Inter", sans-serif !important;
+  box-shadow: 0 9px 20px #08784f24 !important;
+}
+
+.staff-login-shell .staff-login-form .pay-button:hover:not(:disabled) {
+  background: #073b2b !important;
+  border-color: #073b2b !important;
+}
+
+.staff-shell-wide .staff-card-wide {
+  border: 1px solid #d6e4d3 !important;
+  border-radius: 18px !important;
+  background: #fbfdf8 !important;
+  box-shadow: 0 18px 50px #153b2511 !important;
+}
+
+.staff-shell-wide .staff-card-wide .staff-logo {
+  border: 1px solid #cfe2cd !important;
+  border-radius: 12px !important;
+  background: #d8ff5b !important;
+  color: #08251c !important;
+}
+
+.staff-shell-wide .staff-card-wide .staff-topline h1 {
+  color: #10271d !important;
+  font: 800 clamp(27px, 3vw, 38px)/1.06 "Outfit", sans-serif !important;
+}
+
+.staff-shell-wide .staff-card-wide .metric {
+  border: 1px solid #dce7da !important;
+  border-radius: 12px !important;
+  background: #f4f8ef !important;
+}
+
+.staff-shell-wide .staff-card-wide .metric strong {
+  color: #08784f !important;
+  font: 800 23px "Outfit", sans-serif !important;
+}
+
+.staff-shell-wide .staff-card-wide .staff-qr-panel {
+  border: 1px solid #d6e6d3 !important;
+  border-radius: 14px !important;
+  background: #edf5e9 !important;
+}
+
+.staff-shell-wide .staff-card-wide .staff-qr-panel h2,
+.staff-shell-wide .staff-card-wide .transaction-list h2 {
+  color: #173b2a !important;
+  font: 750 20px "Outfit", sans-serif !important;
+}
+
+.staff-shell-wide .staff-card-wide .status-pill {
+  border-color: #c5e7b9 !important;
+  background: #e7f3e8 !important;
+  color: #08784f !important;
+}
+
+.staff-login-shell :focus-visible,
+.staff-shell-wide :focus-visible {
+  outline: 3px solid #95bd3d !important;
+  outline-offset: 3px;
+}
