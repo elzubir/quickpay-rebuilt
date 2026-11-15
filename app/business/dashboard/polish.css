@@ -1464,3 +1464,376 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+
+/* QUICKPAY VISUAL RESET — BUSINESS DASHBOARD */
+.qp-dashboard-shell {
+  --qp-night: #08251c !important;
+  --qp-night2: #0e3a2b !important;
+  --qp-forest: #08784f !important;
+  --qp-green: #0b9562 !important;
+  --qp-lime: #d8ff5b !important;
+  --qp-paper: #f3f7ef !important;
+  --qp-text: #10271d !important;
+  --qp-muted: #65786b !important;
+  --qp-line: #dce7da !important;
+  --qp-focus: #73a83c !important;
+  background: #f3f7ef !important;
+  color: #10271d !important;
+  font-family: "Inter", sans-serif !important;
+}
+
+.qp-dashboard-shell h1,
+.qp-dashboard-shell h2,
+.qp-dashboard-shell h3,
+.qp-dashboard-shell h4 {
+  font-family: "Outfit", sans-serif !important;
+}
+
+.qp-dashboard-shell .qp-sidebar {
+  background: linear-gradient(180deg, #092a1f 0%, #061e16 100%) !important;
+  border-right: 1px solid #174734 !important;
+  box-shadow: 8px 0 32px #08251c12;
+}
+
+.qp-dashboard-shell .qp-sidebar .qp-brand-lockup {
+  color: #f5f8f0 !important;
+}
+
+.qp-dashboard-shell .qp-sidebar .qp-brand-symbol {
+  color: #08784f !important;
+}
+
+.qp-dashboard-shell .qp-sidebar .qp-brand-word {
+  color: #f5f8f0 !important;
+  font: 800 25px/1 "Outfit", sans-serif !important;
+}
+
+.qp-dashboard-shell .qp-sidebar .qp-brand-word > span {
+  color: #d8ff5b !important;
+}
+
+.qp-dashboard-shell .qp-sidebar-label,
+.qp-dashboard-shell .qp-nav-group-label {
+  color: #9cbaaa !important;
+}
+
+.qp-dashboard-shell .qp-side-business {
+  background: #123e2d !important;
+  border-color: #286047 !important;
+}
+
+.qp-dashboard-shell .qp-side-business-icon {
+  background: #d8ff5b !important;
+  color: #08251c !important;
+}
+
+.qp-dashboard-shell .qp-side-business strong {
+  color: #f3f8ef !important;
+}
+
+.qp-dashboard-shell .qp-side-business small {
+  color: #b6cdbd !important;
+}
+
+.qp-dashboard-shell .qp-side-nav button {
+  min-height: 44px;
+  border-radius: 9px;
+  color: #c4d8ca !important;
+  font-family: "Inter", sans-serif !important;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.qp-dashboard-shell .qp-side-nav button > svg {
+  color: #a1c1aa !important;
+}
+
+.qp-dashboard-shell .qp-side-nav button:hover {
+  background: #164c35 !important;
+  color: #fff !important;
+}
+
+.qp-dashboard-shell .qp-side-nav button.active {
+  border-color: #d8ff5b !important;
+  background: #d8ff5b !important;
+  color: #08251c !important;
+  box-shadow: 0 5px 16px #d8ff5b20 !important;
+  font-weight: 800;
+}
+
+.qp-dashboard-shell .qp-side-nav button.active > svg {
+  color: #08251c !important;
+}
+
+.qp-dashboard-shell .qp-sidebar-bottom {
+  border-top-color: #24513c !important;
+}
+
+.qp-dashboard-shell .qp-help-box {
+  background: #103a2a !important;
+  border-color: #245640 !important;
+  color: #d8ff5b !important;
+}
+
+.qp-dashboard-shell .qp-help-box strong {
+  color: #f4f8ef !important;
+}
+
+.qp-dashboard-shell .qp-help-box span {
+  color: #bbd0c0 !important;
+}
+
+.qp-dashboard-shell .qp-signout {
+  border-top-color: #24513c !important;
+  color: #b7cdbd !important;
+}
+
+.qp-dashboard-shell .qp-dashboard-main {
+  background: #f3f7ef !important;
+}
+
+.qp-dashboard-shell .qp-dashboard-topbar {
+  background: rgba(251, 253, 248, .96) !important;
+  border-bottom: 1px solid #dce7da !important;
+  box-shadow: 0 5px 20px #163b2410;
+}
+
+.qp-dashboard-shell .qp-topbar-title > span {
+  color: #6a8573 !important;
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.qp-dashboard-shell .qp-topbar-title > strong {
+  color: #10271d !important;
+  font: 750 16px/1.3 "Outfit", sans-serif !important;
+}
+
+.qp-dashboard-shell .qp-command-trigger,
+.qp-dashboard-shell .qp-business-select,
+.qp-dashboard-shell .qp-account-pill {
+  border-color: #d8e5d8 !important;
+  background: #fff !important;
+  color: #3e5c49 !important;
+  border-radius: 10px !important;
+}
+
+.qp-dashboard-shell .qp-command-trigger:hover,
+.qp-dashboard-shell .qp-business-select:hover {
+  border-color: #8abf91 !important;
+  background: #f8fcf6 !important;
+}
+
+.qp-dashboard-shell .qp-dashboard-content {
+  padding-top: 36px;
+}
+
+.qp-dashboard-shell .qp-page-heading .qp-eyebrow {
+  color: #08784f !important;
+  font-weight: 850;
+}
+
+.qp-dashboard-shell .qp-page-heading h1 {
+  color: #10271d !important;
+  font: 800 clamp(30px, 3vw, 40px)/1.05 "Outfit", sans-serif !important;
+  letter-spacing: -1.35px;
+}
+
+.qp-dashboard-shell .qp-page-heading p {
+  color: #65786b !important;
+  font: 400 12px/1.7 "Inter", sans-serif;
+}
+
+.qp-dashboard-shell .qp-status-chip {
+  border: 1px solid #cfe3cc;
+  background: #e7f3e8 !important;
+  color: #08784f !important;
+}
+
+.qp-dashboard-shell .qp-status-chip.ready {
+  background: #d8ff5b !important;
+  border-color: #c3ea48;
+  color: #173a24 !important;
+}
+
+.qp-dashboard-shell .qp-metric-card {
+  min-height: 145px;
+  border: 1px solid #dce7da !important;
+  border-radius: 15px !important;
+  background: #fbfdf8 !important;
+  box-shadow: 0 8px 22px #183d2609 !important;
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+
+.qp-dashboard-shell .qp-metric-card:hover {
+  transform: translateY(-3px);
+  border-color: #b5d7b2 !important;
+  box-shadow: 0 14px 32px #183d2615 !important;
+}
+
+.qp-dashboard-shell .qp-metric-card small {
+  color: #668071 !important;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .3px;
+}
+
+.qp-dashboard-shell .qp-metric-card strong {
+  color: #10271d !important;
+  font: 800 clamp(24px, 2vw, 30px)/1.1 "Outfit", sans-serif !important;
+}
+
+.qp-dashboard-shell .qp-metric-card em {
+  color: #7b8f80 !important;
+}
+
+.qp-dashboard-shell .qp-metric-icon {
+  border: 1px solid #d2e7cf !important;
+  border-radius: 10px !important;
+  background: #e7f3e8 !important;
+  color: #08784f !important;
+}
+
+.qp-dashboard-shell .qp-metric-icon.green {
+  background: #d8ff5b !important;
+  border-color: #c5ed4a !important;
+  color: #08251c !important;
+}
+
+.qp-dashboard-shell .qp-quick-actions button {
+  min-height: 42px;
+  border: 1px solid #d8e5d8 !important;
+  border-radius: 10px !important;
+  background: #fbfdf8 !important;
+  color: #315640 !important;
+  box-shadow: 0 3px 10px #183d2606;
+  font-family: "Inter", sans-serif !important;
+  font-weight: 750;
+}
+
+.qp-dashboard-shell .qp-quick-actions button:hover {
+  border-color: #9bc99a !important;
+  background: #eaf5e7 !important;
+  color: #075b3b !important;
+}
+
+.qp-dashboard-shell .qp-quick-actions button > svg:first-child {
+  color: #08784f !important;
+}
+
+.qp-dashboard-shell .qp-panel,
+.qp-dashboard-shell .qp-staff-card,
+.qp-dashboard-shell .qp-create-workspace,
+.qp-dashboard-shell .qph-card {
+  border: 1px solid #dce7da !important;
+  border-radius: 15px !important;
+  background: #fbfdf8 !important;
+  box-shadow: 0 8px 24px #183d2608 !important;
+}
+
+.qp-dashboard-shell .qp-panel-head h2,
+.qp-dashboard-shell .qp-panel h2,
+.qp-dashboard-shell .qph-card-heading h3 {
+  color: #173b2a !important;
+  font: 750 19px/1.25 "Outfit", sans-serif !important;
+}
+
+.qp-dashboard-shell .qp-panel-copy,
+.qp-dashboard-shell .qp-panel p {
+  color: #65786b;
+}
+
+.qp-dashboard-shell .qp-primary-button {
+  border: 1px solid #08784f !important;
+  border-radius: 9px !important;
+  background: #08784f !important;
+  color: #fff !important;
+  box-shadow: 0 8px 19px #08784f20 !important;
+  font-family: "Inter", sans-serif !important;
+  font-weight: 800 !important;
+}
+
+.qp-dashboard-shell .qp-primary-button:hover:not(:disabled) {
+  border-color: #073b2b !important;
+  background: #073b2b !important;
+}
+
+.qp-dashboard-shell .qp-secondary-button {
+  border-color: #cfe2ce !important;
+  border-radius: 9px !important;
+  color: #08784f !important;
+}
+
+.qp-dashboard-shell input,
+.qp-dashboard-shell select,
+.qp-dashboard-shell textarea {
+  border-color: #d5e3d5 !important;
+  border-radius: 9px !important;
+  background: #fff !important;
+  color: #10271d !important;
+}
+
+.qp-dashboard-shell input:focus,
+.qp-dashboard-shell select:focus,
+.qp-dashboard-shell textarea:focus {
+  border-color: #0b9562 !important;
+  box-shadow: 0 0 0 3px #0b95621b !important;
+}
+
+.qp-dashboard-shell .qph-welcome {
+  border: 1px solid #256a49 !important;
+  border-radius: 16px !important;
+  background:
+    radial-gradient(ellipse at 82% 22%, #16814d 0, transparent 38%),
+    linear-gradient(118deg, #08251c 0%, #0c432e 100%) !important;
+}
+
+.qp-dashboard-shell .qph-welcome-copy h2 {
+  color: #f6f9f0 !important;
+  font: 800 clamp(27px, 3vw, 38px)/1.05 "Outfit", sans-serif !important;
+}
+
+.qp-dashboard-shell .qph-welcome-copy h2 em,
+.qp-dashboard-shell .qph-welcome-copy .qph-overline {
+  color: #d8ff5b !important;
+}
+
+.qp-dashboard-shell .qph-primary-action {
+  border-color: #d8ff5b !important;
+  background: #d8ff5b !important;
+  color: #08251c !important;
+}
+
+.qp-dashboard-shell .qph-secondary-action {
+  border-color: #5a8d69 !important;
+  background: #164b34 !important;
+  color: #f3f8ef !important;
+}
+
+.qp-dashboard-shell .qp-dashboard-loading {
+  background: #f3f7ef !important;
+  color: #315640 !important;
+}
+
+.qp-dashboard-shell .qp-spinner {
+  border-color: #cfe2ce !important;
+  border-top-color: #08784f !important;
+}
+
+.qp-dashboard-shell :focus-visible {
+  outline: 3px solid #95bd3d !important;
+  outline-offset: 3px;
+}
+
+@media (max-width: 800px) {
+  .qp-dashboard-shell .qp-sidebar {
+    background: #08251c !important;
+    border-bottom-color: #24513c !important;
+  }
+  .qp-dashboard-shell .qp-side-nav button.active {
+    border-color: #d8ff5b !important;
+    background: #d8ff5b !important;
+    color: #08251c !important;
+  }
+}
