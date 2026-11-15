@@ -11,6 +11,7 @@ import {
 import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
 import QuickPayBrand from "@/components/QuickPayBrand";
 import "../business.css";
+import "./dashboard.css";
 
 type Business = {
   id: string; name: string; legal_name?: string | null; business_type?: string; industry?: string | null;
@@ -362,6 +363,9 @@ export default function BusinessDashboardPage() {
     });
   }, [payments]);
   const activityMax = Math.max(1, ...activitySeries.map(day => day.amount));
+  const recentPayments = useMemo(() => [...payments]
+    .sort((a, b) => new Date(b.paidAt || b.createdAt).getTime() - new Date(a.paidAt || a.createdAt).getTime())
+    .slice(0, 5), [payments]);
   const primaryLocation = overview?.metrics.locations.find(location => location.is_default) || overview?.metrics.locations[0] || null;
   const setupChecks = [
     { label: "Business identity", done: Boolean(business?.legal_name && business?.business_type && business?.industry) },
@@ -378,14 +382,14 @@ export default function BusinessDashboardPage() {
   return (
     <main className="qp-dashboard-shell">
       <aside className="qp-sidebar">
-        <QuickPayBrand inverted className="qp-rocket-launch" />
-        <div className="qp-sidebar-label">WORKSPACE</div>
+        <QuickPayBrand className="qp-rocket-launch" />
+        <div className="qp-sidebar-label">BUSINESS ACCOUNT</div>
         <div className="qp-side-business"><span className="qp-side-business-icon"><Building2 size={17}/></span><div><strong>{business?.name || "New business"}</strong><small>Business account</small></div></div>
         <nav className="qp-side-nav" aria-label="Business navigation">
           {tabs.map(item => <button key={item.id} className={tab===item.id?"active":""} onClick={()=>{setTab(item.id);setQrPreview(null);}}><item.icon size={17}/>{item.label}</button>)}
         </nav>
         <div className="qp-sidebar-bottom">
-          <div className="qp-help-box"><CircleHelp size={17}/><strong>Need a hand?</strong><span>Business tools are being built in stages. Payment activation is not yet available.</span></div>
+          <div className="qp-help-box"><CircleHelp size={17}/><strong>Need a hand?</strong><span>Keep your team, QR links and business records organised from one workspace.</span></div>
           <button className="qp-signout" onClick={signOut}><LogOut size={16}/> Sign out</button>
         </div>
       </aside>
@@ -447,16 +451,21 @@ export default function BusinessDashboardPage() {
           ) : (
             <>
               <div className="qp-page-heading">
-                <div><span className="qp-eyebrow"><span/> BUSINESS WORKSPACE</span><h1>{tabs.find(item=>item.id===tab)?.label}</h1><p>Manage your team, business details and payment setup from one place.</p></div>
+                <div><span className="qp-eyebrow"><span/> BUSINESS WORKSPACE</span><h1>{tabs.find(item=>item.id===tab)?.label}</h1><p>{tab==="overview" ? "A clear view of your recorded sales, team and business setup." : tab==="team" ? "Manage staff access and the individual QR codes linked to each person." : tab==="payments" ? "Review payment activity, search transactions and export your records." : tab==="tax" ? "Keep your business tax details and price treatment in one place." : "Manage the details customers and your payment provider use to identify your business."}</p></div>
                 <div className={"qp-status-chip "+(business.status==="active"?"ready":"setup")}><span/>{business.status==="active"?"Active workspace":"Setup in progress"}</div>
               </div>
 
               {tab==="overview" && <>
                 <div className="qp-metric-grid">
-                  <article className="qp-metric-card"><span className="qp-metric-icon purple"><Users size={18}/></span><small>Active staff</small><strong>{overview?.metrics.activeStaff ?? 0}</strong><em>People with access</em></article>
-                  <article className="qp-metric-card"><span className="qp-metric-icon green"><QrCode size={18}/></span><small>Active QR codes</small><strong>{overview?.metrics.activeQrCodes ?? 0}</strong><em>Individual staff links</em></article>
-                  <article className="qp-metric-card"><span className="qp-metric-icon blue"><CreditCard size={18}/></span><small>Recorded payments</small><strong>{overview?.metrics.transactions ?? 0}</strong><em>Provider-confirmed records</em></article>
-                  <article className="qp-metric-card"><span className="qp-metric-icon amber"><Store size={18}/></span><small>Locations</small><strong>{overview?.metrics.locations.length ?? 0}</strong><em>Active business addresses</em></article>
+                  <article className="qp-metric-card"><span className="qp-metric-icon green"><Wallet size={18}/></span><small>Gross processed</small><strong>{currency(paymentSummary.grossPence)}</strong><em>Across recorded transactions</em></article>
+                  <article className="qp-metric-card"><span className="qp-metric-icon blue"><Receipt size={18}/></span><small>Transactions</small><strong>{paymentSummary.transactionCount.toLocaleString("en-GB")}</strong><em>Provider-confirmed records</em></article>
+                  <article className="qp-metric-card"><span className="qp-metric-icon purple"><Users size={18}/></span><small>Active team</small><strong>{overview?.metrics.activeStaff ?? 0}</strong><em>People with workspace access</em></article>
+                  <article className="qp-metric-card"><span className="qp-metric-icon amber"><QrCode size={18}/></span><small>Active QR codes</small><strong>{overview?.metrics.activeQrCodes ?? 0}</strong><em>Individual staff payment links</em></article>
+                </div>
+                <div className="qp-quick-actions" aria-label="Quick actions">
+                  <button type="button" onClick={()=>setTab("team")}><Plus size={16}/> Add a staff member <ArrowUpRight size={14}/></button>
+                  <button type="button" onClick={()=>setTab("payments")}><Receipt size={16}/> View transactions <ArrowUpRight size={14}/></button>
+                  <button type="button" onClick={()=>setTab("settings")}><Building2 size={16}/> Edit business details <ArrowUpRight size={14}/></button>
                 </div>
                 <div className="qp-overview-grid">
                   <section className="qp-panel qp-performance-panel">
@@ -472,6 +481,18 @@ export default function BusinessDashboardPage() {
                     <button className="qp-text-button" onClick={()=>setTab("settings")}>Review business profile <ArrowUpRight size={15}/></button>
                   </section>
                 </div>
+
+                <section className="qp-panel qp-recent-panel">
+                  <div className="qp-panel-head qp-recent-head"><div><span className="qp-eyebrow">LATEST ACTIVITY</span><h2>Recent transactions</h2><p className="qp-panel-copy">The latest payment records assigned to this business.</p></div><button className="qp-text-button" type="button" onClick={()=>setTab("payments")}>View all payments <ArrowUpRight size={15}/></button></div>
+                  {recentPayments.length ? <div className="qp-table-wrap"><table className="qp-payments-table qp-recent-table"><thead><tr><th>Payment</th><th>Staff member</th><th>Amount</th><th>Status</th><th>Date</th></tr></thead><tbody>
+                    {recentPayments.map(payment=><tr key={payment.id}>
+                      <td><strong>{payment.reference || "Service payment"}</strong><small>{payment.customerEmail || "No receipt email"}</small></td>
+                      <td>{payment.staffName}</td><td><strong>{currency(payment.totalAmountPence)}</strong></td>
+                      <td><span className={"qp-payment-status "+(payment.status==="paid"?"paid":payment.status==="refunded"?"refunded":"pending")}>{payment.status.replace("_"," ")}</span></td>
+                      <td>{new Date(payment.paidAt || payment.createdAt).toLocaleDateString("en-GB", { day:"numeric", month:"short", year:"numeric" })}</td>
+                    </tr>)}
+                  </tbody></table></div> : <div className="qp-empty-state qp-recent-empty"><Receipt size={24}/><strong>No transactions to show yet</strong><span>Once provider-confirmed payments are recorded, your latest activity will appear here.</span></div>}
+                </section>
 
                 <div className="qp-content-grid">
                   <section className="qp-panel qp-provider-panel">
