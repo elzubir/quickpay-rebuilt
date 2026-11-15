@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 import {
-  ArrowRight, ArrowUpRight, CheckCircle2, CreditCard, LockKeyhole,
-  QrCode, Receipt, Smartphone, Users, WalletCards, Building2
+  ArrowRight, ArrowUpRight, BarChart3, CheckCircle2, CreditCard, Link2, LockKeyhole,
+  MapPin, Package, QrCode, Receipt, Smartphone, Users, WalletCards, Building2
 } from "lucide-react";
 import QuickPayBrand from "@/components/QuickPayBrand";
 import "./home.css";
@@ -21,7 +21,7 @@ function DecorativeQr() {
   );
 }
 
-function Reveal({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+function Reveal({ children, className = "" }: { children: ReactNode; className?: string }) {
   return <div className={`qpx-reveal ${className}`.trim()}>{children}</div>;
 }
 
