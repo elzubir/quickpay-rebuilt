@@ -136,7 +136,7 @@ export default function BusinessDashboardPage() {
   const [staffPhone, setStaffPhone] = useState("");
   const [staffJobTitle, setStaffJobTitle] = useState("");
   const [staffPin, setStaffPin] = useState("");
-  const [createdStaffAccess, setCreatedStaffAccess] = useState<{displayName:string;username:string}|null>(null);
+  const [createdStaffAccess, setCreatedStaffAccess] = useState<{displayName:string;username:string;pin:string}|null>(null);
   const [profileName, setProfileName] = useState("");
   const [profileLegalName, setProfileLegalName] = useState("");
   const [profileBusinessType, setProfileBusinessType] = useState("sole_trader");
@@ -332,7 +332,7 @@ export default function BusinessDashboardPage() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not add this staff member.");
       setStaffName(""); setStaffEmail(""); setStaffPhone(""); setStaffJobTitle(""); setStaffPin(""); setStaffLocationId("");
-      setCreatedStaffAccess({displayName:data.staff.display_name,username:data.staff.username});
+      setCreatedStaffAccess({displayName:data.staff.display_name,username:data.staff.username,pin:staffPin});
       await loadBusiness(session.access_token, business.id);
       setNotice("Staff account and individual QR code created.");
       setQrPreview(data.staff);
@@ -784,7 +784,7 @@ export default function BusinessDashboardPage() {
                   <div className="qp-staff-form-foot"><ShieldCheck size={15}/> PINs are stored as a protected hash and are not shown again after creation.</div>
                   <button className="qp-primary-button" type="submit" disabled={busy}><Plus size={17}/> Add staff member</button>
                 </form>}
-                {!isManager && createdStaffAccess && <div className="qp-new-staff-access"><span className="qp-new-staff-icon"><ShieldCheck size={18}/></span><div><strong>{createdStaffAccess.displayName} is ready to sign in</strong><p>Share this Staff ID and the temporary PIN you just created. The PIN is not displayed again.</p><code>{createdStaffAccess.username}</code></div><button type="button" className="qp-secondary-button" onClick={()=>void navigator.clipboard.writeText(createdStaffAccess.username).then(()=>setNotice("Staff ID copied."))}><ArrowUpRight size={14}/> Copy Staff ID</button></div>}
+                {!isManager && createdStaffAccess && <div className="qp-new-staff-access"><span className="qp-new-staff-icon"><ShieldCheck size={18}/></span><div><strong>{createdStaffAccess.displayName} is ready to sign in</strong><p>This is the only time the PIN is displayed. Share these credentials privately with the employee.</p><code>Staff ID: {createdStaffAccess.username}</code><code>Temporary PIN: {createdStaffAccess.pin}</code></div><button type="button" className="qp-secondary-button" onClick={()=>void navigator.clipboard.writeText(`Staff ID: ${createdStaffAccess.username}\\nTemporary PIN: ${createdStaffAccess.pin}`).then(()=>setNotice("Staff login credentials copied."))}><ArrowUpRight size={14}/> Copy credentials</button></div>}
                 {staff.length===0 ? <div className="qp-empty-state"><Users size={25}/><strong>No staff added yet</strong><span>Add your first employee to create their individual QR code.</span></div> : <>
                   <div className="qp-staff-toolbar">
                     <div><span className="qp-eyebrow">STAFF DIRECTORY</span><strong>{staff.length} {staff.length===1?"profile":"profiles"}</strong></div>
