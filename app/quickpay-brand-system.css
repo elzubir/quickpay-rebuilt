@@ -1,0 +1,101 @@
+/* QuickPay shared brand layer — forest green, deep teal and lime.
+   Kept as the final global layer so legacy page styles cannot reintroduce purple accents. */
+:root {
+  --quickpay-brand: #1f7655;
+  --quickpay-brand-deep: #14543f;
+  --quickpay-brand-soft: #eaf5ed;
+  --quickpay-accent: #c8f36d;
+  --quickpay-ink: #182b25;
+  --quickpay-muted: #6f7f75;
+  --quickpay-line: #e2eae3;
+}
+
+.brand-mark {
+  background: linear-gradient(145deg, #287e5c, #14543f) !important;
+  box-shadow: 0 5px 13px #14543f26 !important;
+}
+
+.brand-dot,
+.gradient-text {
+  color: var(--quickpay-brand) !important;
+}
+
+.gradient-text {
+  background: linear-gradient(100deg, #1f7655, #6d9d61) !important;
+  color: transparent !important;
+  background-clip: text !important;
+  -webkit-background-clip: text !important;
+}
+
+.card-icon,
+.feature-icon.violet {
+  background: #eaf5ed !important;
+  color: var(--quickpay-brand) !important;
+}
+
+.feature-icon.mint {
+  background: #edf6e7 !important;
+  color: #4c8552 !important;
+}
+
+.amount-input {
+  border-color: #cbded0 !important;
+  box-shadow: 0 0 0 3px #1f76550d !important;
+}
+
+.amount-input:focus-within {
+  border-color: var(--quickpay-brand) !important;
+  box-shadow: 0 0 0 3px #1f76551c !important;
+}
+
+.amount-input > span {
+  color: #6e927b !important;
+}
+
+.pay-button {
+  background: linear-gradient(105deg, #1f7655, #14543f) !important;
+  box-shadow: 0 8px 18px #14543f26 !important;
+}
+
+.pay-button:hover {
+  background: #104b38 !important;
+}
+
+.qr-button {
+  border-color: #dfe9e0 !important;
+  color: #315e49 !important;
+}
+
+.trust-icons span {
+  color: var(--quickpay-brand) !important;
+}
+
+.hero-points svg,
+.card-foot svg,
+.secure-label svg {
+  color: var(--quickpay-brand) !important;
+}
+
+.card-kicker,
+.eyebrow {
+  color: #63816d;
+}
+
+.text-input:focus {
+  border-color: #80ad8b !important;
+  box-shadow: 0 0 0 3px #1f765514 !important;
+}
+
+.nav-link:hover,
+.footer-fundraise-link:hover {
+  color: var(--quickpay-brand-deep);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto !important; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
