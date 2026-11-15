@@ -1,0 +1,83 @@
+import { NextResponse } from "next/server";
+import { getBusinessContext } from "@/lib/business-auth";
+
+export const runtime = "nodejs";
+
+function csvCell(value: unknown) {
+  return '"' + String(value ?? "").replace(/"/g, '""') + '"';
+}
+
+export async function GET(request: Request) {
+  const context = await getBusinessContext(request);
+  if (!context.ok) return context.error;
+  const url = new URL(request.url);
+  const status = url.searchParams.get("status") || "all";
+  const range = url.searchParams.get("range") || "all";
+  const search = (url.searchParams.get("search") || "").trim().toLowerCase();
+  if (!["all", "paid", "refunded", "payment_failed"].includes(status) || !["all", "7d", "30d"].includes(range)) {
+    return NextResponse.json({ error: "Invalid export filters." }, { status: 400 });
+  }
+
+  try {
+    const rows: Record<string, any>[] = [];
+    const batchSize = 1000;
+    const hardLimit = 50000;
+    for (let offset = 0; offset < hardLimit; offset += batchSize) {
+      let query = context.db.from("payment_transactions")
+        .select("id,amount_pence,subtotal_pence,tax_amount_pence,total_amount_pence,refunded_pence,currency,status,reference,staff_id,customer_email,paid_at,created_at")
+        .eq("business_id", context.business.id)
+        .order("created_at", { ascending: false });
+      if (status !== "all") query = query.eq("status", status);
+      const { data, error } = await query.range(offset, offset + batchSize - 1);
+      if (error) throw error;
+      rows.push(...(data || []));
+      if (!data || data.length < batchSize) break;
+      if (offset + batchSize >= hardLimit) {
+        return NextResponse.json({ error: "This export is larger than the current export limit. Narrow the date range and try again." }, { status: 413 });
+      }
+    }
+
+    const staffIds = [...new Set(rows.map(row => row.staff_id).filter((id): id is string => Boolean(id)))];
+    const { data: staffRows, error: staffError } = staffIds.length
+      ? await context.db.from("staff_profiles").select("id,display_name").eq("business_id", context.business.id).in("id", staffIds)
+      : { data: [], error: null };
+    if (staffError) throw staffError;
+    const staffNames = new Map((staffRows || []).map(person => [person.id, person.display_name]));
+    const cutoff = range === "all" ? null : Date.now() - (range === "7d" ? 7 : 30) * 24 * 60 * 60 * 1000;
+    const filtered = rows.filter(row => {
+      const stamp = row.paid_at || row.created_at;
+      if (cutoff && (!stamp || new Date(stamp).getTime() < cutoff)) return false;
+      if (search) {
+        const staffName = row.staff_id ? staffNames.get(row.staff_id) || "Former staff member" : "Not attributed";
+        const haystack = [row.reference, row.customer_email, staffName].filter(Boolean).join(" ").toLowerCase();
+        if (!haystack.includes(search)) return false;
+      }
+      return true;
+    });
+
+    const header = ["Date", "Reference", "Staff member", "Customer email", "Subtotal GBP", "Tax GBP", "Total GBP", "Refunded GBP", "Status"];
+    const lines = [header.map(csvCell).join(",")];
+    for (const row of filtered) {
+      const stamp = row.paid_at || row.created_at;
+      const staffName = row.staff_id ? staffNames.get(row.staff_id) || "Former staff member" : "Not attributed";
+      lines.push([
+        stamp ? new Date(stamp).toISOString() : "",
+        row.reference || "Service payment", staffName, row.customer_email || "",
+        (Number(row.subtotal_pence || row.amount_pence || 0) / 100).toFixed(2),
+        (Number(row.tax_amount_pence || 0) / 100).toFixed(2),
+        (Number(row.total_amount_pence || row.amount_pence || 0) / 100).toFixed(2),
+        (Number(row.refunded_pence || 0) / 100).toFixed(2), row.status
+      ].map(csvCell).join(","));
+    }
+    return new Response("\uFEFF" + lines.join("\r\n"), {
+      headers: {
+        "Content-Type": "text/csv; charset=utf-8",
+        "Content-Disposition": 'attachment; filename="quickpay-business-payments.csv"',
+        "Cache-Control": "no-store"
+      }
+    });
+  } catch (error) {
+    console.error("business_payments_export_error", error instanceof Error ? error.message : "unknown");
+    return NextResponse.json({ error: "Unable to export payment records. Please try again." }, { status: 500 });
+  }
+}

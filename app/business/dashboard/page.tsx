@@ -362,23 +362,29 @@ export default function BusinessDashboardPage() {
     router.replace("/business");
   }
 
-  function downloadPaymentsCsv() {
-    const rows = [
-      ["Date", "Reference", "Staff member", "Customer email", "Subtotal GBP", "Tax GBP", "Total GBP", "Refunded GBP", "Status"],
-      ...filteredPayments.map(payment => [
-        new Date(payment.paidAt || payment.createdAt).toISOString(),
-        payment.reference || "Service payment", payment.staffName, payment.customerEmail || "",
-        (payment.subtotalPence / 100).toFixed(2), (payment.taxAmountPence / 100).toFixed(2),
-        (payment.totalAmountPence / 100).toFixed(2), (payment.refundedPence / 100).toFixed(2), payment.status
-      ])
-    ];
-    const csv = rows.map(row => row.map(value => `"${String(value).replace(/"/g, '""')}"`).join(",")).join("\\r\\n");
-    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = "quickpay-business-payments.csv";
-    anchor.click();
-    URL.revokeObjectURL(url);
+  async function downloadPaymentsCsv() {
+    if (!session || !business) return;
+    setBusy(true); setError("");
+    try {
+      const params = new URLSearchParams({ status: paymentStatusFilter, range: paymentRange, search: paymentSearch.trim() });
+      const response = await fetch("/api/businesses/payments/export?" + params.toString(), {
+        headers: requestHeaders(session.access_token, business.id)
+      });
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.error || "Unable to export payment records.");
+      }
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = "quickpay-business-payments.csv";
+      anchor.click();
+      URL.revokeObjectURL(url);
+      setNotice("Filtered payment records exported.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Unable to export payment records.");
+    } finally { setBusy(false); }
   }
 
   const provider = useMemo(() => overview?.providers.find(item => item.provider === "stripe") || null, [overview]);
@@ -608,7 +614,7 @@ export default function BusinessDashboardPage() {
               </section>}
 
               {tab==="payments" && <section className="qp-panel">
-                <div className="qp-panel-head qp-payments-heading"><div><span className="qp-eyebrow">PAYMENT ACTIVITY</span><h2>Business transactions</h2><p className="qp-panel-copy">Only transactions assigned to this business are shown. Provider confirmations are required before a payment is recorded.</p></div><div className="qp-payments-actions"><span className="qp-badge pending">Read-only ledger</span><button className="qp-secondary-button" type="button" onClick={downloadPaymentsCsv} disabled={!payments.length}><ArrowDownToLine size={15}/> Export CSV</button></div></div>
+                <div className="qp-panel-head qp-payments-heading"><div><span className="qp-eyebrow">PAYMENT ACTIVITY</span><h2>Business transactions</h2><p className="qp-panel-copy">Only transactions assigned to this business are shown. Provider confirmations are required before a payment is recorded.</p></div><div className="qp-payments-actions"><span className="qp-badge pending">Read-only ledger</span><button className="qp-secondary-button" type="button" onClick={()=>void downloadPaymentsCsv()} disabled={!payments.length || busy}><ArrowDownToLine size={15}/> Export CSV</button></div></div>
                 <div className="qp-payment-summary">
                   <article><small>Recorded transactions</small><strong>{paymentSummary.transactionCount}</strong></article>
                   <article><small>Gross processed</small><strong>{currency(paymentSummary.grossPence)}</strong></article>
@@ -683,8 +689,11 @@ export default function BusinessDashboardPage() {
         <span className="qp-eyebrow">INDIVIDUAL STAFF QR</span><h2>{qrPreview.display_name}</h2>
         <div className="qp-qr-canvas"><QRCodeSVG value={typeof window!=="undefined" && qrPreview.qr ? window.location.origin+"/pay/"+qrPreview.qr.public_token : "QuickPay"} size={220} level="H" includeMargin/></div>
         <p>Customers can scan this code to open this staff member's business payment profile.</p>
-        <button className="qp-secondary-button" onClick={()=>{const url=window.location.origin+"/pay/"+qrPreview.qr?.public_token;void navigator.clipboard.writeText(url).then(()=>setNotice("QR link copied."));}}><ArrowDownToLine size={16}/> Copy QR link</button>
-        <small>Payments are not active until the business payment account is connected and approved.</small>
+        <div className="qp-qr-actions">
+          <button className="qp-secondary-button" onClick={()=>{const url=window.location.origin+"/pay/"+qrPreview.qr?.public_token;void navigator.clipboard.writeText(url).then(()=>setNotice("QR link copied."));}}><ArrowDownToLine size={16}/> Copy QR link</button>
+          <button className="qp-secondary-button" onClick={()=>{const svg=document.querySelector(".qp-qr-canvas svg");if(!svg)return;const data=new XMLSerializer().serializeToString(svg);const url=URL.createObjectURL(new Blob([data],{type:"image/svg+xml;charset=utf-8"}));const anchor=document.createElement("a");anchor.href=url;anchor.download="quickpay-"+qrPreview.display_name.toLowerCase().replace(/[^a-z0-9]+/g,"-")+"-qr.svg";anchor.click();URL.revokeObjectURL(url);}}><ArrowDownToLine size={16}/> Download SVG</button>
+        </div>
+        <small>QR profile is active; payments remain unavailable until the provider account is connected and approved.</small>
       </section></div>}
     </main>
   );
