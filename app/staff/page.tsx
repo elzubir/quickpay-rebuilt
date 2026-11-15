@@ -8,7 +8,8 @@ import "./staff-polish.css";
 import "./staff-access.css";
 import "./staff-studio.css";
 import QuickPayBrand from "@/components/QuickPayBrand";
-import { QuickPayFlowIllustration } from "@/components/QuickPayMotion";
+import RememberedDevices from "@/components/RememberedDevices";
+
 
 function money(n: number) { return (n / 100).toLocaleString("en-GB", { style: "currency", currency: "GBP" }); }
 type Tx = { id: string; amountPence: number; refundedPence: number; status: string; reference: string | null; customerEmail: string | null; paidAt: string | null };
@@ -20,6 +21,7 @@ export default function StaffPage() {
   const [identifier, setIdentifier] = useState("");
   const [pin, setPin] = useState("");
   const [showPasscode, setShowPasscode] = useState(false);
+  const [rememberDevice, setRememberDevice] = useState(false);
   const [checkingSession, setCheckingSession] = useState(true);
   const [createdStaffAccess, setCreatedStaffAccess] = useState<{displayName:string;username:string;pin:string;action:"created"|"reset"|"restored"}|null>(null);
   const [removedStaffCandidate, setRemovedStaffCandidate] = useState<Staff|null>(null);
@@ -37,13 +39,13 @@ export default function StaffPage() {
   const [staffDetails, setStaffDetails] = useState<Record<string, StaffDetails>>({});
   const [detailsBusy, setDetailsBusy] = useState<string | null>(null);
 
-  async function load(sessionToken: string) {
-    const r = await fetch("/api/staff/summary", { headers: { Authorization: "Bearer " + sessionToken } });
+  async function load(_sessionToken = "cookie-session") {
+    const r = await fetch("/api/staff/summary", { credentials: "same-origin", cache: "no-store" });
     const d = await r.json();
     if (!r.ok) throw Error(d.error || "Unable to load dashboard.");
     setData(d);
     if (d.profile.role === "owner") {
-      const tr = await fetch("/api/staff/team", { headers: { Authorization: "Bearer " + sessionToken } });
+      const tr = await fetch("/api/staff/team", { credentials: "same-origin" });
       const td = await tr.json();
       if (tr.ok) setTeam((td.staff || []).map((s: Staff) => ({ ...s, ...((d.staffPerformance || []).find((x: Staff) => x.id === s.id) || {}) })));
     } else setTeam([]);
@@ -52,21 +54,14 @@ export default function StaffPage() {
   useEffect(() => {
     let active = true;
     const restoreSession = async () => {
-      const saved = window.sessionStorage.getItem("quickpay_pin_session");
-      if (saved) {
-        try {
-          await load(saved);
-          if (active) setToken(saved);
-        } catch {
-          window.sessionStorage.removeItem("quickpay_pin_session");
-          if (active) {
-            setToken("");
-            setData(null);
-            setMessage("Your previous session has expired. Sign in again.");
-          }
-        }
+      try {
+        await load();
+        if (active) setToken("cookie-session");
+      } catch {
+        if (active) { setToken(""); setData(null); }
+      } finally {
+        if (active) setCheckingSession(false);
       }
-      if (active) setCheckingSession(false);
     };
     void restoreSession();
     return () => { active = false; };
@@ -75,12 +70,15 @@ export default function StaffPage() {
   async function login(e: React.FormEvent) {
     e.preventDefault(); setBusy(true); setMessage("");
     try {
-      const r = await fetch("/api/staff/pin-login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ identifier: identifier.trim(), pin }) });
+      const r = await fetch("/api/staff/pin-login", {
+        method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ identifier: identifier.trim(), pin, rememberDevice })
+      });
       const d = await r.json();
       if (!r.ok) throw Error(d.error || "Unable to sign in.");
-      await load(d.token);
-      window.sessionStorage.setItem("quickpay_pin_session", d.token);
-      setToken(d.token);
+      await load();
+      setToken("cookie-session");
       setPin("");
       setShowPasscode(false);
     } catch (e) { setMessage(e instanceof Error ? e.message : "Unable to sign in."); }
@@ -88,16 +86,17 @@ export default function StaffPage() {
   }
 
   async function logout() {
-    window.sessionStorage.removeItem("quickpay_pin_session"); setToken(""); setData(null); setTeam([]); setPin(""); setMessage(""); setCreatedStaffAccess(null); setRemovedStaffCandidate(null); setStaffDetails({}); setOpenStaffId(null);
+    try { await fetch("/api/staff/logout", { method: "POST", credentials: "same-origin" }); } catch {}
+    setToken(""); setData(null); setTeam([]); setPin(""); setMessage(""); setCreatedStaffAccess(null); setRemovedStaffCandidate(null); setStaffDetails({}); setOpenStaffId(null);
   }
 
   async function addStaff(e: React.FormEvent) {
     e.preventDefault(); if (!token) return;
     setBusy(true); setMessage("");
     try {
-      const r = await fetch("/api/staff/invite", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token }, body: JSON.stringify({ displayName: newName, pin: newPin }) });
+      const r = await fetch("/api/staff/invite", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ displayName: newName, pin: newPin }) });
       const d = await r.json(); if (!r.ok) throw Error(d.error || "Unable to create account.");
-      setMessage(d.message || "Staff account created."); setCreatedStaffAccess({displayName:d.displayName||newName,username:d.username,pin:newPin,action:"created"}); setNewName(""); setNewPin(""); await load(token);
+      setMessage(d.message || "Staff account created."); setCreatedStaffAccess({displayName:d.displayName||newName,username:d.username,pin:newPin,action:"created"}); setNewName(""); setNewPin(""); await load();
     } catch (e) { setMessage(e instanceof Error ? e.message : "Unable to create account."); }
     finally { setBusy(false); }
   }
@@ -105,7 +104,7 @@ export default function StaffPage() {
   async function changePin(e: React.FormEvent) {
     e.preventDefault(); if (!token) return; setBusy(true); setMessage("");
     try {
-      const r = await fetch("/api/staff/change-pin", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token }, body: JSON.stringify({ currentPin, newPin: replacementPin }) });
+      const r = await fetch("/api/staff/change-pin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ currentPin, newPin: replacementPin }) });
       const d = await r.json(); if (!r.ok) throw Error(d.error || "Unable to change passcode.");
       setMessage(d.message || "Passcode changed."); setCurrentPin(""); setReplacementPin("");
     } catch (e) { setMessage(e instanceof Error ? e.message : "Unable to change passcode."); }
@@ -114,9 +113,9 @@ export default function StaffPage() {
 
   async function toggle(s: Staff) {
     if (!token) return; setMessage("");
-    const r = await fetch("/api/staff/team", { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token }, body: JSON.stringify({ staffId: s.id, active: !s.active }) });
+    const r = await fetch("/api/staff/team", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ staffId: s.id, active: !s.active }) });
     const d = await r.json(); if (!r.ok) { setMessage(d.error || "Update failed."); return; }
-    await load(token);
+    await load();
   }
 
   async function removeStaffMember(s: Staff) {
@@ -125,7 +124,7 @@ export default function StaffPage() {
     try {
       const r = await fetch("/api/staff/team", {
         method: "PATCH",
-        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ staffId: s.id, remove: true })
       });
       const d = await r.json();
@@ -133,7 +132,7 @@ export default function StaffPage() {
       setRemovedStaffCandidate(null);
       setCreatedStaffAccess(null);
       setMessage(`${s.display_name} has been removed. Payment history is retained.`);
-      await load(token);
+      await load();
     } catch (e) {
       setMessage(e instanceof Error ? e.message : "Unable to remove staff access.");
     } finally { setBusy(false); }
@@ -145,14 +144,14 @@ export default function StaffPage() {
     try {
       const r = await fetch("/api/staff/team", {
         method: "PATCH",
-        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ staffId: s.id, restore: true })
       });
       const d = await r.json();
       if (!r.ok) throw Error(d.error || "Unable to restore this staff member.");
       setCreatedStaffAccess({displayName:d.displayName,username:d.username,pin:d.temporaryPin,action:"restored"});
       setMessage("Staff access restored. Copy the fresh passcode and share it directly with the employee.");
-      await load(token);
+      await load();
     } catch (e) {
       setMessage(e instanceof Error ? e.message : "Unable to restore this staff member.");
     } finally { setBusy(false); }
@@ -164,7 +163,7 @@ export default function StaffPage() {
     if (staffDetails[s.id] || !token) return;
     setDetailsBusy(s.id);
     try {
-      const r = await fetch("/api/staff/team/" + encodeURIComponent(s.id), { headers: { Authorization: "Bearer " + token } });
+      const r = await fetch("/api/staff/team/" + encodeURIComponent(s.id), { headers: undefined });
       const d = await r.json();
       if (!r.ok) throw Error(d.error || "Unable to load staff details.");
       setStaffDetails(prev => ({ ...prev, [s.id]: d as StaffDetails }));
@@ -181,14 +180,14 @@ export default function StaffPage() {
     try {
       const r = await fetch("/api/staff/reset-pin", {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ staffId: s.id })
       });
       const d = await r.json();
       if (!r.ok) throw Error(d.error || "Unable to reset passcode.");
       setCreatedStaffAccess({displayName:d.displayName,username:d.username,pin:d.pin,action:"reset"});
       setMessage("A new one-time passcode is ready. Copy it before closing the credentials panel.");
-      await load(token);
+      await load();
     } catch (e) {
       setMessage(e instanceof Error ? e.message : "Unable to reset passcode.");
     } finally {
@@ -232,7 +231,7 @@ export default function StaffPage() {
           <div><span>Sign-in revoked immediately</span><span>QR destination disabled</span><span>Payment history retained</span></div>
           <footer><button type="button" onClick={()=>setRemovedStaffCandidate(null)}>Keep staff member</button><button type="button" className="confirm-remove" disabled={busy} onClick={()=>void removeStaffMember(removedStaffCandidate)}>{busy?"Removing…":"Remove staff"} <Trash2 size={13}/></button></footer>
         </section></div>}
-        <button className="logout-button" onClick={()=>{if(token){setBusy(true);void load(token).catch(e=>setMessage(e.message)).finally(()=>setBusy(false));}}}><RefreshCw size={14}/> Refresh dashboard</button>
+        <button className="logout-button" onClick={()=>{if(token){setBusy(true);void load().catch(e=>setMessage(e.message)).finally(()=>setBusy(false));}}}><RefreshCw size={14}/> Refresh dashboard</button>
       </> : checkingSession ? <div className="staff-session-loading"><div className="staff-session-spinner"/><strong>Restoring your workspace</strong><span>Checking your secure staff session…</span></div> : <div className="staff-login-layout">
         <section className="staff-login-visual" aria-labelledby="staff-access-story">
           
@@ -247,7 +246,7 @@ export default function StaffPage() {
                 <div><span><ShieldCheck size={16}/></span><div><strong>Private access</strong><small>Your own staff credentials.</small></div></div>
               </div>
             </div>
-            <div className="staff-flow-scene" aria-label="QuickPay transaction flow: scan, secure payment, transaction record."><QuickPayFlowIllustration compact variant="dark"/></div>
+            <div className="staff-v3-device-art" aria-label="Illustration of a recognised QuickPay staff device"><div className="staff-v3-orbit staff-v3-orbit-one"/><div className="staff-v3-orbit staff-v3-orbit-two"/><div className="staff-v3-device-card"><span><Fingerprint size={17}/></span><small>DEVICE RECOGNITION</small><strong>Your access,<br/>kept personal.</strong><i><b/> SESSION PROTECTED</i></div><div className="staff-v3-device-tag"><Monitor size={14}/><span><b>Staff workspace</b><small>Private access</small></span></div></div>
           </div>
           
         </section>
@@ -258,8 +257,8 @@ export default function StaffPage() {
             <p>Use the Staff ID and passcode given to you by your business.</p>
           </div>
           <form onSubmit={e=>void login(e)}>
-            <label htmlFor="staffIdentifier">Staff ID or owner email</label>
-            <div className="staff-login-input"><UserRound size={17}/><input id="staffIdentifier" type="text" autoComplete="username" autoCapitalize="none" spellCheck={false} required value={identifier} onChange={e=>setIdentifier(e.target.value)} placeholder="e.g. staff-a82f19c2"/></div>
+            <label htmlFor="staffIdentifier">Staff ID or work email</label>
+            <div className="staff-login-input"><UserRound size={17}/><input id="staffIdentifier" type="text" autoComplete="username" autoCapitalize="none" spellCheck={false} required value={identifier} onChange={e=>setIdentifier(e.target.value)} placeholder="Your Staff ID"/></div>
             <div className="staff-pin-label-row"><label htmlFor="pin">Passcode</label><span>6–10 digits</span></div>
             <div className="staff-login-input staff-passcode-input">
               <KeyRound size={17}/>
@@ -267,6 +266,7 @@ export default function StaffPage() {
               <button type="button" className="staff-reveal-passcode" aria-label={showPasscode?"Hide passcode":"Show passcode"} onClick={()=>setShowPasscode(v=>!v)}>{showPasscode?<EyeOff size={16}/>:<Eye size={16}/>}</button>
             </div>
             <div className="staff-passcode-hint"><span/> Your passcode is numeric and is never displayed after account setup.</div>
+            <label className="staff-remember-device"><input type="checkbox" checked={rememberDevice} onChange={e=>setRememberDevice(e.target.checked)}/><span><b>Remember this device</b><small>Keep this device signed in for up to 30 days. Leave it off on shared or public computers.</small></span></label>
             <button className="pay-button" disabled={busy || identifier.trim().length<3 || pin.length<6}><LockKeyhole size={16}/>{busy ? "Verifying access…" : "Sign in to QuickPay"} <ArrowRight size={16}/></button>
           </form>
           {message && <div className="staff-message" role="alert">{message}</div>}
