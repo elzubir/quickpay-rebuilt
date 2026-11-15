@@ -439,3 +439,10 @@ body{font-family:var(--qpx-body);background:var(--qpx-paper);color:var(--qpx-ink
  .staff-login-form{padding:25px 18px}
 }
 @media(prefers-reduced-motion:reduce){.staff-login-form .pay-button{transition:none!important}}
+
+/* Brand mark: a precise orbital-Q rocket with a quiet launch response. */
+.qp-brand-lockup{transform:translateZ(0)}
+.qp-brand-symbol{transform-origin:52% 52%;transition:transform .48s cubic-bezier(.2,.85,.25,1),filter .35s ease}
+.qp-brand-lockup:hover .qp-brand-symbol{transform:translate3d(0,-2px,0) rotate(3deg) scale(1.035);filter:drop-shadow(0 8px 14px #0915212a)}
+.qp-brand-lockup:active .qp-brand-symbol{transform:translate3d(0,1px,0) scale(.96)}
+@media(prefers-reduced-motion:reduce){.qp-brand-symbol{transition:none!important}}
