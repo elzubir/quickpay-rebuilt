@@ -1293,3 +1293,174 @@
     transition-duration: .01ms !important;
   }
 }
+
+
+/* Final layout safety layer: keep iconography, labels and controls in separate boxes. */
+.qp-dashboard-shell {
+  --qp-brand-deep: #173f37;
+  --qp-brand: #267a5b;
+  --qp-brand-soft: #eaf4ec;
+  --qp-accent: #c8f36d;
+  --qp-surface: #ffffff;
+  --qp-border: #dfe8df;
+  --qp-focus: #477d68;
+  color: #1d3631;
+}
+
+.qp-dashboard-shell .qp-side-nav button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 42px;
+  padding: 8px 10px;
+  line-height: 1.4;
+  white-space: normal;
+}
+
+.qp-dashboard-shell .qp-side-nav button > svg {
+  position: static;
+  display: block;
+  width: 17px;
+  height: 17px;
+  min-width: 17px;
+  flex: 0 0 17px;
+  margin: 0;
+  transform: none;
+}
+
+.qp-dashboard-shell .qp-side-nav button > span {
+  position: static;
+  display: block;
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  transform: none;
+}
+
+.qp-dashboard-shell .qp-side-nav button .qp-nav-active-mark {
+  display: none;
+}
+
+.qp-dashboard-shell .qp-metric-card,
+.qp-dashboard-shell .qp-panel,
+.qp-dashboard-shell .qph-card,
+.qp-dashboard-shell .qph-metric {
+  min-width: 0;
+}
+
+.qp-dashboard-shell .qp-metric-icon {
+  position: absolute;
+  top: 15px;
+  right: 15px;
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  pointer-events: none;
+}
+
+.qp-dashboard-shell .qp-metric-icon svg {
+  position: static;
+  width: 17px;
+  height: 17px;
+  flex: 0 0 17px;
+  transform: none;
+}
+
+.qp-dashboard-shell .qp-page-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px 20px;
+}
+
+.qp-dashboard-shell .qp-page-heading > * {
+  min-width: 0;
+}
+
+.qp-dashboard-shell .qp-panel-head,
+.qp-dashboard-shell .qph-card-heading {
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.qp-dashboard-shell .qp-panel-head > *,
+.qp-dashboard-shell .qph-card-heading > * {
+  min-width: 0;
+}
+
+.qp-dashboard-shell button:focus-visible,
+.qp-dashboard-shell a:focus-visible,
+.qp-dashboard-shell input:focus-visible,
+.qp-dashboard-shell select:focus-visible,
+.qp-dashboard-shell textarea:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--qp-focus) 45%, transparent);
+  outline-offset: 2px;
+}
+
+.qp-dashboard-shell input,
+.qp-dashboard-shell select,
+.qp-dashboard-shell textarea {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.qp-dashboard-shell img,
+.qp-dashboard-shell svg {
+  max-width: 100%;
+}
+
+@media (max-width: 1100px) {
+  .qp-dashboard-shell .qp-dashboard-content {
+    width: min(100% - 40px, 1000px);
+  }
+  .qp-dashboard-shell .qp-metric-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .qp-dashboard-shell .qp-dashboard-content {
+    width: calc(100% - 28px);
+    padding-top: 22px;
+  }
+  .qp-dashboard-shell .qp-page-heading {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+  }
+  .qp-dashboard-shell .qp-topbar-right {
+    min-width: 0;
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+  .qp-dashboard-shell .qp-business-select {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .qp-dashboard-shell .qp-business-select select {
+    min-width: 0;
+    max-width: min(48vw, 180px);
+    text-overflow: ellipsis;
+  }
+  .qp-dashboard-shell .qp-metric-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qp-dashboard-shell *,
+  .qp-dashboard-shell *::before,
+  .qp-dashboard-shell *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
