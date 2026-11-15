@@ -129,7 +129,7 @@ export default function StaffPage() {
     }
   }
 
-  const payUrl = typeof window !== "undefined" ? window.location.origin + "/?staff=" + encodeURIComponent(data?.profile.id || "") : "";
+  const payUrl = typeof window !== "undefined" ? window.location.origin + "/pay?staff=" + encodeURIComponent(data?.profile.id || "") : "";
   return <main className={`staff-shell ${data ? "staff-shell-wide" : "staff-login-shell"}`}>
     <header className="qp-staff-nav"><QuickPayBrand inverted className="qp-rocket-launch"/><Link href="/" className="staff-back qp-rocket-launch"><ArrowLeft size={16}/> Back to QuickPay</Link></header>
     <div className={data ? "staff-card staff-card-wide" : "staff-card staff-login-card"}>

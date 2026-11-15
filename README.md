@@ -10,7 +10,7 @@ The source of truth is this GitHub repository. GitHub Actions checks pull reques
 
 - Visit `/business` to register or sign in with an email address and password.
 - Confirm the email address using Supabase Auth before creating a business workspace.
-- The dashboard at `/business/dashboard` lets an owner create a workspace, customise the business profile, invite staff and display each employee's QR code.
+- The dashboard at `/business/dashboard` includes an operational overview, paginated payment ledger, staff and QR management, products, payment links, invoice drafts, customers, locations, reports, payout readiness, tax preferences and business profile.
 - Staff sign in to the existing staff portal using their individual 6–10 digit passcode.
 - Staff QR codes open a public, branded business profile at `/pay/<token>`. QR tokens are random, unguessable values; staff UUIDs are not used as public QR identifiers.
 - Business membership is checked server-side for every business-management API request. Business data tables have RLS enabled and direct `anon` / `authenticated` table access revoked; server routes use the service-role key.

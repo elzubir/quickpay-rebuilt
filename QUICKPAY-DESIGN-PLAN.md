@@ -67,3 +67,13 @@ The files have been committed to `main`, but a production build and browser/devi
 - The homepage describes the current QuickPay product and separates business login, workspace creation and staff access.
 - The customer journey explains workspace setup, individual QR links and reviewing provider-confirmed payment records.
 - Sample dashboard figures remain clearly marked as illustrative; checkout simulation does not create a real payment.
+
+
+## Expanded merchant operations release
+- Added database-backed products, reusable payment-link records, invoice drafts, business audit events and extended location/team metadata.
+- Added customer summaries and full-ledger financial totals through restricted SECURITY INVOKER database functions. Public and authenticated roles cannot execute these summary functions; the server-side service role can.
+- Added management screens for payments pagination, reports, customers, payouts readiness, individual QR profiles, payment links, products, invoice drafts and business locations.
+- Added a public payment-link information page. It deliberately does not start a payment: connected-account checkout is not activated.
+- Staff portal payment links now point to `/pay?staff=...`, not the marketing homepage.
+- Navigation between product pages now uses a centre-out page tear, rocket liftoff, exhaust trail, shockwave, paper-edge masks and reduced-motion handling.
+- Remaining work: Stripe Connect account onboarding and charges, payout history, full customer profiles, invoice PDF/email lifecycle, product checkout/POS, stock movements, staff invitations and permission editing, branch assignment, QR print/PNG workflows, custom reporting, provider fees, legal/support launch materials and end-to-end browser/device QA.

@@ -1,77 +1,16 @@
 "use client";
-
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-
-type Phase = "idle" | "launch" | "arrival";
-
-export default function QuickPayTransition() {
-  const router = useRouter();
-  const pathname = usePathname();
-  const [phase, setPhase] = useState<Phase>("idle");
-  const [origin, setOrigin] = useState({ x: 0, y: 0 });
-  const lastPath = useRef(pathname);
-  const launchTimer = useRef<number | null>(null);
-  const arrivalTimer = useRef<number | null>(null);
-
-  useEffect(() => {
-    if (lastPath.current !== pathname && phase === "launch") {
-      lastPath.current = pathname;
-      if (launchTimer.current) window.clearTimeout(launchTimer.current);
-      setPhase("arrival");
-      arrivalTimer.current = window.setTimeout(() => setPhase("idle"), 560);
-    } else {
-      lastPath.current = pathname;
-    }
-  }, [pathname, phase]);
-
-  useEffect(() => {
-    const onClick = (event: MouseEvent) => {
-      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      const source = event.target;
-      if (!(source instanceof Element)) return;
-      const anchor = source.closest<HTMLAnchorElement>("a.qp-rocket-launch, a[data-qp-launch]");
-      if (!anchor || anchor.target === "_blank" || anchor.hasAttribute("download")) return;
-
-      let destination: URL;
-      try { destination = new URL(anchor.href, window.location.href); } catch { return; }
-      if (destination.origin !== window.location.origin || destination.pathname === pathname) return;
-      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-
-      event.preventDefault();
-      event.stopPropagation();
-      const rect = anchor.getBoundingClientRect();
-      setOrigin({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
-      setPhase("launch");
-      launchTimer.current = window.setTimeout(() => {
-        router.push(destination.pathname + destination.search + destination.hash);
-      }, 760);
-    };
-
-    document.addEventListener("click", onClick, true);
-    return () => {
-      document.removeEventListener("click", onClick, true);
-      if (launchTimer.current) window.clearTimeout(launchTimer.current);
-      if (arrivalTimer.current) window.clearTimeout(arrivalTimer.current);
-    };
-  }, [pathname, router]);
-
-  if (phase === "idle") return null;
-  return (
-    <div className={`qp-route-transition qp-route-transition--${phase}`} style={{ "--qp-origin-x": `${origin.x}px`, "--qp-origin-y": `${origin.y}px` } as CSSProperties} aria-hidden="true">
-      <div className="qp-transition-grid" />
-      <div className="qp-transition-glow" />
-      <div className="qp-transition-rocket">
-        <svg viewBox="0 0 88 88" role="presentation">
-          <path d="M62 9c-17 2-31 12-40 29l-2 16 16-2C53 43 64 29 66 12Z" fill="#C9FB69" />
-          <path d="M43 34c5-8 12-13 21-16" fill="none" stroke="#0A1420" strokeWidth="4" strokeLinecap="round" />
-          <circle cx="47" cy="39" r="6" fill="#0A1420" />
-          <path d="m21 54-9 19 19-9m2-2 9 13 4-19" fill="#F5F4EE" />
-          <path d="m20 53-8 20 18-9" fill="#FF9D68" />
-          <path d="M37 66c-2 7-1 12 4 17 1-7 4-12 9-16" fill="#FF9D68" />
-        </svg>
-      </div>
-      <div className="qp-transition-copy"><span>QUICKPAY / MOVING YOU FORWARD</span><strong>{phase === "launch" ? "Workspace, incoming." : "You’re in."}</strong></div>
-    </div>
-  );
+type Phase="idle"|"launch"|"tear";
+export default function QuickPayTransition(){
+ const router=useRouter(),pathname=usePathname();const [phase,setPhase]=useState<Phase>("idle"),[origin,setOrigin]=useState({x:0,y:0});
+ const lastPath=useRef(pathname),launchTimer=useRef<number|null>(null),clearTimer=useRef<number|null>(null),fallbackTimer=useRef<number|null>(null);
+ useEffect(()=>{if(lastPath.current!==pathname){lastPath.current=pathname;if(phase==="launch"){if(launchTimer.current)window.clearTimeout(launchTimer.current);setPhase("tear");clearTimer.current=window.setTimeout(()=>setPhase("idle"),1120)}}},[pathname,phase]);
+ useEffect(()=>{const onClick=(event:MouseEvent)=>{if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;const source=event.target;if(!(source instanceof Element))return;const anchor=source.closest<HTMLAnchorElement>("a.qp-rocket-launch, a[data-qp-launch]");if(!anchor||anchor.target==="_blank"||anchor.hasAttribute("download"))return;let dest:URL;try{dest=new URL(anchor.href,window.location.href)}catch{return}if(dest.origin!==window.location.origin||dest.pathname===pathname||window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;event.preventDefault();event.stopPropagation();const r=anchor.getBoundingClientRect();setOrigin({x:r.left+r.width/2,y:r.top+r.height/2});setPhase("launch");launchTimer.current=window.setTimeout(()=>router.push(dest.pathname+dest.search+dest.hash),470);fallbackTimer.current=window.setTimeout(()=>{setPhase(v=>v==="launch"?"tear":v);clearTimer.current=window.setTimeout(()=>setPhase("idle"),1120)},2400)};document.addEventListener("click",onClick,true);return()=>{document.removeEventListener("click",onClick,true);if(launchTimer.current)window.clearTimeout(launchTimer.current);if(clearTimer.current)window.clearTimeout(clearTimer.current);if(fallbackTimer.current)window.clearTimeout(fallbackTimer.current)}},[pathname,router]);
+ if(phase==="idle")return null;
+ return <div className={`qp-route-transition qp-route-transition--${phase}`} style={{"--qp-origin-x":`${origin.x}px`,"--qp-origin-y":`${origin.y}px`} as React.CSSProperties} aria-hidden="true">
+  <div className="qp-flight-stars"><i/><i/><i/><i/><i/><i/><i/><i/></div><div className="qp-tear-sheet qp-tear-sheet--left"><span/></div><div className="qp-tear-sheet qp-tear-sheet--right"><span/></div><div className="qp-tear-seam"/><div className="qp-launch-shockwave"/>
+  <div className="qp-launch-rocket"><div className="qp-rocket-flame"><i/><b/><em/></div><svg viewBox="0 0 96 120" role="presentation"><defs><linearGradient id="qpRocketHull" x1="0" x2="1"><stop stopColor="#fff"/><stop offset=".55" stopColor="#dbe6e4"/><stop offset="1" stopColor="#9bafb3"/></linearGradient></defs><path d="M48 5C28 24 22 49 24 76l24 22 24-22C74 49 68 24 48 5Z" fill="url(#qpRocketHull)" stroke="#91a6aa" strokeWidth="2"/><path d="M48 5C31 24 27 43 27 60l21 12V5Z" fill="#fff" opacity=".52"/><path d="M24 62 7 80l4 24 23-16m38-26 17 18-4 24-23-16" fill="#102a3a"/><path d="m24 80-10 9 2 17 18-10m38-16 10 9-2 17-18-10" fill="#c9fb69"/><circle cx="48" cy="52" r="11" fill="#10212b" stroke="#c9fb69" strokeWidth="4"/><circle cx="48" cy="52" r="4" fill="#bff5f4"/></svg></div>
+  <div className="qp-rocket-trail"/><div className="qp-transition-copy"><span>QUICKPAY / LAUNCH SEQUENCE</span><strong>{phase==="launch"?"Clearing a path…":"Welcome aboard."}</strong></div>
+ </div>
 }

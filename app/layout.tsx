@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import "./quickpay-experience.css";
+import "./quickpay-transition.css";
 import QuickPayTransition from "@/components/QuickPayTransition";
 import PrivacyConsent from "@/components/PrivacyConsent";
 
