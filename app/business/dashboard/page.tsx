@@ -7,7 +7,7 @@ import { QRCodeSVG } from "qrcode.react";
 import {
   Activity, ArrowDownToLine, ArrowUpRight, Banknote, BarChart3, Building2, Check, ChevronDown, CircleHelp,
   CreditCard, FileText, LayoutDashboard, Link2, LogOut, MapPin, Package, Palette, Plus, QrCode, Receipt, Settings2,
-  ShieldCheck, Store, Trash2, Users, Wallet, X, Menu, KeyRound, Pencil, Printer, Search
+  ShieldCheck, Store, Trash2, Users, Wallet, X, Menu, KeyRound, Pencil, Printer, Search, Smartphone
 } from "lucide-react";
 import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
 import QuickPayBrand from "@/components/QuickPayBrand";
@@ -50,7 +50,7 @@ type InvoiceRow = { id: string; invoice_number: string; customer_name: string; c
 type CustomerRow = { customer_email: string; transaction_count: number; gross_pence: number; refunded_pence: number; last_paid_at: string | null };
 type LocationRow = { id: string; name: string; address_line_1: string | null; city: string | null; postcode: string | null; is_default: boolean; active: boolean };
 
-type TabId = "overview" | "payments" | "payouts" | "links" | "invoices" | "customers" | "products" | "team" | "qr" | "locations" | "reports" | "activity" | "tax" | "settings" | "account";
+type TabId = "overview" | "payments" | "tap" | "payouts" | "links" | "invoices" | "customers" | "products" | "team" | "qr" | "locations" | "reports" | "activity" | "tax" | "settings" | "account";
 type NavItem = { id: TabId; label: string; icon: LucideIcon };
 type NavGroup = { label: string; items: NavItem[] };
 
@@ -58,6 +58,7 @@ const navGroups: NavGroup[] = [
   { label: "Workspace", items: [{ id: "overview", label: "Home", icon: LayoutDashboard }] },
   { label: "Money", items: [
     { id: "payments", label: "Transactions", icon: Receipt },
+    { id: "tap", label: "Tap to Pay", icon: Smartphone },
     { id: "payouts", label: "Payouts", icon: Banknote },
     { id: "links", label: "Payment links", icon: Link2 },
     { id: "invoices", label: "Invoice drafts", icon: FileText }
@@ -225,10 +226,10 @@ export default function BusinessDashboardPage() {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     if (motionTimerRef.current) window.clearTimeout(motionTimerRef.current);
     const nextScene: QuickPayMotionScene =
-      ["payments", "payouts", "links", "invoices"].includes(nextTab) ? "rush" :
+      ["payments", "tap", "payouts", "links", "invoices"].includes(nextTab) ? "rush" :
       ["team", "qr", "locations"].includes(nextTab) ? "tide" : "tear";
     const captions: Record<TabId, string> = {
-      overview: "The whole business, at a glance.", payments: "From tap to transaction, every detail accounted for.", payouts: "A clearer view of money moving to your business.",
+      overview: "The whole business, at a glance.", payments: "Review completed transactions and refunds.", tap: "Explore the planned mobile contactless payment experience.", payouts: "A clearer view of money moving to your business.",
       links: "Build a payment request, ready to share.", invoices: "Keep invoice drafts organised.", customers: "Understand the people behind each sale.",
       products: "Your catalogue, ready for the next sale.", team: "People and access, under control.", qr: "Every staff QR, connected to its owner.",
       locations: "Every branch, in its right place.", reports: "See the numbers that matter.", activity: "A clear trail of important workspace changes.",
@@ -758,7 +759,7 @@ export default function BusinessDashboardPage() {
       <aside className={`qp-sidebar ${mobileNavOpen ? "is-open" : ""}`}>
         <div className="qp-sidebar-brand-row">
           <QuickPayBrand className="qp-rocket-launch" />
-          <span className="qp-sidebar-edition">BUSINESS</span>
+          
           <button type="button" className="qp-sidebar-close" aria-label="Close navigation" onClick={()=>setMobileNavOpen(false)}><X size={17}/></button>
         </div>
         <div className="qp-side-business"><span className="qp-side-business-icon"><Building2 size={17}/></span><div><strong>{business?.name || "New business"}</strong><small>{business?.role ? business.role + " workspace" : "Business workspace"}</small></div><span className={"qp-business-status-dot " + (business?.status === "active" ? "is-active" : "is-setup")} title={business?.status === "active" ? "Business active" : "Setup in progress"}/></div>
@@ -771,7 +772,7 @@ export default function BusinessDashboardPage() {
         <div className="qp-sidebar-bottom">
           <button type="button" className="qp-help-box" onClick={()=>navigateTab("account")}><span className="qp-help-icon"><ShieldCheck size={17}/></span><div><strong>Account &amp; security</strong><span>Access, safety and account controls.</span></div><ArrowUpRight size={14}/></button>
           <button className="qp-signout" onClick={signOut}><LogOut size={16}/> Sign out</button>
-          <div className="qp-sidebar-footnote">QUICKPAY / BUSINESS WORKSPACE</div>
+          
         </div>
       </aside>
 
@@ -779,7 +780,7 @@ export default function BusinessDashboardPage() {
         <header className="qp-dashboard-topbar">
           <div className="qp-topbar-leading">
             <button type="button" className="qp-mobile-menu" aria-label="Open navigation" aria-expanded={mobileNavOpen} onClick={()=>setMobileNavOpen(true)}><Menu size={19}/></button>
-            <div className="qp-topbar-title"><span>QUICKPAY / MERCHANT DESK</span><strong>{tabs.find(item=>item.id===tab)?.label || "Home"}</strong></div>
+            <div className="qp-topbar-title"><strong>{tabs.find(item=>item.id===tab)?.label || "Home"}</strong></div>
           </div>
           <div className="qp-topbar-right">
             <button type="button" className="qp-command-trigger" onClick={() => setCommandOpen(true)} aria-label="Open quick navigation">
@@ -838,7 +839,7 @@ export default function BusinessDashboardPage() {
           ) : (
             <>
               <div className="qp-page-heading">
-                <div><span className="qp-eyebrow"><span/> BUSINESS WORKSPACE</span><h1>{tabs.find(item=>item.id===tab)?.label}</h1><p>{tab==="overview" ? "A live view of recorded sales, team activity and business readiness." : tab==="payments" ? "Search, review and export provider-confirmed payment records." : tab==="payouts" ? "Understand settlements and payout status from your provider." : tab==="reports" ? "Explore business performance using transaction data." : tab==="customers" ? "Review customers with recorded payment history." : tab==="team" ? "Manage employees and staff access." : tab==="qr" ? "Manage individual staff QR destinations." : tab==="links" ? "Create and manage reusable payment links." : tab==="products" ? "Build a catalogue of products and services." : tab==="invoices" ? "Create and manage draft invoices." : tab==="locations" ? "Manage branches and default locations." : tab==="tax" ? "Keep tax registration and price treatment records." : tab==="activity" ? "Review recent changes made by people in this workspace." : tab==="account" ? "Manage your personal QuickPay access and account security." : "Manage business identity, contact details and workspace controls."}</p></div>
+                <div><h1>{tabs.find(item=>item.id===tab)?.label}</h1><p>{tab==="overview" ? "A live view of recorded sales, team activity and business readiness." : tab==="payments" ? "Search, review and export provider-confirmed payment records." : tab==="tap" ? "Prepare for contactless payments through the QuickPay mobile app." : tab==="payouts" ? "Understand settlements and payout status from your provider." : tab==="reports" ? "Explore business performance using transaction data." : tab==="customers" ? "Review customers with recorded payment history." : tab==="team" ? "Manage employees and staff access." : tab==="qr" ? "Manage individual staff QR destinations." : tab==="links" ? "Create and manage reusable payment links." : tab==="products" ? "Build a catalogue of products and services." : tab==="invoices" ? "Create and manage draft invoices." : tab==="locations" ? "Manage branches and default locations." : tab==="tax" ? "Keep tax registration and price treatment records." : tab==="activity" ? "Review recent changes made by people in this workspace." : tab==="account" ? "Manage your personal QuickPay access and account security." : "Manage business identity, contact details and workspace controls."}</p></div>
                 <div className={"qp-status-chip "+(business.status==="active"?"ready":"setup")}><span/>{business.status==="active"?"Active workspace":"Setup in progress"}</div>
               </div>
 
@@ -947,7 +948,70 @@ export default function BusinessDashboardPage() {
                 </div>
               </div>}
 
-              {tab==="payouts" && <section className="qp-panel qp-ops-panel"><div className="qp-panel-head"><div><span className="qp-eyebrow">SETTLEMENTS</span><h2>Business payouts</h2><p className="qp-panel-copy">Payout information appears after your payment-provider account is connected.</p></div><span className="qp-badge pending">{provider?.payouts_enabled?"Payouts enabled":"Not connected"}</span></div><div className="qp-ops-highlight"><span className="qp-ops-icon"><Banknote size={23}/></span><div><small>AVAILABLE PAYOUT BALANCE</small><strong>Not available yet</strong><p>QuickPay does not estimate a balance or hold merchant funds. A verified provider balance is not connected.</p></div></div><div className="qp-ops-three"><article><small>Next payout</small><strong>Not available</strong><span>Provider connection required</span></article><article><small>Last payout</small><strong>Not available</strong><span>No settlement records</span></article><article><small>Payout schedule</small><strong>Not configured</strong><span>Managed by provider</span></article></div></section>}
+              {tab==="tap" && <section className="qp-tap-page">
+                <div className="qp-tap-hero">
+                  <div className="qp-tap-copy">
+                    <span className="qp-tap-status"><i/> IN DEVELOPMENT</span>
+                    <h2>Contactless payments,<br/><em>from your phone.</em></h2>
+                    <p>Tap to Pay is a planned QuickPay mobile-app feature. It will let an eligible business take contactless payments on a compatible phone, without a separate card reader.</p>
+                    <div className="qp-tap-accepts">
+                      <span><CreditCard size={16}/> Contactless cards</span>
+                      <span><Wallet size={16}/> Digital wallets</span>
+                    </div>
+                    <div className="qp-tap-actions">
+                      <button className="qp-primary-button" type="button" onClick={()=>navigateTab("settings")}>Review business details <ArrowUpRight size={15}/></button>
+                      <a className="qp-secondary-button" href="https://stripe.com/gb/terminal/tap-to-pay" target="_blank" rel="noreferrer">How Tap to Pay works <ArrowUpRight size={15}/></a>
+                    </div>
+                  </div>
+                  <div className="qp-tap-phone-stage" aria-label="Illustration of a phone accepting a contactless payment">
+                    <div className="qp-tap-rings"><i/><i/><i/></div>
+                    <div className="qp-tap-phone">
+                      <div className="qp-tap-phone-notch"/>
+                      <div className="qp-tap-phone-screen">
+                        <div className="qp-tap-phone-brand"><QuickPayBrand compact/></div>
+                        <small>PAYMENT AMOUNT</small>
+                        <strong>£24.50</strong>
+                        <span className="qp-tap-phone-business">{business?.name || "Your business"}</span>
+                        <div className="qp-tap-phone-wave"><Smartphone size={33}/></div>
+                        <b>Ready for contactless</b>
+                        <small className="qp-tap-illustrative">Illustrative preview only</small>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="qp-tap-status-grid">
+                  <article>
+                    <span className="qp-tap-status-icon"><CreditCard size={19}/></span>
+                    <small>PAYMENT PROVIDER</small>
+                    <strong>{provider?.charges_enabled ? "Charges enabled" : provider?.connection_status === "pending" ? "Setup pending" : "Not connected"}</strong>
+                    <p>{provider?.charges_enabled ? "The provider reports that charges are enabled for this workspace." : "A verified provider account is required before this feature can accept payments."}</p>
+                  </article>
+                  <article>
+                    <span className="qp-tap-status-icon"><Smartphone size={19}/></span>
+                    <small>QUICKPAY MOBILE APP</small>
+                    <strong>Not integrated yet</strong>
+                    <p>The actual tap experience must run inside a native iOS or Android app. This browser dashboard cannot read contactless taps.</p>
+                  </article>
+                  <article>
+                    <span className="qp-tap-status-icon"><ShieldCheck size={19}/></span>
+                    <small>DEVICE &amp; SECURITY</small>
+                    <strong>Compatibility required</strong>
+                    <p>Each phone must meet the payment provider's supported-device and regional requirements.</p>
+                  </article>
+                </div>
+
+                <div className="qp-panel qp-tap-requirements">
+                  <div className="qp-panel-head"><div><h2>What needs to happen before launch</h2><p className="qp-panel-copy">These are the integration steps, not buttons that pretend to activate a payment terminal.</p></div><span className="qp-badge pending">Not available yet</span></div>
+                  <div className="qp-tap-step-list">
+                    <div><span>01</span><div><strong>Finish the merchant payment foundation</strong><p>Complete provider onboarding, account verification, payment intents, webhooks, refunds and settlement reconciliation.</p></div><b>Required</b></div>
+                    <div><span>02</span><div><strong>Build the QuickPay mobile app</strong><p>Add the provider's native Terminal SDK and Tap to Pay support for iOS and Android. The web dashboard remains the place for business setup and reporting.</p></div><b>Required</b></div>
+                    <div><span>03</span><div><strong>Connect each device and business location</strong><p>Register the device, confirm eligibility and associate completed in-person payments with the correct business.</p></div><b>Required</b></div>
+                  </div>
+                  <div className="qp-tap-safety-note"><ShieldCheck size={17}/><p><strong>No payments can be taken from this screen.</strong> This page is a product and setup view only. Live acceptance must wait until the mobile integration and provider approval are complete.</p></div>
+                </div>
+              </section>}
+\n              {tab==="payouts" && <section className="qp-panel qp-ops-panel"><div className="qp-panel-head"><div><span className="qp-eyebrow">SETTLEMENTS</span><h2>Business payouts</h2><p className="qp-panel-copy">Payout information appears after your payment-provider account is connected.</p></div><span className="qp-badge pending">{provider?.payouts_enabled?"Payouts enabled":"Not connected"}</span></div><div className="qp-ops-highlight"><span className="qp-ops-icon"><Banknote size={23}/></span><div><small>AVAILABLE PAYOUT BALANCE</small><strong>Not available yet</strong><p>QuickPay does not estimate a balance or hold merchant funds. A verified provider balance is not connected.</p></div></div><div className="qp-ops-three"><article><small>Next payout</small><strong>Not available</strong><span>Provider connection required</span></article><article><small>Last payout</small><strong>Not available</strong><span>No settlement records</span></article><article><small>Payout schedule</small><strong>Not configured</strong><span>Managed by provider</span></article></div></section>}
               {tab==="reports" && <section className="qp-panel qp-ops-panel"><div className="qp-panel-head"><div><span className="qp-eyebrow">BUSINESS INTELLIGENCE</span><h2>Performance reports</h2><p className="qp-panel-copy">Financial totals use the complete ledger, not just the current 100-row page.</p></div><span className="qp-badge ready">Live database totals</span></div><div className="qp-ops-three"><article><small>Gross processed</small><strong>{currency(paymentSummary.grossPence)}</strong><span>Confirmed transactions</span></article><article><small>Net after refunds</small><strong>{currency(paymentSummary.netPence)}</strong><span>Gross less recorded refunds</span></article><article><small>Total transactions</small><strong>{paymentSummary.transactionCount.toLocaleString("en-GB")}</strong><span>{paymentSummary.paidCount.toLocaleString("en-GB")} paid transactions</span></article></div><div className="qp-ops-report-note">Custom date ranges, payment-method fees, staff comparisons, location comparisons and tax/settlement exports remain to be built.</div><div className="qp-panel-head qp-ops-subhead"><div><span className="qp-eyebrow">BUSINESS ACTIVITY</span><h2>Recent changes</h2></div></div>{activity.length?<div className="qp-ops-list">{activity.slice(0,8).map(a=><article className="qp-ops-list-row" key={a.id}><div><strong>{a.action.replace(/\./g," ")}</strong><small>{a.target_type} · {new Date(a.created_at).toLocaleString("en-GB")}</small></div></article>)}</div>:<div className="qp-empty-state"><BarChart3 size={22}/><strong>No recorded activity yet</strong></div>}</section>}
               {tab==="customers" && <section className="qp-panel qp-ops-panel"><div className="qp-panel-head"><div><span className="qp-eyebrow">CUSTOMER DIRECTORY</span><h2>Customers</h2><p className="qp-panel-copy">Derived from customer email addresses attached to confirmed payment records.</p></div><span className="qp-badge ready">{customers.length} identified</span></div>{customers.length?<div className="qp-table-wrap"><table className="qp-payments-table"><thead><tr><th>Customer</th><th>Transactions</th><th>Gross paid</th><th>Refunded</th><th>Last payment</th></tr></thead><tbody>{customers.map(c=><tr key={c.customer_email}><td><strong>{c.customer_email}</strong></td><td>{c.transaction_count}</td><td><strong>{currency(c.gross_pence)}</strong></td><td>{currency(c.refunded_pence)}</td><td>{c.last_paid_at?new Date(c.last_paid_at).toLocaleDateString("en-GB"):"—"}</td></tr>)}</tbody></table></div>:<div className="qp-empty-state"><Users size={24}/><strong>No customer records</strong><span>Customers appear after a confirmed payment includes an email address.</span></div>}<p className="qp-ops-report-note">Standalone customer profiles, notes and marketing preferences are not active yet.</p></section>}
               {tab==="qr" && <section className="qp-panel qp-ops-panel"><div className="qp-panel-head"><div><span className="qp-eyebrow">QR MANAGEMENT</span><h2>Individual QR codes</h2><p className="qp-panel-copy">Each active team member has a unique public QR destination. Removed team members are excluded.</p></div><span className="qp-badge ready">{overview?.metrics.activeQrCodes||0} active</span></div>{staff.some(person=>!person.removed_at)?<div className="qp-ops-card-grid">{staff.filter(person=>!person.removed_at).map(person=><article className="qp-ops-card" key={person.id}><div className="qp-ops-card-top"><span className="qp-avatar">{person.display_name.slice(0,1).toUpperCase()}</span><span className={"qp-badge "+(person.qr?.active&&person.active?"ready":"paused")}>{person.qr?.active&&person.active?"Active":"Paused"}</span></div><h3>{person.display_name}</h3><p>{person.job_title||"Staff member"}</p>{person.qr?.active&&<button className="qp-secondary-button" onClick={()=>setQrPreview(person)}><QrCode size={15}/> Preview QR</button>}</article>)}</div>:<div className="qp-empty-state"><QrCode size={24}/><strong>Add staff to create QR codes</strong><button className="qp-primary-button" onClick={()=>navigateTab("team")}>Open team</button></div>}<p className="qp-ops-report-note">QR preview and SVG download are supported. Print templates, PNG export, regeneration history, scan analytics and location assignment remain outstanding.</p></section>}
