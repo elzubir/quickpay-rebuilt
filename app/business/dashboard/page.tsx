@@ -10,6 +10,8 @@ import {
   ShieldCheck, Store, Trash2, Users, Wallet, X, Menu, KeyRound, Pencil, Printer, Search, Smartphone
 } from "lucide-react";
 import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
+import { allowBusinessSession, forgetBusinessSession, isRememberedBusinessSession, readJwtSessionId } from "@/lib/session-preferences";
+import RememberedDevices from "@/components/RememberedDevices";
 import QuickPayBrand from "@/components/QuickPayBrand";
 import { QuickPayFlowIllustration, QuickPayMotionOverlay, type QuickPayMotionScene } from "@/components/QuickPayMotion";
 import "../business.css";
@@ -111,6 +113,17 @@ export default function BusinessDashboardPage() {
   const [locationForm, setLocationForm] = useState({ name: "", addressLine1: "", city: "", postcode: "", phone: "", email: "" });
   const [tab, setTab] = useState<TabId>("overview");
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  useEffect(() => {
+    const readViewFromUrl = () => {
+      const requested = new URLSearchParams(window.location.search).get("view");
+      setTab(tabs.some(item => item.id === requested) ? requested as TabId : "overview");
+      setMobileNavOpen(false);
+    };
+    readViewFromUrl();
+    window.addEventListener("popstate", readViewFromUrl);
+    return () => window.removeEventListener("popstate", readViewFromUrl);
+  }, []);
+
   useEffect(() => {
     if (!mobileNavOpen) return;
     const previousOverflow = document.body.style.overflow;
@@ -220,6 +233,11 @@ export default function BusinessDashboardPage() {
   function navigateTab(nextTab: TabId) {
     setMobileNavOpen(false);
     setQrPreview(null);
+    const nextUrl = new URL(window.location.href);
+    if (nextUrl.searchParams.get("view") !== nextTab) {
+      nextUrl.searchParams.set("view", nextTab);
+      window.history.pushState({ quickpayView: nextTab }, "", nextUrl);
+    }
     if (nextTab === tab) return;
     setTab(nextTab);
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -323,6 +341,22 @@ export default function BusinessDashboardPage() {
           router.replace("/business?mode=login");
           return;
         }
+        const sessionId = readJwtSessionId(data.session.access_token);
+        if (!sessionId || !allowBusinessSession(sessionId)) {
+          await auth.auth.signOut({ scope: "local" });
+          router.replace("/business?mode=login&reason=expired");
+          return;
+        }
+        const rememberDevice = isRememberedBusinessSession(sessionId);
+        const registrationResponse = await fetch("/api/business/session", {
+          method: "POST",
+          headers: { Authorization: "Bearer " + data.session.access_token, "Content-Type": "application/json" },
+          body: JSON.stringify({ rememberDevice }),
+          cache: "no-store"
+        });
+        const registrationData = await registrationResponse.json();
+        if (!registrationResponse.ok) throw new Error(registrationData.error || "Could not verify this browser session.");
+        if (cancelled) return;
         setSession({ access_token: data.session.access_token });
         setAccountEmail(data.session.user.email || "");
         await refreshBusinesses(data.session.access_token);
@@ -662,8 +696,23 @@ export default function BusinessDashboardPage() {
   async function deleteOperation(type:"product"|"payment_link"|"invoice",id:string){if(!window.confirm("Remove this item? This cannot be undone."))return;setBusy(true);setError("");try{await runOperation("DELETE",{},type,id);setNotice("Item removed.");}catch(e){setError(e instanceof Error?e.message:"Could not remove item.");}finally{setBusy(false);}}
   async function changePaymentPage(nextPage:number){if(!session||!business||nextPage<1)return;setBusy(true);try{const response=await fetch("/api/businesses/payments?page="+nextPage+"&pageSize=100",{headers:requestHeaders(session.access_token,business.id)});const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to load payments.");setPayments(data.payments||[]);setPaymentPage(data.pagination?.page||nextPage);}catch(e){setError(e instanceof Error?e.message:"Unable to change payment page.");}finally{setBusy(false);}}
   async function signOut() {
-    await getSupabaseBrowserClient().auth.signOut();
-    router.replace("/business");
+    const auth = getSupabaseBrowserClient();
+    try {
+      const { data } = await auth.auth.getSession();
+      const currentToken = data.session?.access_token;
+      const sessionId = currentToken ? readJwtSessionId(currentToken) : null;
+      if (currentToken) {
+        await fetch("/api/business/session", {
+          method: "DELETE",
+          headers: { Authorization: "Bearer " + currentToken },
+          cache: "no-store"
+        });
+      }
+      if (sessionId) forgetBusinessSession(sessionId);
+    } finally {
+      await auth.auth.signOut({ scope: "local" });
+      router.replace("/business?mode=login");
+    }
   }
 
   async function downloadPaymentsCsv() {
@@ -757,7 +806,7 @@ export default function BusinessDashboardPage() {
       {mobileNavOpen && <button type="button" className="qp-sidebar-scrim" aria-label="Close navigation" onClick={()=>setMobileNavOpen(false)}/>}
       <aside className={`qp-sidebar ${mobileNavOpen ? "is-open" : ""}`}>
         <div className="qp-sidebar-brand-row">
-          <QuickPayBrand className="qp-rocket-launch" />
+          <QuickPayBrand href="/business/dashboard?view=overview" className="qp-rocket-launch" />
           
           <button type="button" className="qp-sidebar-close" aria-label="Close navigation" onClick={()=>setMobileNavOpen(false)}><X size={17}/></button>
         </div>
@@ -1096,6 +1145,7 @@ export default function BusinessDashboardPage() {
                   <article><small>SECURITY</small><strong>Password protected</strong><span>Re-authentication is required before destructive actions.</span></article>
                 </div>
                 <div className="qph-security-note"><ShieldCheck size={18}/><div><strong>Keep access personal</strong><p>Do not share your owner password. Give staff their own Staff ID and passcode, and remove access when they leave the business.</p></div></div>
+                <RememberedDevices endpoint="/api/business/sessions" token={session?.access_token} title="Remembered browsers" description="Review browsers with access to your QuickPay account. You can sign out any device you no longer recognise."/>
                 <div className="qph-danger-zone"><div><span className="qph-overline">DANGER ZONE</span><h3>Delete your QuickPay account</h3><p>Account deletion is separate from business closure. Every business must be closed or transferred and every team membership removed first. Payment records that must be retained are never silently erased.</p></div>{isOwner ? <button className="qph-danger-button" type="button" onClick={()=>{setAccountDeleteEmail("");setAccountDeletePhrase("");setAccountDeletePassword("");setAccountDeleteOpen(true);}}>Delete account <Trash2 size={15}/></button> : <span className="qph-danger-unavailable">Ask the business owner to remove your workspace access first.</span>}</div>
               </section>}
 
