@@ -39,6 +39,12 @@ export function allowBusinessSession(sessionId: string): boolean {
   return true;
 }
 
+export function isRememberedBusinessSession(sessionId: string): boolean {
+  const key = sessionKey(sessionId);
+  if (!key) return false;
+  return safeStorage(localStorage, PREFERENCE_PREFIX + key) !== "tab";
+}
+
 export function forgetBusinessSession(sessionId?: string) {
   if (!sessionId) return;
   const key = sessionKey(sessionId);
