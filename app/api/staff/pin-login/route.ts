@@ -43,8 +43,8 @@ export async function POST(request: Request) {
           .eq("id", ownerProfile.id)
           .select("id,email,username,display_name,role,active").single();
         if (error) throw error;
-        ownerProfile = refreshed;
-        return NextResponse.json({ token: createPinSession(ownerProfile.id) });
+        if (!refreshed) return NextResponse.json({ error: "Owner account could not be refreshed." }, { status: 503 });
+        return NextResponse.json({ token: createPinSession(refreshed.id) });
       }
     }
 
