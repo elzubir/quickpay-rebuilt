@@ -60,7 +60,7 @@ The changes should pass the GitHub type-check and production build. Before calli
 
 ## November 2026 — merchant desk redesign
 
-The current information architecture and priority decisions are documented in `QUICKPAY-PRODUCT-RESEARCH.md`. The new merchant desk uses the labels Home, Transactions, Transfers, Checkout links, Invoices, Customers, Catalogue, People, QR studio, Locations, Insights, Activity log, Tax & compliance, Business settings, and Account & security.
+The current information architecture and priority decisions are documented in `QUICKPAY-PRODUCT-RESEARCH.md`. The new merchant desk uses the labels Home, Transactions, Payouts, Payment links, Invoices, Customers, Products, People, QR studio, Locations, Insights, Activity log, Tax settings, Business settings, and Account & security.
 
 The dashboard home has been rebuilt around live ledger totals, a recent activity chart, business readiness, latest transactions and an audit activity preview. A separate Account & security page and Activity log page have been added.
 

@@ -56,13 +56,13 @@ Shopify POS reporting includes sales and staff performance views. Square provide
 The redesigned merchant desk groups features around how an owner works:
 
 - **Home:** overview, setup readiness and recent activity.
-- **Money:** Transactions, Transfers, Checkout links and Invoices.
-- **Customers & sales:** Customers and Catalogue.
+- **Money:** Transactions, Payouts, Payment links and Invoices.
+- **Customers & sales:** Customers and Products.
 - **Operations:** People, QR studio and Locations.
 - **Insights:** Insights and Activity log.
-- **Business & account:** Tax & compliance, Business settings and Account & security.
+- **Business & account:** Tax settings, Business settings and Account & security.
 
-Labels should describe the job rather than the database object. Use “Transactions” instead of “Payments” for the ledger, “People” instead of “Team” for staff access, “QR studio” instead of “QR centre”, and “Insights” instead of a vague “Reports”. Do not call a saved link a checkout, a draft invoice an issued invoice, or a pending provider account an active payment account.
+Labels should describe the job rather than the database object. Use “Transactions” instead of “Payments” for the ledger, “People” instead of “Team” for staff access, “QR studio” instead of “QR centre”, and “Insights” instead of a vague “Reports”. The navigation labels deliberately stay factual: a saved payment link is not a working checkout, a draft invoice is not an issued invoice, and a pending provider account is not an active payment account.
 
 ## Interaction and motion principles
 

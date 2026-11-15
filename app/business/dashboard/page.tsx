@@ -57,13 +57,13 @@ const navGroups: NavGroup[] = [
   { label: "Workspace", items: [{ id: "overview", label: "Home", icon: LayoutDashboard }] },
   { label: "Money", items: [
     { id: "payments", label: "Transactions", icon: Receipt },
-    { id: "payouts", label: "Transfers", icon: Banknote },
-    { id: "links", label: "Checkout links", icon: Link2 },
+    { id: "payouts", label: "Payouts", icon: Banknote },
+    { id: "links", label: "Payment links", icon: Link2 },
     { id: "invoices", label: "Invoices", icon: FileText }
   ] },
   { label: "Customers & sales", items: [
     { id: "customers", label: "Customers", icon: Users },
-    { id: "products", label: "Catalogue", icon: Package }
+    { id: "products", label: "Products", icon: Package }
   ] },
   { label: "Operations", items: [
     { id: "team", label: "People", icon: Users },
@@ -75,7 +75,7 @@ const navGroups: NavGroup[] = [
     { id: "activity", label: "Activity log", icon: Activity }
   ] },
   { label: "Business & account", items: [
-    { id: "tax", label: "Tax & compliance", icon: Wallet },
+    { id: "tax", label: "Tax settings", icon: Wallet },
     { id: "settings", label: "Business settings", icon: Settings2 },
     { id: "account", label: "Account & security", icon: ShieldCheck }
   ] }
@@ -1014,7 +1014,7 @@ export default function BusinessDashboardPage() {
               {tab==="account" && <section className="qp-panel qp-account-page">
                 <div className="qp-panel-head"><div><span className="qp-eyebrow">PERSONAL ACCESS</span><h2>Account &amp; security</h2><p className="qp-panel-copy">Manage the account you use to access QuickPay and review the controls around it.</p></div><span className="qp-section-icon"><ShieldCheck size={19}/></span></div>
                 <div className="qph-account-grid">
-                  <article><small>SIGNED-IN EMAIL</small><strong>{accountEmail||"Email unavailable"}</strong><span>Owner account</span></article>
+                  <article><small>SIGNED-IN EMAIL</small><strong>{accountEmail||"Email unavailable"}</strong><span>Personal QuickPay sign-in</span></article>
                   <article><small>WORKSPACE ACCESS</small><strong>{business?.role||"—"}</strong><span>{business?.name||"No selected business"}</span></article>
                   <article><small>SECURITY</small><strong>Password protected</strong><span>Re-authentication is required before destructive actions.</span></article>
                 </div>
