@@ -17,14 +17,17 @@ export async function POST(request: Request) {
     }
 
     const db = supabaseAdmin();
-    const forwarded = request.headers.get("x-real-ip")?.trim() || request.headers.get("x-forwarded-for")?.split(",").pop()?.trim() || "unknown";
+    const forwarded = request.headers.get("x-real-ip")?.trim() || request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
     const ipHash = digestIp(forwarded);
     const since = new Date(Date.now() - 15 * 60 * 1000).toISOString();
-    const { count } = await db.from("staff_pin_login_attempts").select("id", { count: "exact", head: true }).eq("ip_hash", ipHash).gte("attempted_at", since);
+    const { count, error: attemptCountError } = await db.from("staff_pin_login_attempts")
+      .select("id", { count: "exact", head: true }).eq("ip_hash", ipHash).gte("attempted_at", since);
+    if (attemptCountError) throw attemptCountError;
     if ((count || 0) >= 10) {
       return NextResponse.json({ error: "Too many attempts. Please wait 15 minutes and try again." }, { status: 429 });
     }
-    await db.from("staff_pin_login_attempts").insert({ ip_hash: ipHash });
+    const { error: attemptInsertError } = await db.from("staff_pin_login_attempts").insert({ ip_hash: ipHash });
+    if (attemptInsertError) throw attemptInsertError;
 
     const ownerEmail = (process.env.QUICKPAY_OWNER_EMAIL || "elzubirkuk@gmail.com").trim().toLowerCase();
     const bootstrapPin = process.env.QUICKPAY_OWNER_PIN?.trim();
@@ -48,7 +51,7 @@ export async function POST(request: Request) {
       }
     }
 
-    if (!ownerProfile && (identifier === ownerEmail || identifier === "quickpay-owner") && bootstrapPin && pin === bootstrapPin) {
+    if (ownerEmail && !ownerProfile && (identifier === ownerEmail || identifier === "quickpay-owner") && bootstrapPin && pin === bootstrapPin) {
       const { data: users, error: usersError } = await db.auth.admin.listUsers({ page: 1, perPage: 1000 });
       if (usersError) throw usersError;
       const owner = users.users.find(u => u.email?.toLowerCase() === ownerEmail);
