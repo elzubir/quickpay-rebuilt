@@ -983,7 +983,7 @@ export default function BusinessDashboardPage() {
                     <span className="qp-tap-status-icon"><CreditCard size={19}/></span>
                     <small>PAYMENT PROVIDER</small>
                     <strong>{provider?.charges_enabled ? "Charges enabled" : provider?.connection_status === "pending" ? "Setup pending" : "Not connected"}</strong>
-                    <p>{provider?.charges_enabled ? "The provider reports that charges are enabled for this workspace." : "A verified provider account is required before this feature can accept payments."}</p>
+                    <p>{provider?.charges_enabled ? "The provider account permits charges, but Terminal and Tap to Pay still need a separate mobile integration." : "A verified provider account is required before this feature can accept payments."}</p>
                   </article>
                   <article>
                     <span className="qp-tap-status-icon"><Smartphone size={19}/></span>
