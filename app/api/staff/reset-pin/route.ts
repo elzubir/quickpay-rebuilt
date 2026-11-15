@@ -15,7 +15,7 @@ export async function POST(request: Request) {
     const staffId = typeof body.staffId === "string" ? body.staffId : "";
     if (!staffId || staffId === ctx.profile.id) return NextResponse.json({ error: "Choose a staff account to reset." }, { status: 400 });
 
-    let staffQuery = ctx.db.from("staff_profiles").select("id,display_name,role,active").eq("id", staffId);
+    let staffQuery = ctx.db.from("staff_profiles").select("id,username,display_name,role,active").eq("id", staffId);
     staffQuery = ctx.profile.business_id ? staffQuery.eq("business_id", ctx.profile.business_id) : staffQuery.is("business_id", null);
     const { data: staff, error: staffError } = await staffQuery.maybeSingle();
     if (staffError) throw staffError;
@@ -38,7 +38,7 @@ export async function POST(request: Request) {
     const { error: updateError } = await updateQuery;
     if (updateError) throw updateError;
 
-    return NextResponse.json({ ok: true, displayName: staff.display_name, pin,
+    return NextResponse.json({ ok: true, displayName: staff.display_name, username: staff.username, pin,
       message: "Passcode reset. Copy it now and give it directly to the staff member; it will not be shown again." });
   } catch (error) {
     console.error("staff_pin_reset_error", error instanceof Error ? error.message : "unknown");

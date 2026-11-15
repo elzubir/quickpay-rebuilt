@@ -12,7 +12,7 @@ export async function GET(request: Request) {
   const context = await getBusinessContext(request);
   if (!context.ok) return context.error;
   const { data: staff, error } = await context.db.from("staff_profiles")
-    .select("id,display_name,email,phone,job_title,active,created_at")
+    .select("id,username,display_name,email,phone,job_title,active,created_at")
     .eq("business_id", context.business.id).eq("role", "staff").order("created_at", { ascending: false });
   if (error) return NextResponse.json({ error: "Unable to load this business's staff." }, { status: 500 });
   const staffIds = (staff || []).map(person => person.id);
@@ -49,6 +49,7 @@ export async function POST(request: Request) {
     if (existing) return NextResponse.json({ error: "That passcode is already in use. Choose another one." }, { status: 409 });
 
     const authEmail = `pin-${randomUUID()}@accounts.quickpay.invalid`;
+    const staffLoginId = `staff-${randomUUID().replace(/-/g, "").slice(0, 10)}`;
     const { data: created, error: createError } = await context.db.auth.admin.createUser({
       email: authEmail, email_confirm: true, password: randomUUID() + randomUUID(),
       user_metadata: { full_name: displayName, quickpay_business_staff: true, job_title: jobTitle }
@@ -56,7 +57,7 @@ export async function POST(request: Request) {
     if (createError || !created.user) throw createError || new Error("Staff login could not be created.");
     const staffId = created.user.id;
     const { error: profileError } = await context.db.from("staff_profiles").insert({
-      id: staffId, username: `staff-${randomUUID().slice(0, 8)}`, email: email || null,
+      id: staffId, username: staffLoginId, email: email || null,
       display_name: displayName, phone: phone || null, job_title: jobTitle || null,
       role: "staff", active: true, business_id: context.business.id, pin_hash: hashPin(pin), pin_digest: pinDigest
     });
@@ -74,7 +75,7 @@ export async function POST(request: Request) {
       throw qrError;
     }
     return NextResponse.json({
-      staff: { id: staffId, display_name: displayName, email: email || null, phone: phone || null, job_title: jobTitle || null, active: true, qr: { public_token: publicToken, active: true } }
+      staff: { id: staffId, username: staffLoginId, display_name: displayName, email: email || null, phone: phone || null, job_title: jobTitle || null, active: true, qr: { public_token: publicToken, active: true } }
     }, { status: 201 });
   } catch (error) {
     console.error("business_staff_create_error", error instanceof Error ? error.message : "unknown");

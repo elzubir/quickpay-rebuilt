@@ -6,12 +6,13 @@ import { QRCodeSVG } from "qrcode.react";
 import {
   ArrowDownToLine, ArrowUpRight, Banknote, BarChart3, Building2, Check, ChevronDown, CircleHelp,
   CreditCard, FileText, LayoutDashboard, Link2, LogOut, MapPin, Package, Palette, Plus, QrCode, Receipt, Settings2,
-  ShieldCheck, Store, Trash2, Users, Wallet, X
+  ShieldCheck, Store, Trash2, Users, Wallet, X, Menu
 } from "lucide-react";
 import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
 import QuickPayBrand from "@/components/QuickPayBrand";
 import "../business.css";
 import "./dashboard.css";
+import "./ux.css";
 
 type Business = {
   id: string; name: string; legal_name?: string | null; business_type?: string; industry?: string | null;
@@ -24,7 +25,7 @@ type TaxSettings = {
   registration_id_last4: string | null; tax_behavior: "exclusive" | "inclusive"; vat_scheme?: string | null; automatic_tax_enabled: boolean;
 };
 type StaffMember = {
-  id: string; display_name: string; email?: string | null; phone?: string | null; job_title?: string | null; active: boolean; created_at: string;
+  id: string; username?: string; display_name: string; email?: string | null; phone?: string | null; job_title?: string | null; active: boolean; created_at: string;
   qr: { public_token: string; active: boolean } | null;
 };
 type Overview = {
@@ -43,21 +44,30 @@ type InvoiceRow = { id: string; invoice_number: string; customer_name: string; c
 type CustomerRow = { customer_email: string; transaction_count: number; gross_pence: number; refunded_pence: number; last_paid_at: string | null };
 type LocationRow = { id: string; name: string; address_line_1: string | null; city: string | null; postcode: string | null; is_default: boolean; active: boolean };
 
-const tabs = [
-  { id: "overview", label: "Overview", icon: LayoutDashboard },
-  { id: "payments", label: "Payments", icon: Receipt },
-  { id: "payouts", label: "Payouts", icon: Banknote },
-  { id: "reports", label: "Reports", icon: BarChart3 },
-  { id: "customers", label: "Customers", icon: Users },
-  { id: "team", label: "Team", icon: Users },
-  { id: "qr", label: "QR centre", icon: QrCode },
-  { id: "links", label: "Payment links", icon: Link2 },
-  { id: "products", label: "Products", icon: Package },
-  { id: "invoices", label: "Invoices", icon: FileText },
-  { id: "locations", label: "Locations", icon: MapPin },
-  { id: "tax", label: "Tax settings", icon: Wallet },
-  { id: "settings", label: "Business profile", icon: Settings2 }
+const navGroups = [
+  { label: "Workspace", items: [{ id: "overview", label: "Overview", icon: LayoutDashboard }] },
+  { label: "Money", items: [
+    { id: "payments", label: "Payments", icon: Receipt },
+    { id: "payouts", label: "Payouts", icon: Banknote },
+    { id: "links", label: "Payment links", icon: Link2 },
+    { id: "invoices", label: "Invoices", icon: FileText }
+  ] },
+  { label: "Customers & sales", items: [
+    { id: "customers", label: "Customers", icon: Users },
+    { id: "products", label: "Products", icon: Package }
+  ] },
+  { label: "People & places", items: [
+    { id: "team", label: "Team", icon: Users },
+    { id: "qr", label: "QR centre", icon: QrCode },
+    { id: "locations", label: "Locations", icon: MapPin }
+  ] },
+  { label: "Insights & settings", items: [
+    { id: "reports", label: "Reports", icon: BarChart3 },
+    { id: "tax", label: "Tax settings", icon: Wallet },
+    { id: "settings", label: "Business profile", icon: Settings2 }
+  ] }
 ] as const;
+const tabs = navGroups.flatMap(group => group.items);
 type TabId = typeof tabs[number]["id"];
 
 function currency(pence: number) {
@@ -86,6 +96,20 @@ export default function BusinessDashboardPage() {
   const [invoiceForm, setInvoiceForm] = useState({ customerName: "", customerEmail: "", subtotal: "", tax: "0", total: "", dueDate: "" });
   const [locationForm, setLocationForm] = useState({ name: "", addressLine1: "", city: "", postcode: "", phone: "", email: "" });
   const [tab, setTab] = useState<TabId>("overview");
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  useEffect(() => {
+    if (!mobileNavOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMobileNavOpen(false);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [mobileNavOpen]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -107,6 +131,7 @@ export default function BusinessDashboardPage() {
   const [staffPhone, setStaffPhone] = useState("");
   const [staffJobTitle, setStaffJobTitle] = useState("");
   const [staffPin, setStaffPin] = useState("");
+  const [createdStaffAccess, setCreatedStaffAccess] = useState<{displayName:string;username:string}|null>(null);
   const [profileName, setProfileName] = useState("");
   const [profileLegalName, setProfileLegalName] = useState("");
   const [profileBusinessType, setProfileBusinessType] = useState("sole_trader");
@@ -271,6 +296,7 @@ export default function BusinessDashboardPage() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not add this staff member.");
       setStaffName(""); setStaffEmail(""); setStaffPhone(""); setStaffJobTitle(""); setStaffPin("");
+      setCreatedStaffAccess({displayName:data.staff.display_name,username:data.staff.username});
       await loadBusiness(session.access_token, business.id);
       setNotice("Staff account and individual QR code created.");
       setQrPreview(data.staff);
@@ -439,24 +465,35 @@ export default function BusinessDashboardPage() {
 
   return (
     <main className="qp-dashboard-shell">
-      <aside className="qp-sidebar">
-        <QuickPayBrand className="qp-rocket-launch" />
-        <div className="qp-sidebar-label">BUSINESS ACCOUNT</div>
-        <div className="qp-side-business"><span className="qp-side-business-icon"><Building2 size={17}/></span><div><strong>{business?.name || "New business"}</strong><small>Business account</small></div></div>
+      {mobileNavOpen && <button type="button" className="qp-sidebar-scrim" aria-label="Close navigation" onClick={()=>setMobileNavOpen(false)}/>}
+      <aside className={`qp-sidebar ${mobileNavOpen ? "is-open" : ""}`}>
+        <div className="qp-sidebar-brand-row">
+          <QuickPayBrand className="qp-rocket-launch" />
+          <span className="qp-sidebar-edition">BUSINESS</span>
+          <button type="button" className="qp-sidebar-close" aria-label="Close navigation" onClick={()=>setMobileNavOpen(false)}><X size={17}/></button>
+        </div>
+        <div className="qp-side-business"><span className="qp-side-business-icon"><Building2 size={17}/></span><div><strong>{business?.name || "New business"}</strong><small>Business workspace</small></div><span className="qp-business-status-dot"/></div>
         <nav className="qp-side-nav" aria-label="Business navigation">
-          {tabs.map(item => <button key={item.id} className={tab===item.id?"active":""} onClick={()=>{setTab(item.id);setQrPreview(null);}}><item.icon size={17}/>{item.label}</button>)}
+          {navGroups.map(group => <div className="qp-nav-group" key={group.label}>
+            <span className="qp-nav-group-label">{group.label}</span>
+            {group.items.map(item => <button type="button" key={item.id} className={tab===item.id?"active":""} aria-current={tab===item.id?"page":undefined} onClick={()=>{setTab(item.id);setQrPreview(null);setMobileNavOpen(false);}}><item.icon size={17}/><span>{item.label}</span>{tab===item.id&&<i className="qp-nav-active-mark"/>}</button>)}
+          </div>)}
         </nav>
         <div className="qp-sidebar-bottom">
-          <div className="qp-help-box"><CircleHelp size={17}/><strong>Need a hand?</strong><span>Keep your team, QR links and business records organised from one workspace.</span></div>
+          <div className="qp-help-box"><span className="qp-help-icon"><CircleHelp size={17}/></span><div><strong>Need a hand?</strong><span>Help with your workspace and team.</span></div><ArrowUpRight size={14}/></div>
           <button className="qp-signout" onClick={signOut}><LogOut size={16}/> Sign out</button>
+          <div className="qp-sidebar-footnote">QUICKPAY / BUSINESS WORKSPACE</div>
         </div>
       </aside>
 
       <section className="qp-dashboard-main">
         <header className="qp-dashboard-topbar">
-          <div className="qp-mobile-brand"><QuickPayBrand compact className="qp-rocket-launch" /></div>
+          <div className="qp-topbar-leading">
+            <button type="button" className="qp-mobile-menu" aria-label="Open navigation" aria-expanded={mobileNavOpen} onClick={()=>setMobileNavOpen(true)}><Menu size={19}/></button>
+            <div className="qp-topbar-title"><span>QUICKPAY / WORKSPACE</span><strong>{tabs.find(item=>item.id===tab)?.label || "Overview"}</strong></div>
+          </div>
           <div className="qp-topbar-right">
-            {businesses.length>1 && <label className="qp-business-select"><span>Business</span><select value={business?.id || ""} onChange={e=>void changeBusiness(e.target.value)}>{businesses.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select><ChevronDown size={14}/></label>}
+            {businesses.length>1 && <label className="qp-business-select"><span>Workspace</span><select value={business?.id || ""} onChange={e=>void changeBusiness(e.target.value)}>{businesses.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select><ChevronDown size={14}/></label>}
             <span className="qp-account-pill"><span/> {business?.role || "owner"}</span>
           </div>
         </header>
@@ -593,7 +630,7 @@ export default function BusinessDashboardPage() {
               {tab==="invoices" && <section className="qp-panel qp-ops-panel"><div className="qp-panel-head"><div><span className="qp-eyebrow">INVOICING</span><h2>Invoices</h2><p className="qp-panel-copy">Create draft invoices. PDF generation, sending and payment collection are not enabled.</p></div><span className="qp-badge pending">Drafts only</span></div>{!isManager&&<form className="qp-operation-form" onSubmit={e=>void submitOperation(e,"invoice")}><label>Customer name<input required minLength={2} value={invoiceForm.customerName} onChange={e=>setInvoiceForm({...invoiceForm,customerName:e.target.value})}/></label><label>Customer email<input type="email" value={invoiceForm.customerEmail} onChange={e=>setInvoiceForm({...invoiceForm,customerEmail:e.target.value})}/></label><label>Subtotal (£)<input required type="number" min="0" step="0.01" value={invoiceForm.subtotal} onChange={e=>setInvoiceForm({...invoiceForm,subtotal:e.target.value})}/></label><label>Tax (£)<input type="number" min="0" step="0.01" value={invoiceForm.tax} onChange={e=>setInvoiceForm({...invoiceForm,tax:e.target.value})}/></label><label>Total (£)<input required type="number" min="0" step="0.01" value={invoiceForm.total} onChange={e=>setInvoiceForm({...invoiceForm,total:e.target.value})}/></label><label>Due date<input type="date" value={invoiceForm.dueDate} onChange={e=>setInvoiceForm({...invoiceForm,dueDate:e.target.value})}/></label><button className="qp-primary-button" type="submit" disabled={busy}>Save draft <FileText size={16}/></button></form>}{invoices.length?<div className="qp-table-wrap"><table className="qp-payments-table"><thead><tr><th>Invoice</th><th>Customer</th><th>Total</th><th>Due</th><th>Status</th><th>Action</th></tr></thead><tbody>{invoices.map(inv=><tr key={inv.id}><td><strong>{inv.invoice_number}</strong></td><td>{inv.customer_name}<small>{inv.customer_email||"No email"}</small></td><td><strong>{currency(inv.total_amount_pence)}</strong></td><td>{inv.due_date||"—"}</td><td><span className="qp-payment-status pending">{inv.status}</span></td><td>{inv.status==="draft"&&!isManager&&<button className="qp-icon-button" onClick={()=>void deleteOperation("invoice",inv.id)} aria-label="Delete draft invoice"><Trash2 size={15}/></button>}</td></tr>)}</tbody></table></div>:<div className="qp-empty-state"><FileText size={24}/><strong>No invoices yet</strong></div>}</section>}
               {tab==="locations" && <section className="qp-panel qp-ops-panel"><div className="qp-panel-head"><div><span className="qp-eyebrow">LOCATION MANAGEMENT</span><h2>Business locations</h2><p className="qp-panel-copy">Manage branches, addresses and default location.</p></div><span className="qp-badge ready">{locations.length} locations</span></div>{!isManager&&<form className="qp-operation-form" onSubmit={e=>void submitOperation(e,"location")}><label>Location name<input required minLength={2} value={locationForm.name} onChange={e=>setLocationForm({...locationForm,name:e.target.value})}/></label><label>Phone<input type="tel" value={locationForm.phone} onChange={e=>setLocationForm({...locationForm,phone:e.target.value})}/></label><label>Email<input type="email" value={locationForm.email} onChange={e=>setLocationForm({...locationForm,email:e.target.value})}/></label><label>Address<input value={locationForm.addressLine1} onChange={e=>setLocationForm({...locationForm,addressLine1:e.target.value})}/></label><label>City<input value={locationForm.city} onChange={e=>setLocationForm({...locationForm,city:e.target.value})}/></label><label>Postcode<input value={locationForm.postcode} onChange={e=>setLocationForm({...locationForm,postcode:e.target.value})}/></label><button className="qp-primary-button" type="submit" disabled={busy}>Add location <Plus size={16}/></button></form>}<div className="qp-ops-card-grid">{locations.map(loc=><article className="qp-ops-card" key={loc.id}><div className="qp-ops-card-top"><span className="qp-ops-icon"><MapPin size={18}/></span><span className={"qp-badge "+(loc.active?"ready":"paused")}>{loc.active?"Active":"Paused"}</span></div><h3>{loc.name}</h3><p>{[loc.address_line_1,loc.city,loc.postcode].filter(Boolean).join(", ")||"Address not supplied"}</p>{loc.is_default&&<small className="qp-default-label">DEFAULT LOCATION</small>}<div className="qp-ops-card-actions">{!loc.is_default&&loc.active&&<button className="qp-text-button" onClick={()=>void setDefaultLocation(loc.id)}>Make default</button>}<button className="qp-text-button" onClick={()=>void toggleOperation("location",loc.id,!loc.active)}>{loc.active?"Pause":"Reactivate"}</button></div></article>)}</div><p className="qp-ops-report-note">Staff assignment, opening hours, branch QR codes and location reporting need dedicated workflows.</p></section>}
               {tab==="team" && <section className="qp-panel">
-                <div className="qp-panel-head"><div><span className="qp-eyebrow">TEAM MANAGEMENT</span><h2>Your staff</h2><p className="qp-panel-copy">Each employee receives a private staff login and a unique QR code for attribution.</p></div><span className="qp-badge ready">{staff.length} staff</span></div>
+                <div className="qp-panel-head"><div><span className="qp-eyebrow">TEAM MANAGEMENT</span><h2>Your staff</h2><p className="qp-panel-copy">Each employee receives a unique Staff ID, private passcode and individual QR profile.</p></div><span className="qp-badge ready">{staff.length} staff</span></div>
                 {!isManager && <form className="qp-inline-form qp-staff-create-form" onSubmit={inviteStaff}>
                   <label>Full name <b>Required</b><input value={staffName} onChange={e=>setStaffName(e.target.value)} required minLength={2} maxLength={100} placeholder="First and last name"/></label>
                   <label>Job title / team <span>Optional</span><input value={staffJobTitle} onChange={e=>setStaffJobTitle(e.target.value)} maxLength={80} placeholder="e.g. Store assistant"/></label>
@@ -603,10 +640,11 @@ export default function BusinessDashboardPage() {
                   <div className="qp-staff-form-foot"><ShieldCheck size={15}/> PINs are stored as a protected hash and are not shown again after creation.</div>
                   <button className="qp-primary-button" type="submit" disabled={busy}><Plus size={17}/> Add staff member</button>
                 </form>}
+                {!isManager && createdStaffAccess && <div className="qp-new-staff-access"><span className="qp-new-staff-icon"><ShieldCheck size={18}/></span><div><strong>{createdStaffAccess.displayName} is ready to sign in</strong><p>Share this Staff ID and the temporary PIN you just created. The PIN is not displayed again.</p><code>{createdStaffAccess.username}</code></div><button type="button" className="qp-secondary-button" onClick={()=>void navigator.clipboard.writeText(createdStaffAccess.username).then(()=>setNotice("Staff ID copied."))}><ArrowUpRight size={14}/> Copy Staff ID</button></div>}
                 {staff.length===0 ? <div className="qp-empty-state"><Users size={25}/><strong>No staff added yet</strong><span>Add your first employee to create their individual QR code.</span></div> :
                   <div className="qp-staff-grid">{staff.map(person=><article className="qp-staff-card" key={person.id}>
                     <div className="qp-staff-top"><span className="qp-avatar">{person.display_name.slice(0,1).toUpperCase()}</span><span className={"qp-badge "+(person.active?"ready":"paused")}>{person.active?"Active":"Paused"}</span></div>
-                    <h3>{person.display_name}</h3><p>{person.job_title || "Staff member"} · Added {new Date(person.created_at).toLocaleDateString("en-GB")}</p>
+                    <h3>{person.display_name}</h3><p>{person.job_title || "Staff member"} · Added {new Date(person.created_at).toLocaleDateString("en-GB")}</p><div className="qp-staff-login-id"><span>STAFF LOGIN ID</span><strong>{person.username || "Not assigned"}</strong><button type="button" aria-label={`Copy Staff ID for ${person.display_name}`} onClick={()=>{if(person.username)void navigator.clipboard.writeText(person.username).then(()=>setNotice("Staff ID copied."));}}><ArrowUpRight size={13}/></button></div>
                     <div className="qp-staff-contact">{person.email && <span>{person.email}</span>}{person.phone && <span>{person.phone}</span>}</div>
                     {person.qr?.active ? <button className="qp-secondary-button" onClick={()=>setQrPreview(person)}><QrCode size={16}/> View individual QR</button> : <span className="qp-muted-label">QR unavailable</span>}
                     {!isManager && <button className="qp-staff-toggle" disabled={busy} onClick={()=>void toggleStaff(person)}>{person.active?"Pause access":"Reactivate access"}</button>}
@@ -689,6 +727,7 @@ export default function BusinessDashboardPage() {
         <span className="qp-eyebrow">INDIVIDUAL STAFF QR</span><h2>{qrPreview.display_name}</h2>
         <div className="qp-qr-canvas"><QRCodeSVG value={typeof window!=="undefined" && qrPreview.qr ? window.location.origin+"/pay/"+qrPreview.qr.public_token : "QuickPay"} size={220} level="H" includeMargin/></div>
         <p>Customers can scan this code to open this staff member's business payment profile.</p>
+        {qrPreview.username && <div className="qp-staff-login-id qp-staff-login-id-modal"><span>STAFF LOGIN ID</span><strong>{qrPreview.username}</strong><button type="button" onClick={()=>void navigator.clipboard.writeText(qrPreview.username!).then(()=>setNotice("Staff ID copied."))}><ArrowUpRight size={13}/> Copy ID</button></div>}
         <div className="qp-qr-actions">
           <button className="qp-secondary-button" onClick={()=>{const url=window.location.origin+"/pay/"+qrPreview.qr?.public_token;void navigator.clipboard.writeText(url).then(()=>setNotice("QR link copied."));}}><ArrowDownToLine size={16}/> Copy QR link</button>
           <button className="qp-secondary-button" onClick={()=>{const svg=document.querySelector(".qp-qr-canvas svg");if(!svg)return;const data=new XMLSerializer().serializeToString(svg);const url=URL.createObjectURL(new Blob([data],{type:"image/svg+xml;charset=utf-8"}));const anchor=document.createElement("a");anchor.href=url;anchor.download="quickpay-"+qrPreview.display_name.toLowerCase().replace(/[^a-z0-9]+/g,"-")+"-qr.svg";anchor.click();URL.revokeObjectURL(url);}}><ArrowDownToLine size={16}/> Download SVG</button>

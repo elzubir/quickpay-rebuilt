@@ -2,10 +2,11 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Building2, Check, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Building2, Check, Eye, EyeOff, LockKeyhole, Mail, QrCode, Receipt, ShieldCheck, UserRound, Users } from "lucide-react";
 import QuickPayBrand from "@/components/QuickPayBrand";
 import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
 import "./business.css";
+import "./business-access.css";
 
 const passwordChecks = [
   { label: "At least 12 characters", test: (v: string) => v.length >= 12 },
@@ -17,7 +18,7 @@ const passwordChecks = [
 
 export default function BusinessAccessPage() {
   const router = useRouter();
-  const [mode, setMode] = useState<"login" | "signup">("signup");
+  const [mode, setMode] = useState<"login" | "signup">("login");
   const [ownerName, setOwnerName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -104,42 +105,66 @@ export default function BusinessAccessPage() {
   }
 
   return (
-    <main className="qp-auth-shell">
-      <header className="qp-auth-nav">
-        <QuickPayBrand inverted className="qp-rocket-launch" />
-        <a className="qp-back-home" href="/">Back to overview</a>
+    <main className="qpa-auth-shell">
+      <header className="qpa-topbar">
+        <QuickPayBrand className="qp-rocket-launch" />
+        <nav aria-label="Access navigation">
+          <a className="qpa-staff-link qp-rocket-launch" href="/staff">Staff access <ArrowRight size={15}/></a>
+          <a className="qpa-home-link qp-rocket-launch" href="/">Back to QuickPay</a>
+        </nav>
       </header>
-      <section className="qp-auth-layout">
-        <div className="qp-auth-intro">
-          <span className="qp-eyebrow"><span/> QUICKPAY FOR BUSINESS</span>
-          <h1>Run your business.<br/><em>Keep payments clear.</em></h1>
-          <p>Bring your team, staff QR codes and payment reporting together in one business workspace.</p>
-          <div className="qp-auth-benefits">
-            <div><span><Building2 size={18}/></span><div><strong>Your business, your workspace</strong><small>Keep business information and staff separate.</small></div></div>
-            <div><span><ShieldCheck size={18}/></span><div><strong>Payments belong to your business</strong><small>Provider connections are designed around each merchant.</small></div></div>
-            <div><span><LockKeyhole size={18}/></span><div><strong>Owner-controlled access</strong><small>Manage who can access staff, settings and reports.</small></div></div>
+
+      <section className="qpa-layout">
+        <div className="qpa-story">
+          <span className="qpa-overline"><i/> QUICKPAY / BUSINESS ACCESS</span>
+          <h1>Make every<br/>part of business<br/><em>move together.</em></h1>
+          <p className="qpa-lead">Your business workspace brings together your people, QR destinations and payment records in one considered place.</p>
+
+          <div className="qpa-workspace-art" aria-label="Illustration of the QuickPay business workspace">
+            <div className="qpa-art-orbit qpa-art-orbit-a"/>
+            <div className="qpa-art-orbit qpa-art-orbit-b"/>
+            <div className="qpa-art-rocket"><svg viewBox="0 0 96 120" aria-hidden="true"><path d="M48 5C28 24 22 49 24 76l24 22 24-22C74 49 68 24 48 5Z" fill="#f6f7ef" stroke="#aebdb1" strokeWidth="2"/><path d="M24 62 7 80l4 24 23-16m38-26 17 18-4 24-23-16" fill="#102a3a"/><circle cx="48" cy="52" r="11" fill="#10212b" stroke="#c9fb69" strokeWidth="4"/><circle cx="48" cy="52" r="4" fill="#bff5f4"/></svg></div>
+            <div className="qpa-art-window">
+              <div className="qpa-art-window-head"><span><i/><i/><i/></span><small>QUICKPAY / WORKSPACE</small><b>PRIVATE BUSINESS AREA</b></div>
+              <div className="qpa-art-window-body">
+                <div className="qpa-art-side"><div className="qpa-art-brand">Q<span>.</span></div><i className="active"/><i/><i/><i/></div>
+                <div className="qpa-art-content">
+                  <div className="qpa-art-heading"><small>BUSINESS OVERVIEW</small><strong>Your operation,<br/>in one view.</strong></div>
+                  <div className="qpa-art-stat-row"><span><small>TEAM</small><b><Users size={15}/> People</b></span><span><small>PAYMENTS</small><b><Receipt size={15}/> Records</b></span><span><small>QR ROUTES</small><b><QrCode size={15}/> Profiles</b></span></div>
+                  <div className="qpa-art-chart"><i/><i/><i/><i/><i/><i/><i/><svg viewBox="0 0 420 88" preserveAspectRatio="none" aria-hidden="true"><path d="M0 67 C48 62 49 39 92 47 S150 68 188 40 S242 50 282 26 S348 38 420 8"/></svg></div>
+                  <div className="qpa-art-bottom"><span>ONE WORKSPACE</span><span>BUILT AROUND YOUR TEAM</span></div>
+                </div>
+              </div>
+            </div>
+            <div className="qpa-art-note"><span><ShieldCheck size={14}/></span><div><strong>Owner-controlled access</strong><small>Your business. Your permissions.</small></div></div>
           </div>
+
+          <div className="qpa-story-foot"><span>01 / BUSINESS WORKSPACE</span><span>PEOPLE · PAYMENTS · OPERATIONS</span></div>
         </div>
-        <div className="qp-auth-card">
-          <div className="qp-auth-card-icon"><Building2 size={23}/></div>
-          <div className="qp-auth-card-kicker">BUSINESS WORKSPACE</div>
-          <h2>{mode === "signup" ? "Create your account" : "Welcome back"}</h2>
-          <p>{mode === "signup" ? "Start by creating a secure QuickPay login." : "Sign in to manage your business."}</p>
-          <form onSubmit={submit}>
-            {mode === "signup" && <label>Your name<input value={ownerName} onChange={e=>setOwnerName(e.target.value)} autoComplete="name" required placeholder="Your full name"/></label>}
-            <label>Email address<div className="qp-auth-input"><Mail size={16}/><input type="email" value={email} onChange={e=>setEmail(e.target.value)} required autoComplete="email" placeholder="you@business.com"/></div></label>
-            <label>Password<div className="qp-password-wrap"><input type={showPassword ? "text" : "password"} value={password} onChange={e=>setPassword(e.target.value)} required minLength={mode === "signup" ? 12 : 1} autoComplete={mode==="signup"?"new-password":"current-password"} placeholder={mode === "signup" ? "Create a strong password" : "Your password"}/><button type="button" aria-label={showPassword ? "Hide password" : "Show password"} onClick={()=>setShowPassword(v=>!v)}>{showPassword ? <EyeOff size={16}/> : <Eye size={16}/>}</button></div></label>
-            {mode === "signup" && <div className="qp-password-rules" aria-live="polite">{passwordChecks.map(check=><span className={check.test(password)?"met":""} key={check.label}><Check size={13}/>{check.label}</span>)}</div>}
-            {error && <div className="qp-alert qp-alert-error" role="alert">{error}</div>}
-            {message && <div className="qp-alert qp-alert-success" role="status">{message}</div>}
-            <button className="qp-primary-button" type="submit" disabled={busy}>{busy ? "Please wait…" : mode === "signup" ? "Create account" : "Sign in"} <ArrowRight size={17}/></button>
+
+        <section className="qpa-access-card" aria-labelledby="qpa-access-title">
+          <div className="qpa-access-card-top">
+            <span className="qpa-access-icon"><Building2 size={19}/></span>
+            <span className="qpa-secure-label"><LockKeyhole size={13}/> SECURE ACCOUNT ACCESS</span>
+          </div>
+          <span className="qpa-form-kicker">{mode === "signup" ? "NEW BUSINESS ACCOUNT" : "BUSINESS OWNER PORTAL"}</span>
+          <h2 id="qpa-access-title">{mode === "signup" ? "Create your account." : "Good to have you back."}</h2>
+          <p className="qpa-form-description">{mode === "signup" ? "Start with your owner account. You can create your business workspace after signing up." : "Sign in to continue to your business workspace."}</p>
+          <form onSubmit={submit} className="qpa-auth-form">
+            {mode === "signup" && <label className="qpa-field"><span>Your name</span><div className="qpa-input-wrap"><UserRound size={16}/><input value={ownerName} onChange={e=>setOwnerName(e.target.value)} autoComplete="name" required placeholder="Your full name"/></div></label>}
+            <label className="qpa-field"><span>Email address</span><div className="qpa-input-wrap"><Mail size={16}/><input type="email" value={email} onChange={e=>setEmail(e.target.value)} required autoComplete="email" placeholder="you@business.com"/></div></label>
+            <label className="qpa-field"><span>Password</span><div className="qpa-input-wrap qpa-password-wrap"><LockKeyhole size={16}/><input type={showPassword ? "text" : "password"} value={password} onChange={e=>setPassword(e.target.value)} required minLength={mode === "signup" ? 12 : 1} autoComplete={mode==="signup"?"new-password":"current-password"} placeholder={mode === "signup" ? "Create a strong password" : "Enter your password"}/><button type="button" aria-label={showPassword ? "Hide password" : "Show password"} onClick={()=>setShowPassword(v=>!v)}>{showPassword ? <EyeOff size={16}/> : <Eye size={16}/>}</button></div></label>
+            {mode === "signup" && <div className="qpa-password-rules" aria-live="polite">{passwordChecks.map(check=><span className={check.test(password)?"met":""} key={check.label}><Check size={13}/>{check.label}</span>)}</div>}
+            {error && <div className="qpa-alert qpa-alert-error" role="alert">{error}</div>}
+            {message && <div className="qpa-alert qpa-alert-success" role="status">{message}</div>}
+            <button className="qpa-submit-button" type="submit" disabled={busy}>{busy ? "Please wait…" : mode === "signup" ? "Create owner account" : "Sign in to workspace"} <ArrowRight size={17}/></button>
           </form>
-          {confirmationPending && <button className="qp-resend-button" type="button" disabled={resending} onClick={()=>void resendConfirmation()}>{resending ? "Requesting email…" : "Resend confirmation email"}</button>}
-          <div className="qp-auth-switch">{mode === "signup" ? "Already have a QuickPay account?" : "New to QuickPay?"} <button type="button" onClick={()=>{setMode(mode==="signup"?"login":"signup");setMessage("");setError("");setConfirmationPending(false);}}>{mode==="signup"?"Sign in":"Create account"}</button></div>
-          <div className="qp-auth-foot"><LockKeyhole size={14}/> Email verification and secure sessions powered by Supabase Auth.</div>
-        </div>
+          {confirmationPending && <button className="qpa-resend-button" type="button" disabled={resending} onClick={()=>void resendConfirmation()}>{resending ? "Requesting email…" : "Resend confirmation email"}</button>}
+          <div className="qpa-mode-switch"><span>{mode === "signup" ? "Already have an account?" : "New to QuickPay?"}</span><button type="button" onClick={()=>{setMode(mode==="signup"?"login":"signup");setMessage("");setError("");setConfirmationPending(false);}}>{mode==="signup"?"Sign in":"Create an account"}</button></div>
+          <div className="qpa-card-footer"><ShieldCheck size={14}/><span>Protected owner sign-in. Staff use their own separate access portal.</span></div>
+        </section>
       </section>
-      <footer className="qp-auth-footer">QuickPay Business · Secure account access · <a href="/pay">Customer checkout</a></footer>
+      <footer className="qpa-footer"><span>QUICKPAY / BUSINESS WORKSPACE</span><span>Independent payment platform · <a href="/privacy">Privacy</a> · <a href="/staff" className="qp-rocket-launch">Staff sign in</a></span></footer>
     </main>
   );
 }

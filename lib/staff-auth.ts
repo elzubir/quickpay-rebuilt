@@ -9,7 +9,7 @@ export async function getStaffContext(request: Request) {
   if (!id) return { error: NextResponse.json({ error: "Your session has expired. Enter your passcode again." }, { status: 401 }) } as const;
   try {
     const db = supabaseAdmin();
-    const { data: profile, error } = await db.from("staff_profiles").select("id,email,display_name,role,active,business_id").eq("id", id).maybeSingle();
+    const { data: profile, error } = await db.from("staff_profiles").select("id,username,email,display_name,role,active,business_id").eq("id", id).maybeSingle();
     if (error || !profile || profile.active !== true) return { error: NextResponse.json({ error: "This account is inactive or no longer exists." }, { status: 403 }) } as const;
     return { db, user: { id: profile.id, email: profile.email }, profile } as const;
   } catch {

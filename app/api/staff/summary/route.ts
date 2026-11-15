@@ -15,12 +15,12 @@ export async function GET(request:Request){
  const customers=[...new Set(paid.map(x=>x.customer_email?.toLowerCase()).filter((x):x is string=>Boolean(x)))];
  let performance:{id:string;email:string|null;display_name:string;role:string;active:boolean;paidCount:number;netPence:number;scanCount:number}[]=[];
  if(profile.role==="owner"){
-  let staffQuery=db.from("staff_profiles").select("id,email,display_name,role,active,created_at").eq("role","staff").order("created_at",{ascending:false});
+  let staffQuery=db.from("staff_profiles").select("id,username,email,display_name,role,active,created_at").eq("role","staff").order("created_at",{ascending:false});
   let scansQuery=db.from("qr_scans").select("staff_id");
   if(profile.business_id){staffQuery=staffQuery.eq("business_id",profile.business_id);scansQuery=scansQuery.eq("business_id",profile.business_id);}
   else {staffQuery=staffQuery.is("business_id",null);scansQuery=scansQuery.is("business_id",null);}
   const [{data:staff},{data:scans}]=await Promise.all([staffQuery,scansQuery]);
   performance=(staff||[]).map(s=>{const own=rows.filter(t=>t.staff_id===s.id&&t.status==="paid");return {...s,paidCount:own.length,netPence:own.reduce((n,t)=>n+net(t),0),scanCount:(scans||[]).filter(t=>t.staff_id===s.id).length};});
  }
- return NextResponse.json({profile:{id:profile.id,email:profile.email||c.user.email,display_name:profile.display_name,role:profile.role},metrics:{paidCount:paid.length,paidTotalPence:paid.reduce((n,x)=>n+net(x),0),todayTotalPence:paid.filter(x=>x.paid_at&&new Date(x.paid_at)>=day).reduce((n,x)=>n+net(x),0),refundedPence:rows.reduce((n,x)=>n+(x.refunded_pence||0),0),scanCount:count||0,customerCount:customers.length},staffPerformance:performance,transactions:rows.slice(0,30).map(x=>({id:x.id,amountPence:x.amount_pence,refundedPence:x.refunded_pence||0,status:x.status,reference:x.reference,customerEmail:x.customer_email,paidAt:x.paid_at}))});
+ return NextResponse.json({profile:{id:profile.id,username:profile.username,email:profile.email||c.user.email,display_name:profile.display_name,role:profile.role},metrics:{paidCount:paid.length,paidTotalPence:paid.reduce((n,x)=>n+net(x),0),todayTotalPence:paid.filter(x=>x.paid_at&&new Date(x.paid_at)>=day).reduce((n,x)=>n+net(x),0),refundedPence:rows.reduce((n,x)=>n+(x.refunded_pence||0),0),scanCount:count||0,customerCount:customers.length},staffPerformance:performance,transactions:rows.slice(0,30).map(x=>({id:x.id,amountPence:x.amount_pence,refundedPence:x.refunded_pence||0,status:x.status,reference:x.reference,customerEmail:x.customer_email,paidAt:x.paid_at}))});
 }

@@ -8,7 +8,7 @@ export async function GET(request: Request) {
   if (c.profile.role !== "owner") return NextResponse.json({ error: "Only the owner can manage the staff team." }, { status: 403 });
 
   let query = c.db.from("staff_profiles")
-    .select("id,email,display_name,role,active,created_at")
+    .select("id,username,email,display_name,role,active,created_at")
     .eq("role", "staff")
     .order("created_at", { ascending: false });
   query = c.profile.business_id ? query.eq("business_id", c.profile.business_id) : query.is("business_id", null);
