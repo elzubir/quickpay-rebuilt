@@ -29,25 +29,26 @@ export async function POST(request: Request) {
     const { error: attemptInsertError } = await db.from("staff_pin_login_attempts").insert({ ip_hash: ipHash });
     if (attemptInsertError) throw attemptInsertError;
 
-    const ownerEmail = (process.env.QUICKPAY_OWNER_EMAIL || "elzubirkuk@gmail.com").trim().toLowerCase();
+    const ownerEmail = process.env.QUICKPAY_OWNER_EMAIL?.trim().toLowerCase();
+    if (!ownerEmail) return NextResponse.json({ error: "Owner sign-in is not configured. Set QUICKPAY_OWNER_EMAIL in the server environment." }, { status: 503 });
     const bootstrapPin = process.env.QUICKPAY_OWNER_PIN?.trim();
     const { data: ownerProfileRow } = await db.from("staff_profiles")
-      .select("id,email,username,display_name,role,active,pin_hash")
+      .select("id,email,username,display_name,role,active,pin_hash,pin_updated_at")
       .eq("email", ownerEmail).maybeSingle();
     let ownerProfile = ownerProfileRow;
 
     if (ownerProfile && (identifier === ownerEmail || identifier === ownerProfile.username)) {
       if (ownerProfile.pin_hash && ownerProfile.active && verifyPin(pin, ownerProfile.pin_hash)) {
-        return NextResponse.json({ token: createPinSession(ownerProfile.id) });
+        return NextResponse.json({ token: createPinSession(ownerProfile.id, ownerProfile.pin_updated_at ?? null) });
       }
       if ((!ownerProfile.pin_hash || !ownerProfile.active) && bootstrapPin && pin === bootstrapPin) {
         const { data: refreshed, error } = await db.from("staff_profiles")
-          .update({ role: "owner", active: true, pin_hash: hashPin(pin), pin_digest: digestPin(pin) })
+          .update({ role: "owner", active: true, pin_hash: hashPin(pin), pin_digest: digestPin(pin), pin_updated_at: new Date().toISOString() })
           .eq("id", ownerProfile.id)
-          .select("id,email,username,display_name,role,active").single();
+          .select("id,email,username,display_name,role,active,pin_updated_at").single();
         if (error) throw error;
         if (!refreshed) return NextResponse.json({ error: "Owner account could not be refreshed." }, { status: 503 });
-        return NextResponse.json({ token: createPinSession(refreshed.id) });
+        return NextResponse.json({ token: createPinSession(refreshed.id, refreshed.pin_updated_at ?? null) });
       }
     }
 
@@ -60,14 +61,14 @@ export async function POST(request: Request) {
       }
       const { data: created, error } = await db.from("staff_profiles").upsert({
         id: owner.id, email: ownerEmail, username: "quickpay-owner", display_name: "QuickPay Owner",
-        role: "owner", active: true, pin_hash: hashPin(pin), pin_digest: digestPin(pin)
-      }, { onConflict: "id" }).select("id,email,username,display_name,role,active").single();
+        role: "owner", active: true, pin_hash: hashPin(pin), pin_digest: digestPin(pin), pin_updated_at: new Date().toISOString()
+      }, { onConflict: "id" }).select("id,email,username,display_name,role,active,pin_updated_at").single();
       if (error) throw error;
-      return NextResponse.json({ token: createPinSession(created.id) });
+      return NextResponse.json({ token: createPinSession(created.id, created.pin_updated_at ?? null) });
     }
 
     let profileQuery = db.from("staff_profiles")
-      .select("id,username,email,pin_hash")
+      .select("id,username,email,pin_hash,pin_updated_at")
       .eq("active", true)
       .in("role", ["staff", "admin"])
       .eq("username", identifier);
@@ -85,7 +86,7 @@ export async function POST(request: Request) {
     if (!profile || !verifyPin(pin, profile.pin_hash)) {
       return NextResponse.json({ error: "Staff ID or passcode is incorrect, or this account is inactive." }, { status: 401 });
     }
-    return NextResponse.json({ token: createPinSession(profile.id) });
+    return NextResponse.json({ token: createPinSession(profile.id, profile.pin_updated_at ?? null) });
   } catch (error) {
     console.error("staff_pin_login_error", error instanceof Error ? error.message : "unknown");
     return NextResponse.json({ error: "Sign-in is temporarily unavailable. Please try again shortly." }, { status: 503 });
