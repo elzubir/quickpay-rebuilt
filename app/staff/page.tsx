@@ -5,6 +5,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { ArrowLeft, ArrowRight, ArrowUpRight, BadgeCheck, LockKeyhole, QrCode, Receipt, LogOut, Users, UserPlus, RefreshCw, Copy, CheckCircle2, ShieldCheck, Eye, EyeOff, UserRound, KeyRound, Trash2, RotateCcw, X } from "lucide-react";
 import "../secondary.css";
 import "./staff-access.css";
+import "./staff-polish.css";
 import QuickPayBrand from "@/components/QuickPayBrand";
 import { QuickPayFlowIllustration } from "@/components/QuickPayMotion";
 
