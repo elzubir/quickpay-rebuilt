@@ -115,29 +115,6 @@ export default function BusinessDashboardPage() {
       window.removeEventListener("keydown", closeOnEscape);
     };
   }, [mobileNavOpen]);
-  useEffect(() => {
-    const handleShortcut = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
-        event.preventDefault();
-        setCommandOpen(true);
-      }
-      if (event.key === "Escape") {
-        setCommandOpen(false);
-        setStaffEditor(null);
-        setResetPasscode(null);
-      }
-    };
-    window.addEventListener("keydown", handleShortcut);
-    return () => window.removeEventListener("keydown", handleShortcut);
-  }, []);
-
-  useEffect(() => {
-    if (!commandOpen) return;
-    setCommandQuery("");
-    const frame = window.requestAnimationFrame(() => commandInputRef.current?.focus());
-    return () => window.cancelAnimationFrame(frame);
-  }, [commandOpen]);
-
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -191,6 +168,29 @@ export default function BusinessDashboardPage() {
   const [commandOpen, setCommandOpen] = useState(false);
   const [commandQuery, setCommandQuery] = useState("");
   const commandInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const handleShortcut = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setCommandOpen(true);
+      }
+      if (event.key === "Escape") {
+        setCommandOpen(false);
+        setStaffEditor(null);
+        setResetPasscode(null);
+      }
+    };
+    window.addEventListener("keydown", handleShortcut);
+    return () => window.removeEventListener("keydown", handleShortcut);
+  }, []);
+
+  useEffect(() => {
+    if (!commandOpen) return;
+    setCommandQuery("");
+    const frame = window.requestAnimationFrame(() => commandInputRef.current?.focus());
+    return () => window.cancelAnimationFrame(frame);
+  }, [commandOpen]);
 
   const requestHeaders = useCallback((token: string, businessId?: string) => ({
     Authorization: "Bearer " + token,
