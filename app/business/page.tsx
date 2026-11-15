@@ -8,6 +8,7 @@ import { QuickPayFlowIllustration } from "@/components/QuickPayMotion";
 import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
 import "./business.css";
 import "./business-access.css";
+import "./business-studio.css";
 
 const passwordChecks = [
   { label: "At least 12 characters", test: (v: string) => v.length >= 12 },
