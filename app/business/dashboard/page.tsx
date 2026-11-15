@@ -496,8 +496,10 @@ export default function BusinessDashboardPage() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not restore this staff member.");
+      if (!data.temporaryPin) throw new Error("Staff access was restored, but QuickPay did not return the new temporary passcode. Reset it before sharing access.");
+      setResetPasscode({ displayName: data.displayName, username: data.username, pin: data.temporaryPin });
       await loadBusiness(session.access_token, business.id);
-      setNotice("Staff access restored. Reset their passcode before sharing access.");
+      setNotice("Staff access restored with a new temporary passcode. Copy it now; it will not be shown again.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not restore this staff member.");
     } finally { setBusy(false); }
