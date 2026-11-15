@@ -6,6 +6,7 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, BadgeCheck, LockKeyhole, QrCode, R
 import "../secondary.css";
 import "./staff-polish.css";
 import "./staff-access.css";
+import "./staff-studio.css";
 import QuickPayBrand from "@/components/QuickPayBrand";
 import { QuickPayFlowIllustration } from "@/components/QuickPayMotion";
 
