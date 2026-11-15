@@ -140,13 +140,13 @@ export default function BusinessAccessPage() {
           </div>
           <div className="qpa-story-main">
             <div className="qpa-story-copy">
-              <span className="qpa-overline">PEOPLE · PAYMENTS · OPERATIONS</span>
-              <h1 id="qpa-story-title">Your business.<br/>In <em>good motion.</em></h1>
-              <p className="qpa-lead">One considered workspace for your team, individual QR profiles and the payment activity that connects everything.</p>
+              <span className="qpa-overline">BUSINESS ACCOUNT</span>
+              <h1 id="qpa-story-title">One clear place<br/>to run <em>your business.</em></h1>
+              <p className="qpa-lead">Set up your business, manage staff and keep your payment tools and records together.</p>
               <div className="qpa-story-points">
-                <div><span><Users size={17}/></span><div><strong>Your team, organised</strong><small>Manage people and access in one place.</small></div></div>
-                <div><span><QrCode size={17}/></span><div><strong>Every QR, accounted for</strong><small>Keep individual staff destinations together.</small></div></div>
-                <div><span><Receipt size={17}/></span><div><strong>Business activity, clearly shown</strong><small>Review recorded payments and operations.</small></div></div>
+                <div><span><Users size={17}/></span><div><strong>Manage your team</strong><small>Give each person their own secure sign-in.</small></div></div>
+                <div><span><QrCode size={17}/></span><div><strong>Individual QR profiles</strong><small>Keep each staff member’s QR linked to them.</small></div></div>
+                <div><span><Receipt size={17}/></span><div><strong>Built to grow into Tap to Pay</strong><small>Mobile contactless payments are in development.</small></div></div>
               </div>
             </div>
             <div className="qpa-flow-stage" aria-label="QuickPay customer journey: scan a QR code, complete secure checkout, and record the transaction.">
