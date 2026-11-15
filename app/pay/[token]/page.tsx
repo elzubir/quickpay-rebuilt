@@ -50,14 +50,14 @@ export default function PublicStaffPayPage() {
           {profile.business.logo_url ? <img src={profile.business.logo_url} alt={profile.business.name + " logo"}/> : <Store size={29}/>}
         </span>
         <h1>{profile.business.name}</h1>
-        <p className="qp-public-pay-staff">Assisted by {profile.staffName}</p>
+        <p className="qp-public-pay-staff">Staff member: {profile.staffName}</p>
         <div className="qp-public-pay-divider"/>
         <div className="qp-public-pay-state">
           <strong>{profile.paymentReady ? "Payment setup is being finalised" : "Payments are not available yet"}</strong>
           <p>This business profile is active, but its payment provider has not completed QuickPay activation. Please contact the business to arrange payment.</p>
         </div>
         <div className="qp-public-pay-divider"/>
-        <div className="qp-public-pay-footer"><ShieldCheck size={13} style={{ verticalAlign:"middle", marginRight:5 }}/>Secure business payment profile · <LockKeyhole size={12} style={{ verticalAlign:"middle", marginLeft:3, marginRight:3 }}/>QuickPay</div>
+        <div className="qp-public-pay-footer"><ShieldCheck size={14}/> Business profile · QuickPay</div>
       </section>
     </main>
   );
