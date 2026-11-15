@@ -56,3 +56,16 @@ The business APIs enforce authenticated business context and scope staff records
 ## Release acceptance
 
 The changes should pass the GitHub type-check and production build. Before calling the redesign complete, the owner portal, staff portal and every business section still need visual testing at common desktop, tablet and mobile widths, including keyboard navigation and reduced-motion settings. Staff create/edit/location assign/pause/passcode reset and QR export/print need an authenticated end-to-end test. Provider activation remains a separate technical and compliance milestone.
+
+
+## November 2026 — merchant desk redesign
+
+The current information architecture and priority decisions are documented in `QUICKPAY-PRODUCT-RESEARCH.md`. The new merchant desk uses the labels Home, Transactions, Transfers, Checkout links, Invoices, Customers, Catalogue, People, QR studio, Locations, Insights, Activity log, Tax & compliance, Business settings, and Account & security.
+
+The dashboard home has been rebuilt around live ledger totals, a recent activity chart, business readiness, latest transactions and an audit activity preview. A separate Account & security page and Activity log page have been added.
+
+The new motion system uses three destination-aware transitions: paper tear/reveal, a layered tide sweep and a fast contactless card run. The destination screen is rendered underneath the transition; reduced-motion preferences disable animation.
+
+Owner/admin staff operations now include removal and restoration. Removal disables staff authentication and the individual QR destination, clears the passcode credentials, and preserves historical transaction attribution. The business closure flow and personal account deletion flow are intentionally separate; both require recent password re-authentication and block cases where payment history, issued invoices, connected providers or workspace membership cannot be safely closed through self-service.
+
+These controls still require authenticated end-to-end tests. A passing production build does not replace tests against the actual owner, admin, staff and financial-record states.

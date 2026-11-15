@@ -24,7 +24,7 @@ export async function GET(request: Request) {
   if (!context.ok) return context.error;
   const [staffResult, qrResult, locationResult] = await Promise.all([
     context.db.from("staff_profiles")
-      .select("id,username,display_name,email,phone,job_title,active,created_at,business_location_id")
+      .select("id,username,display_name,email,phone,job_title,active,created_at,business_location_id,removed_at")
       .eq("business_id", context.business.id).eq("role", "staff").order("created_at", { ascending: false }),
     context.db.from("staff_qr_codes").select("staff_id,public_token,active,created_at").eq("business_id", context.business.id),
     context.db.from("business_locations").select("id,name,active").eq("business_id", context.business.id)
@@ -120,19 +120,54 @@ export async function PATCH(request: Request) {
   try {
     const body = await request.json() as {
       staffId?: unknown; active?: unknown; displayName?: unknown; email?: unknown; phone?: unknown;
-      jobTitle?: unknown; locationId?: unknown; resetPin?: unknown
+      jobTitle?: unknown; locationId?: unknown; resetPin?: unknown; remove?: unknown; restore?: unknown
     };
     const staffId = typeof body.staffId === "string" ? body.staffId.trim() : "";
     if (!staffId) return NextResponse.json({ error: "Choose a staff member." }, { status: 400 });
 
     const { data: member, error: lookupError } = await context.db.from("staff_profiles")
-      .select("id,username,display_name,role").eq("id", staffId)
+      .select("id,username,display_name,role,removed_at").eq("id", staffId)
       .eq("business_id", context.business.id).eq("role", "staff").maybeSingle();
     if (lookupError) throw lookupError;
     if (!member) return NextResponse.json({ error: "Staff member not found in this business." }, { status: 404 });
 
+    if (body.remove !== undefined && typeof body.remove !== "boolean") {
+      return NextResponse.json({ error: "Invalid staff removal request." }, { status: 400 });
+    }
+    if (body.restore !== undefined && typeof body.restore !== "boolean") {
+      return NextResponse.json({ error: "Invalid staff restoration request." }, { status: 400 });
+    }
+    if (body.remove === true && body.restore === true) {
+      return NextResponse.json({ error: "Choose either remove or restore, not both." }, { status: 400 });
+    }
+    if ((body.remove === true || body.restore === true) &&
+        (body.active !== undefined || body.displayName !== undefined || body.email !== undefined ||
+         body.phone !== undefined || body.jobTitle !== undefined || body.locationId !== undefined || body.resetPin !== undefined)) {
+      return NextResponse.json({ error: "Removal or restoration must be completed as a separate action." }, { status: 400 });
+    }
+    if (member.removed_at && body.restore !== true) {
+      return NextResponse.json({ error: "This staff member has been removed. Restore their access before making other changes." }, { status: 409 });
+    }
+
     const update: Record<string, unknown> = { updated_at: new Date().toISOString() };
     let hasChanges = false;
+    if (body.remove === true) {
+      if (member.removed_at) return NextResponse.json({ error: "This staff member has already been removed." }, { status: 409 });
+      update.active = false;
+      update.removed_at = new Date().toISOString();
+      update.removed_by = context.user.id;
+      update.pin_hash = null;
+      update.pin_digest = null;
+      update.pin_updated_at = new Date().toISOString();
+      hasChanges = true;
+    }
+    if (body.restore === true) {
+      if (!member.removed_at) return NextResponse.json({ error: "This staff member is not removed." }, { status: 409 });
+      update.active = true;
+      update.removed_at = null;
+      update.removed_by = null;
+      hasChanges = true;
+    }
     if (body.active !== undefined) {
       if (typeof body.active !== "boolean") return NextResponse.json({ error: "Invalid staff access status." }, { status: 400 });
       update.active = body.active;
@@ -175,6 +210,7 @@ export async function PATCH(request: Request) {
     }
     let temporaryPin: string | null = null;
     if (body.resetPin === true) {
+      if (member.removed_at) return NextResponse.json({ error: "Restore this staff member before resetting their passcode." }, { status: 409 });
       const generated = await generateUniquePin(context);
       temporaryPin = generated.pin;
       update.pin_hash = hashPin(generated.pin);
@@ -188,20 +224,25 @@ export async function PATCH(request: Request) {
       .eq("id", staffId).eq("business_id", context.business.id);
     if (updateError) throw updateError;
 
-    if (typeof body.active === "boolean") {
+    if (typeof body.active === "boolean" || body.remove === true || body.restore === true) {
+      const qrActive = body.remove === true ? false : body.restore === true ? true : body.active as boolean;
       const { error: qrUpdateError } = await context.db.from("staff_qr_codes")
-        .update({ active: body.active, updated_at: new Date().toISOString() })
+        .update({ active: qrActive, updated_at: new Date().toISOString() })
         .eq("staff_id", staffId).eq("business_id", context.business.id);
       if (qrUpdateError) throw qrUpdateError;
     }
-    await context.db.from("business_audit_logs").insert({
+    const action = body.remove === true ? "staff.removed" :
+      body.restore === true ? "staff.restored" :
+      body.resetPin === true ? "staff.passcode_reset" : "staff.updated";
+    const { error: auditError } = await context.db.from("business_audit_logs").insert({
       business_id: context.business.id,
       actor_user_id: context.user.id,
-      action: body.resetPin === true ? "staff.passcode_reset" : "staff.updated",
+      action,
       target_type: "staff",
       target_id: staffId,
       details: { fields: Object.keys(body).filter(key => key !== "staffId" && key !== "resetPin"), passcodeReset: body.resetPin === true }
     });
+    if (auditError) throw auditError;
 
     return NextResponse.json({
       ok: true,

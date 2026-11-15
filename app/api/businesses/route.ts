@@ -94,3 +94,119 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Could not create the business workspace. Please check the details and try again." }, { status: 500 });
   }
 }
+
+
+function hasRecentAuthentication(request: Request) {
+  const authorization = request.headers.get("authorization")?.trim() ?? "";
+  const token = authorization.toLowerCase().startsWith("bearer ") ? authorization.slice(7).trim() : "";
+  if (!token) return false;
+  try {
+    const payloadSegment = token.split(".")[1];
+    if (!payloadSegment) return false;
+    const payload = JSON.parse(Buffer.from(payloadSegment, "base64url").toString("utf8")) as { auth_time?: unknown };
+    const authTime = Number(payload.auth_time);
+    const ageSeconds = Date.now() / 1000 - authTime;
+    return Number.isFinite(authTime) && ageSeconds >= 0 && ageSeconds <= 10 * 60;
+  } catch {
+    return false;
+  }
+}
+
+export async function DELETE(request: Request) {
+  const auth = await getBusinessUser(request);
+  if ("error" in auth) return auth.error;
+  if (!hasRecentAuthentication(request)) {
+    return NextResponse.json({ error: "For security, re-enter your password before deleting a business.", code: "reauth_required" }, { status: 403 });
+  }
+
+  try {
+    const body = await request.json() as { businessId?: unknown; confirmationName?: unknown; confirmationPhrase?: unknown };
+    const businessId = typeof body.businessId === "string" ? body.businessId.trim() : "";
+    const confirmationName = typeof body.confirmationName === "string" ? body.confirmationName.trim() : "";
+    const confirmationPhrase = typeof body.confirmationPhrase === "string" ? body.confirmationPhrase.trim() : "";
+    if (!businessId || confirmationPhrase !== "DELETE BUSINESS") {
+      return NextResponse.json({ error: "Enter the business name and DELETE BUSINESS to continue." }, { status: 400 });
+    }
+
+    const { data: business, error: businessError } = await auth.db.from("businesses")
+      .select("id,name,owner_user_id").eq("id", businessId).eq("owner_user_id", auth.user.id).maybeSingle();
+    if (businessError) throw businessError;
+    if (!business) return NextResponse.json({ error: "This business was not found under your owner account." }, { status: 404 });
+    if (confirmationName !== business.name) {
+      return NextResponse.json({ error: "The business name does not match. Copy it exactly as shown." }, { status: 400 });
+    }
+
+    const { data: membership, error: membershipError } = await auth.db.from("business_members")
+      .select("id,role,active").eq("business_id", businessId).eq("user_id", auth.user.id).eq("active", true).maybeSingle();
+    if (membershipError) throw membershipError;
+    if (!membership || membership.role !== "owner") {
+      return NextResponse.json({ error: "Only the active business owner can close this workspace." }, { status: 403 });
+    }
+
+    const [payments, provider, invoices, staff] = await Promise.all([
+      auth.db.from("payment_transactions").select("id", { count: "exact", head: true }).eq("business_id", businessId),
+      auth.db.from("business_provider_accounts").select("connection_status,provider_account_id,details_submitted,charges_enabled,payouts_enabled").eq("business_id", businessId),
+      auth.db.from("business_invoices").select("id", { count: "exact", head: true }).eq("business_id", businessId).neq("status", "draft"),
+      auth.db.from("staff_profiles").select("id").eq("business_id", businessId).eq("role", "staff")
+    ]);
+    if (payments.error || provider.error || invoices.error || staff.error) throw payments.error || provider.error || invoices.error || staff.error;
+
+    const staffIds = (staff.data || []).map(item => item.id);
+    let staffLinkedPaymentCount = 0;
+    if (staffIds.length) {
+      const staffPayments = await auth.db.from("payment_transactions")
+        .select("id", { count: "exact", head: true }).in("staff_id", staffIds);
+      if (staffPayments.error) throw staffPayments.error;
+      staffLinkedPaymentCount = staffPayments.count || 0;
+    }
+    const { count: unassignedPaymentCount, error: unassignedPaymentError } = await auth.db.from("payment_transactions")
+      .select("id", { count: "exact", head: true }).is("business_id", null);
+    if (unassignedPaymentError) throw unassignedPaymentError;
+    if ((payments.count || 0) > 0 || staffLinkedPaymentCount > 0 || (unassignedPaymentCount || 0) > 0) {
+      return NextResponse.json({
+        error: "This business or the legacy ledger has payment records that cannot be safely detached. QuickPay will preserve financial history and requires a managed closure review."
+      }, { status: 409 });
+    }
+    if ((invoices.count || 0) > 0) {
+      return NextResponse.json({ error: "This business has issued invoices. Resolve or retain those records before requesting closure." }, { status: 409 });
+    }
+    const hasProviderConnection = (provider.data || []).some(item =>
+      item.connection_status !== "not_connected" || Boolean(item.provider_account_id) ||
+      item.details_submitted || item.charges_enabled || item.payouts_enabled
+    );
+    if (hasProviderConnection) {
+      return NextResponse.json({ error: "Disconnect and settle the payment-provider account through its provider first. QuickPay will not delete a connected merchant workspace." }, { status: 409 });
+    }
+
+    if (staffIds.length) {
+      const { error: anonymiseError } = await auth.db.from("staff_profiles").update({
+        active: false,
+        removed_at: new Date().toISOString(),
+        removed_by: auth.user.id,
+        pin_hash: null,
+        pin_digest: null,
+        pin_updated_at: new Date().toISOString(),
+        display_name: "Former staff member",
+        email: null,
+        phone: null,
+        job_title: null,
+        business_location_id: null,
+        updated_at: new Date().toISOString()
+      }).eq("business_id", businessId).eq("role", "staff");
+      if (anonymiseError) throw anonymiseError;
+    }
+
+    const { error: scansError } = await auth.db.from("qr_scans").delete().eq("business_id", businessId);
+    if (scansError) throw scansError;
+
+    const { data: deleted, error: deleteError } = await auth.db.from("businesses")
+      .delete().eq("id", businessId).eq("owner_user_id", auth.user.id).select("id").maybeSingle();
+    if (deleteError) throw deleteError;
+    if (!deleted) return NextResponse.json({ error: "The business could not be closed. Refresh and try again." }, { status: 409 });
+
+    return NextResponse.json({ ok: true, message: "The business workspace has been closed and removed. No payment history was deleted." });
+  } catch (error) {
+    console.error("business_delete_error", error instanceof Error ? error.message : "unknown");
+    return NextResponse.json({ error: "Could not close this business. No payment records have been intentionally removed." }, { status: 500 });
+  }
+}

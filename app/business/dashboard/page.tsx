@@ -5,16 +5,18 @@ import type { LucideIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
 import {
-  ArrowDownToLine, ArrowUpRight, Banknote, BarChart3, Building2, Check, ChevronDown, CircleHelp,
+  Activity, ArrowDownToLine, ArrowUpRight, Banknote, BarChart3, Building2, Check, ChevronDown, CircleHelp,
   CreditCard, FileText, LayoutDashboard, Link2, LogOut, MapPin, Package, Palette, Plus, QrCode, Receipt, Settings2,
   ShieldCheck, Store, Trash2, Users, Wallet, X, Menu, KeyRound, Pencil, Printer, Search
 } from "lucide-react";
 import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
 import QuickPayBrand from "@/components/QuickPayBrand";
+import { QuickPayMotionOverlay, type QuickPayMotionScene } from "@/components/QuickPayMotion";
 import "../business.css";
 import "./dashboard.css";
 import "./ux.css";
 import "./premium.css";
+import "./home-v3.css";
 
 type Business = {
   id: string; name: string; legal_name?: string | null; business_type?: string; industry?: string | null;
@@ -29,6 +31,7 @@ type TaxSettings = {
 type StaffMember = {
   id: string; username?: string; display_name: string; email?: string | null; phone?: string | null; job_title?: string | null; active: boolean; created_at: string;
   qr: { public_token: string; active: boolean } | null; business_location_id?: string | null; location_name?: string | null;
+  removed_at?: string | null; removed_by?: string | null;
 };
 type Overview = {
   business: Business; role: string; tax: TaxSettings;
@@ -46,31 +49,35 @@ type InvoiceRow = { id: string; invoice_number: string; customer_name: string; c
 type CustomerRow = { customer_email: string; transaction_count: number; gross_pence: number; refunded_pence: number; last_paid_at: string | null };
 type LocationRow = { id: string; name: string; address_line_1: string | null; city: string | null; postcode: string | null; is_default: boolean; active: boolean };
 
-type TabId = "overview" | "payments" | "payouts" | "links" | "invoices" | "customers" | "products" | "team" | "qr" | "locations" | "reports" | "tax" | "settings";
+type TabId = "overview" | "payments" | "payouts" | "links" | "invoices" | "customers" | "products" | "team" | "qr" | "locations" | "reports" | "activity" | "tax" | "settings" | "account";
 type NavItem = { id: TabId; label: string; icon: LucideIcon };
 type NavGroup = { label: string; items: NavItem[] };
 
 const navGroups: NavGroup[] = [
-  { label: "Workspace", items: [{ id: "overview", label: "Overview", icon: LayoutDashboard }] },
+  { label: "Workspace", items: [{ id: "overview", label: "Home", icon: LayoutDashboard }] },
   { label: "Money", items: [
-    { id: "payments", label: "Payments", icon: Receipt },
-    { id: "payouts", label: "Payouts", icon: Banknote },
-    { id: "links", label: "Payment links", icon: Link2 },
+    { id: "payments", label: "Transactions", icon: Receipt },
+    { id: "payouts", label: "Transfers", icon: Banknote },
+    { id: "links", label: "Checkout links", icon: Link2 },
     { id: "invoices", label: "Invoices", icon: FileText }
   ] },
   { label: "Customers & sales", items: [
     { id: "customers", label: "Customers", icon: Users },
-    { id: "products", label: "Products", icon: Package }
+    { id: "products", label: "Catalogue", icon: Package }
   ] },
-  { label: "People & places", items: [
-    { id: "team", label: "Team", icon: Users },
-    { id: "qr", label: "QR centre", icon: QrCode },
+  { label: "Operations", items: [
+    { id: "team", label: "People", icon: Users },
+    { id: "qr", label: "QR studio", icon: QrCode },
     { id: "locations", label: "Locations", icon: MapPin }
   ] },
-  { label: "Insights & settings", items: [
-    { id: "reports", label: "Reports", icon: BarChart3 },
-    { id: "tax", label: "Tax settings", icon: Wallet },
-    { id: "settings", label: "Business profile", icon: Settings2 }
+  { label: "Insights", items: [
+    { id: "reports", label: "Insights", icon: BarChart3 },
+    { id: "activity", label: "Activity log", icon: Activity }
+  ] },
+  { label: "Business & account", items: [
+    { id: "tax", label: "Tax & compliance", icon: Wallet },
+    { id: "settings", label: "Business settings", icon: Settings2 },
+    { id: "account", label: "Account & security", icon: ShieldCheck }
   ] }
 ];
 const tabs: NavItem[] = navGroups.flatMap(group => group.items);
@@ -82,6 +89,7 @@ function currency(pence: number) {
 export default function BusinessDashboardPage() {
   const router = useRouter();
   const [session, setSession] = useState<{ access_token: string } | null>(null);
+  const [accountEmail, setAccountEmail] = useState("");
   const [businesses, setBusinesses] = useState<Business[]>([]);
   const [business, setBusiness] = useState<Business | null>(null);
   const [overview, setOverview] = useState<Overview | null>(null);
@@ -95,7 +103,7 @@ export default function BusinessDashboardPage() {
   const [invoices, setInvoices] = useState<InvoiceRow[]>([]);
   const [customers, setCustomers] = useState<CustomerRow[]>([]);
   const [locations, setLocations] = useState<LocationRow[]>([]);
-  const [activity, setActivity] = useState<{id:string;action:string;target_type:string;created_at:string}[]>([]);
+  const [activity, setActivity] = useState<{id:string;action:string;target_type:string;target_id?:string|null;created_at:string}[]>([]);
   const [productForm, setProductForm] = useState({ name: "", price: "", category: "", sku: "", stock: "" });
   const [linkForm, setLinkForm] = useState({ title: "", description: "", amountMode: "fixed", amount: "", minimum: "", maximum: "", expiresAt: "", allowTips: false });
   const [invoiceForm, setInvoiceForm] = useState({ customerName: "", customerEmail: "", subtotal: "", tax: "0", total: "", dueDate: "" });
@@ -162,9 +170,21 @@ export default function BusinessDashboardPage() {
   const [qrPreview, setQrPreview] = useState<StaffMember | null>(null);
   const [staffLocationId, setStaffLocationId] = useState("");
   const [staffSearch, setStaffSearch] = useState("");
+  const [staffStatusFilter, setStaffStatusFilter] = useState<"all"|"active"|"paused"|"removed">("all");
   const [staffEditor, setStaffEditor] = useState<StaffMember | null>(null);
   const [staffEditForm, setStaffEditForm] = useState({ displayName: "", email: "", phone: "", jobTitle: "", locationId: "" });
   const [resetPasscode, setResetPasscode] = useState<{ displayName: string; username: string; pin: string } | null>(null);
+  const [removedStaffCandidate, setRemovedStaffCandidate] = useState<StaffMember | null>(null);
+  const [businessDeleteOpen, setBusinessDeleteOpen] = useState(false);
+  const [businessDeleteName, setBusinessDeleteName] = useState("");
+  const [businessDeletePhrase, setBusinessDeletePhrase] = useState("");
+  const [businessDeletePassword, setBusinessDeletePassword] = useState("");
+  const [accountDeleteOpen, setAccountDeleteOpen] = useState(false);
+  const [accountDeleteEmail, setAccountDeleteEmail] = useState("");
+  const [accountDeletePhrase, setAccountDeletePhrase] = useState("");
+  const [accountDeletePassword, setAccountDeletePassword] = useState("");
+  const [motionScene, setMotionScene] = useState<QuickPayMotionScene | null>(null);
+  const motionTimerRef = useRef<number | null>(null);
   const [commandOpen, setCommandOpen] = useState(false);
   const [commandQuery, setCommandQuery] = useState("");
   const commandInputRef = useRef<HTMLInputElement>(null);
@@ -179,6 +199,9 @@ export default function BusinessDashboardPage() {
         setCommandOpen(false);
         setStaffEditor(null);
         setResetPasscode(null);
+        setRemovedStaffCandidate(null);
+        setBusinessDeleteOpen(false);
+        setAccountDeleteOpen(false);
       }
     };
     window.addEventListener("keydown", handleShortcut);
@@ -191,6 +214,24 @@ export default function BusinessDashboardPage() {
     const frame = window.requestAnimationFrame(() => commandInputRef.current?.focus());
     return () => window.cancelAnimationFrame(frame);
   }, [commandOpen]);
+
+  function navigateTab(nextTab: TabId) {
+    setMobileNavOpen(false);
+    setQrPreview(null);
+    if (nextTab === tab) return;
+    setTab(nextTab);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (motionTimerRef.current) window.clearTimeout(motionTimerRef.current);
+    const nextScene: QuickPayMotionScene =
+      ["payments", "payouts", "links", "invoices"].includes(nextTab) ? "rush" :
+      ["team", "qr", "locations"].includes(nextTab) ? "tide" : "tear";
+    setMotionScene(nextScene);
+    motionTimerRef.current = window.setTimeout(() => setMotionScene(null), nextScene === "tide" ? 920 : 840);
+  }
+
+  useEffect(() => () => {
+    if (motionTimerRef.current) window.clearTimeout(motionTimerRef.current);
+  }, []);
 
   const requestHeaders = useCallback((token: string, businessId?: string) => ({
     Authorization: "Bearer " + token,
@@ -259,6 +300,7 @@ export default function BusinessDashboardPage() {
     const { data: { subscription } } = auth.auth.onAuthStateChange((event, nextSession) => {
       if (cancelled) return;
       setSession(nextSession ? { access_token: nextSession.access_token } : null);
+      setAccountEmail(nextSession?.user?.email || "");
       if (!nextSession && event === "SIGNED_OUT") router.replace("/business?mode=login");
     });
 
@@ -272,6 +314,7 @@ export default function BusinessDashboardPage() {
           return;
         }
         setSession({ access_token: data.session.access_token });
+        setAccountEmail(data.session.user.email || "");
         await refreshBusinesses(data.session.access_token);
       } catch (e) {
         if (!cancelled) setError(e instanceof Error ? e.message : "Unable to open the dashboard.");
@@ -396,8 +439,7 @@ export default function BusinessDashboardPage() {
   }
 
   async function resetStaffPasscode(person: StaffMember) {
-    if (!session || !business) return;
-    if (!window.confirm(`Create a new temporary passcode for ${person.display_name}? Their current passcode will stop working immediately.`)) return;
+    if (!session || !business || person.removed_at) return;
     setBusy(true); setError(""); setNotice("");
     try {
       const response = await fetch("/api/businesses/team", {
@@ -411,6 +453,95 @@ export default function BusinessDashboardPage() {
       setNotice("A new temporary passcode has been created. Copy it now; it will not be shown again.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not reset this passcode.");
+    } finally { setBusy(false); }
+  }
+
+  async function removeStaffMember(person: StaffMember) {
+    if (!session || !business || person.removed_at || business.role === "manager") return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const response = await fetch("/api/businesses/team", {
+        method: "PATCH",
+        headers: { ...requestHeaders(session.access_token, business.id), "Content-Type": "application/json" },
+        body: JSON.stringify({ staffId: person.id, remove: true })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not remove this staff member.");
+      await loadBusiness(session.access_token, business.id);
+      setRemovedStaffCandidate(null);
+      setNotice("Staff access removed. Historical payment attribution has been retained.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not remove this staff member.");
+    } finally { setBusy(false); }
+  }
+
+  async function restoreStaffMember(person: StaffMember) {
+    if (!session || !business || !person.removed_at || business.role === "manager") return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const response = await fetch("/api/businesses/team", {
+        method: "PATCH",
+        headers: { ...requestHeaders(session.access_token, business.id), "Content-Type": "application/json" },
+        body: JSON.stringify({ staffId: person.id, restore: true })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not restore this staff member.");
+      await loadBusiness(session.access_token, business.id);
+      setNotice("Staff access restored. Reset their passcode before sharing access.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not restore this staff member.");
+    } finally { setBusy(false); }
+  }
+
+  async function reauthenticate(password: string) {
+    if (!accountEmail) throw new Error("Your account email could not be found. Sign in again.");
+    const auth = getSupabaseBrowserClient();
+    const { data, error } = await auth.auth.signInWithPassword({ email: accountEmail, password });
+    if (error || !data.session) throw new Error("Password verification failed. Check your password and try again.");
+    setSession({ access_token: data.session.access_token });
+    setAccountEmail(data.user?.email || accountEmail);
+    return data.session.access_token;
+  }
+
+  async function deleteBusinessWorkspace(event: FormEvent) {
+    event.preventDefault();
+    if (!business) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const accessToken = await reauthenticate(businessDeletePassword);
+      const response = await fetch("/api/businesses", {
+        method: "DELETE",
+        headers: { Authorization: "Bearer " + accessToken, "Content-Type": "application/json" },
+        body: JSON.stringify({ businessId: business.id, confirmationName: businessDeleteName, confirmationPhrase: businessDeletePhrase })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "The business could not be deleted.");
+      setBusinessDeleteOpen(false);
+      setBusinessDeleteName(""); setBusinessDeletePhrase(""); setBusinessDeletePassword("");
+      await refreshBusinesses(accessToken);
+      setNotice("Business workspace closed. No financial records were deleted.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "The business could not be deleted.");
+    } finally { setBusy(false); }
+  }
+
+  async function deleteQuickPayAccount(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const accessToken = await reauthenticate(accountDeletePassword);
+      const response = await fetch("/api/account", {
+        method: "DELETE",
+        headers: { Authorization: "Bearer " + accessToken, "Content-Type": "application/json" },
+        body: JSON.stringify({ confirmationEmail: accountDeleteEmail, confirmationPhrase: accountDeletePhrase })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Your account could not be deleted.");
+      setAccountDeleteOpen(false);
+      await getSupabaseBrowserClient().auth.signOut();
+      router.replace("/business?mode=login");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Your account could not be deleted.");
     } finally { setBusy(false); }
   }
 
@@ -587,9 +718,13 @@ export default function BusinessDashboardPage() {
     .slice(0, 5), [payments]);
   const filteredStaff = useMemo(() => {
     const query = staffSearch.trim().toLowerCase();
-    if (!query) return staff;
-    return staff.filter(person => `${person.display_name} ${person.username || ""} ${person.email || ""} ${person.job_title || ""} ${person.location_name || ""}`.toLowerCase().includes(query));
-  }, [staff, staffSearch]);
+    return staff.filter(person => {
+      const status = person.removed_at ? "removed" : person.active ? "active" : "paused";
+      const matchesStatus = staffStatusFilter === "all" || status === staffStatusFilter;
+      const matchesQuery = !query || `${person.display_name} ${person.username || ""} ${person.email || ""} ${person.job_title || ""} ${person.location_name || ""}`.toLowerCase().includes(query);
+      return matchesStatus && matchesQuery;
+    });
+  }, [staff, staffSearch, staffStatusFilter]);
   const primaryLocation = overview?.metrics.locations.find(location => location.is_default) || overview?.metrics.locations[0] || null;
   const setupChecks = [
     { label: "Business identity", done: Boolean(business?.legal_name && business?.business_type && business?.industry) },
@@ -599,12 +734,14 @@ export default function BusinessDashboardPage() {
   ];
   const setupPercent = Math.round(setupChecks.filter(item => item.done).length / setupChecks.length * 100);
   const isManager = business?.role === "manager";
+  const isOwner = business?.role === "owner";
   const canManageTax = business?.role === "owner";
 
   if (loading) return <main className="qp-dashboard-loading"><div className="qp-spinner"/><span>Opening your business workspace…</span></main>;
 
   return (
     <main className="qp-dashboard-shell">
+      {motionScene && <QuickPayMotionOverlay scene={motionScene} caption="Everything your business needs, moving together."/>}
       {mobileNavOpen && <button type="button" className="qp-sidebar-scrim" aria-label="Close navigation" onClick={()=>setMobileNavOpen(false)}/>}
       <aside className={`qp-sidebar ${mobileNavOpen ? "is-open" : ""}`}>
         <div className="qp-sidebar-brand-row">
@@ -616,11 +753,11 @@ export default function BusinessDashboardPage() {
         <nav className="qp-side-nav" aria-label="Business navigation">
           {navGroups.map(group => <div className="qp-nav-group" key={group.label}>
             <span className="qp-nav-group-label">{group.label}</span>
-            {group.items.map(item => <button type="button" key={item.id} className={tab===item.id?"active":""} aria-current={tab===item.id?"page":undefined} onClick={()=>{setTab(item.id);setQrPreview(null);setMobileNavOpen(false);}}><item.icon size={17}/><span>{item.label}</span>{tab===item.id&&<i className="qp-nav-active-mark"/>}</button>)}
+            {group.items.map(item => <button type="button" key={item.id} className={tab===item.id?"active":""} aria-current={tab===item.id?"page":undefined} onClick={()=>{navigateTab(item.id);setQrPreview(null);setMobileNavOpen(false);}}><item.icon size={17}/><span>{item.label}</span>{tab===item.id&&<i className="qp-nav-active-mark"/>}</button>)}
           </div>)}
         </nav>
         <div className="qp-sidebar-bottom">
-          <button type="button" className="qp-help-box" onClick={()=>{setTab("settings");setMobileNavOpen(false);}}><span className="qp-help-icon"><Settings2 size={17}/></span><div><strong>Business settings</strong><span>Update your identity and contact details.</span></div><ArrowUpRight size={14}/></button>
+          <button type="button" className="qp-help-box" onClick={()=>navigateTab("account")}><span className="qp-help-icon"><ShieldCheck size={17}/></span><div><strong>Account &amp; security</strong><span>Access, safety and account controls.</span></div><ArrowUpRight size={14}/></button>
           <button className="qp-signout" onClick={signOut}><LogOut size={16}/> Sign out</button>
           <div className="qp-sidebar-footnote">QUICKPAY / BUSINESS WORKSPACE</div>
         </div>
@@ -630,7 +767,7 @@ export default function BusinessDashboardPage() {
         <header className="qp-dashboard-topbar">
           <div className="qp-topbar-leading">
             <button type="button" className="qp-mobile-menu" aria-label="Open navigation" aria-expanded={mobileNavOpen} onClick={()=>setMobileNavOpen(true)}><Menu size={19}/></button>
-            <div className="qp-topbar-title"><span>QUICKPAY / WORKSPACE</span><strong>{tabs.find(item=>item.id===tab)?.label || "Overview"}</strong></div>
+            <div className="qp-topbar-title"><span>QUICKPAY / MERCHANT DESK</span><strong>{tabs.find(item=>item.id===tab)?.label || "Home"}</strong></div>
           </div>
           <div className="qp-topbar-right">
             <button type="button" className="qp-command-trigger" onClick={() => setCommandOpen(true)} aria-label="Open quick navigation">
@@ -689,91 +826,123 @@ export default function BusinessDashboardPage() {
           ) : (
             <>
               <div className="qp-page-heading">
-                <div><span className="qp-eyebrow"><span/> BUSINESS WORKSPACE</span><h1>{tabs.find(item=>item.id===tab)?.label}</h1><p>{tab==="overview" ? "A live view of recorded sales, team activity and business readiness." : tab==="payments" ? "Search, review and export provider-confirmed payment records." : tab==="payouts" ? "Understand settlements and payout status from your provider." : tab==="reports" ? "Explore business performance using transaction data." : tab==="customers" ? "Review customers with recorded payment history." : tab==="team" ? "Manage employees and staff access." : tab==="qr" ? "Manage individual staff QR destinations." : tab==="links" ? "Create and manage reusable payment links." : tab==="products" ? "Build a catalogue of products and services." : tab==="invoices" ? "Create and manage draft invoices." : tab==="locations" ? "Manage branches and default locations." : tab==="tax" ? "Keep tax registration and price treatment records." : "Manage business identity and customer-facing details."}</p></div>
+                <div><span className="qp-eyebrow"><span/> BUSINESS WORKSPACE</span><h1>{tabs.find(item=>item.id===tab)?.label}</h1><p>{tab==="overview" ? "A live view of recorded sales, team activity and business readiness." : tab==="payments" ? "Search, review and export provider-confirmed payment records." : tab==="payouts" ? "Understand settlements and payout status from your provider." : tab==="reports" ? "Explore business performance using transaction data." : tab==="customers" ? "Review customers with recorded payment history." : tab==="team" ? "Manage employees and staff access." : tab==="qr" ? "Manage individual staff QR destinations." : tab==="links" ? "Create and manage reusable payment links." : tab==="products" ? "Build a catalogue of products and services." : tab==="invoices" ? "Create and manage draft invoices." : tab==="locations" ? "Manage branches and default locations." : tab==="tax" ? "Keep tax registration and price treatment records." : tab==="activity" ? "Review recent changes made by people in this workspace." : tab==="account" ? "Manage your personal QuickPay access and account security." : "Manage business identity, contact details and workspace controls."}</p></div>
                 <div className={"qp-status-chip "+(business.status==="active"?"ready":"setup")}><span/>{business.status==="active"?"Active workspace":"Setup in progress"}</div>
               </div>
 
-              {tab==="overview" && <>
-                <div className="qp-metric-grid">
-                  <article className="qp-metric-card"><span className="qp-metric-icon green"><Wallet size={18}/></span><small>Gross processed</small><strong>{currency(paymentSummary.grossPence)}</strong><em>Across recorded transactions</em></article>
-                  <article className="qp-metric-card"><span className="qp-metric-icon blue"><Receipt size={18}/></span><small>Transactions</small><strong>{paymentSummary.transactionCount.toLocaleString("en-GB")}</strong><em>Provider-confirmed records</em></article>
-                  <article className="qp-metric-card"><span className="qp-metric-icon purple"><Users size={18}/></span><small>Active team</small><strong>{overview?.metrics.activeStaff ?? 0}</strong><em>People with workspace access</em></article>
-                  <article className="qp-metric-card"><span className="qp-metric-icon amber"><QrCode size={18}/></span><small>Active QR codes</small><strong>{overview?.metrics.activeQrCodes ?? 0}</strong><em>Individual staff payment links</em></article>
-                </div>
-                <div className="qp-quick-actions" aria-label="Quick actions">
-                  <button type="button" onClick={()=>setTab("team")}><Plus size={16}/> Add a staff member <ArrowUpRight size={14}/></button>
-                  <button type="button" onClick={()=>setTab("payments")}><Receipt size={16}/> View transactions <ArrowUpRight size={14}/></button>
-                  <button type="button" onClick={()=>setTab("settings")}><Building2 size={16}/> Edit business details <ArrowUpRight size={14}/></button>
-                </div>
-                <div className="qp-overview-grid">
-                  <section className="qp-panel qp-performance-panel">
-                    <div className="qp-panel-head"><div><span className="qp-eyebrow">PAYMENT PERFORMANCE</span><h2>Activity over the last 7 days</h2><p className="qp-panel-copy">Built from actual payment records. No sample figures are displayed.</p></div><span className="qp-badge pending">Recorded activity</span></div>
-                    {payments.some(payment => payment.status === "paid") ? <div className="qp-activity-chart" aria-label="Paid transaction totals by day for the last seven days">
-                      {activitySeries.map(day => <div className="qp-activity-column" key={day.label}><strong>{day.amount ? currency(day.amount) : "—"}</strong><div className="qp-activity-track"><i style={{ height: `${day.amount ? Math.max(5, day.amount / activityMax * 100) : 3}%` }}/></div><span>{day.label}</span></div>)}
-                    </div> : <div className="qp-chart-empty"><span><CreditCard size={20}/></span><strong>Your payment activity will appear here.</strong><p>There are no paid business transactions recorded yet. The chart will populate once an approved provider is connected and live payments are enabled.</p></div>}
-                  </section>
-                  <section className="qp-panel qp-completion-panel">
-                    <div className="qp-panel-head"><div><span className="qp-eyebrow">BUSINESS READINESS</span><h2>Your setup progress</h2><p className="qp-panel-copy">Keep your business information organised before payment onboarding.</p></div><strong className="qp-completion-number">{setupPercent}%</strong></div>
-                    <div className="qp-completion-track"><span style={{ width: `${setupPercent}%` }}/></div>
-                    <div className="qp-completion-list">{setupChecks.map(item=><div key={item.label} className={item.done ? "is-done" : ""}><span>{item.done ? <Check size={13}/> : <CircleHelp size={13}/>}</span><strong>{item.label}</strong><b>{item.done ? "Complete" : "To do"}</b></div>)}</div>
-                    <button className="qp-text-button" onClick={()=>setTab("settings")}>Review business profile <ArrowUpRight size={15}/></button>
-                  </section>
-                </div>
-
-                <section className="qp-panel qp-recent-panel">
-                  <div className="qp-panel-head qp-recent-head"><div><span className="qp-eyebrow">LATEST ACTIVITY</span><h2>Recent transactions</h2><p className="qp-panel-copy">The latest payment records assigned to this business.</p></div><button className="qp-text-button" type="button" onClick={()=>setTab("payments")}>View all payments <ArrowUpRight size={15}/></button></div>
-                  {recentPayments.length ? <div className="qp-table-wrap"><table className="qp-payments-table qp-recent-table"><thead><tr><th>Payment</th><th>Staff member</th><th>Amount</th><th>Status</th><th>Date</th></tr></thead><tbody>
-                    {recentPayments.map(payment=><tr key={payment.id}>
-                      <td><strong>{payment.reference || "Service payment"}</strong><small>{payment.customerEmail || "No receipt email"}</small></td>
-                      <td>{payment.staffName}</td><td><strong>{currency(payment.totalAmountPence)}</strong></td>
-                      <td><span className={"qp-payment-status "+(payment.status==="paid"?"paid":payment.status==="refunded"?"refunded":"pending")}>{payment.status.replace("_"," ")}</span></td>
-                      <td>{new Date(payment.paidAt || payment.createdAt).toLocaleDateString("en-GB", { day:"numeric", month:"short", year:"numeric" })}</td>
-                    </tr>)}
-                  </tbody></table></div> : <div className="qp-empty-state qp-recent-empty"><Receipt size={24}/><strong>No transactions to show yet</strong><span>Once provider-confirmed payments are recorded, your latest activity will appear here.</span></div>}
-                </section>
-
-                <div className="qp-content-grid">
-                  <section className="qp-panel qp-provider-panel">
-                    <div className="qp-panel-head"><div><span className="qp-eyebrow">PAYMENT SETUP</span><h2>Connect your payment account</h2></div><span className={"qp-badge "+(provider?.connection_status==="active" && provider.charges_enabled ? "ready" : "pending")}>{provider?.connection_status==="active" && provider.charges_enabled ? "Connected" : provider?.connection_status==="pending" ? "Setup pending" : "Not connected"}</span></div>
-                    <div className="qp-provider-brand"><span><CreditCard size={23}/></span><div><strong>Business payment provider</strong><small>Your business must receive payments through its own provider account.</small></div></div>
-                    <div className="qp-provider-status-list">
-                      <div><span>Account verification</span><b>{provider?.details_submitted ? "Submitted" : "Not started"}</b></div>
-                      <div><span>Card payments</span><b>{provider?.charges_enabled ? "Enabled" : "Not enabled"}</b></div>
-                      <div><span>Payouts</span><b>{provider?.payouts_enabled ? "Enabled" : "Not enabled"}</b></div>
+              {tab==="overview" && <div className="qph-home">
+                <section className="qph-welcome">
+                  <div className="qph-welcome-copy">
+                    <span className="qph-overline"><i/> YOUR BUSINESS, IN ONE PLACE</span>
+                    <h2>Good to see you, {business.name}.</h2>
+                    <p>A live workspace for your transactions, people and day-to-day operations.</p>
+                    <div className="qph-welcome-actions">
+                      <button className="qph-primary-action" type="button" onClick={()=>navigateTab("team")}><Plus size={16}/> Add a team member</button>
+                      <button className="qph-secondary-action" type="button" onClick={()=>navigateTab("payments")}>View transactions <ArrowUpRight size={15}/></button>
                     </div>
-                    <div className="qp-provider-note"><ShieldCheck size={17}/><p>QuickPay does not hold business funds. Bank details, identity checks and payout information must be entered directly with the payment provider in its secure onboarding flow. Provider onboarding is not enabled in this build.</p></div>
-                    <button className="qp-secondary-button" disabled>Payment provider connection unavailable</button>
+                  </div>
+                  <div className="qph-welcome-status">
+                    <span className={business.status==="active"?"qph-live-dot":"qph-setup-dot"}/>
+                    <div><small>WORKSPACE STATUS</small><strong>{business.status==="active"?"Active":"Setup in progress"}</strong></div>
+                    <span className="qph-status-role">{business.role}</span>
+                  </div>
+                  <div className="qph-welcome-orbit qph-welcome-orbit-a"/><div className="qph-welcome-orbit qph-welcome-orbit-b"/>
+                </section>
+
+                <section className="qph-metrics" aria-label="Business performance">
+                  <article className="qph-metric qph-metric-featured">
+                    <span className="qph-metric-label">NET AFTER REFUNDS</span>
+                    <strong>{currency(paymentSummary.netPence)}</strong>
+                    <span className="qph-metric-foot">Recorded payment total less refunds</span>
+                    <i><Wallet size={20}/></i>
+                  </article>
+                  <article className="qph-metric">
+                    <span className="qph-metric-label">GROSS PROCESSED</span>
+                    <strong>{currency(paymentSummary.grossPence)}</strong>
+                    <span className="qph-metric-foot">Before recorded refunds</span>
+                    <i><Banknote size={18}/></i>
+                  </article>
+                  <article className="qph-metric">
+                    <span className="qph-metric-label">TRANSACTIONS</span>
+                    <strong>{paymentSummary.transactionCount.toLocaleString("en-GB")}</strong>
+                    <span className="qph-metric-foot">{paymentSummary.paidCount.toLocaleString("en-GB")} paid transactions</span>
+                    <i><Receipt size={18}/></i>
+                  </article>
+                  <article className="qph-metric">
+                    <span className="qph-metric-label">ACTIVE PEOPLE</span>
+                    <strong>{overview?.metrics.activeStaff ?? 0}</strong>
+                    <span className="qph-metric-foot">{overview?.metrics.activeQrCodes ?? 0} active staff QR codes</span>
+                    <i><Users size={18}/></i>
+                  </article>
+                </section>
+
+                <div className="qph-main-grid">
+                  <section className="qph-card qph-performance">
+                    <div className="qph-card-heading">
+                      <div><span className="qph-overline">PERFORMANCE</span><h3>Recent payment activity</h3><p>Daily totals within the latest 100 transactions loaded into this workspace.</p></div>
+                      <button className="qph-inline-link" type="button" onClick={()=>navigateTab("payments")}>All transactions <ArrowUpRight size={15}/></button>
+                    </div>
+                    {payments.some(payment=>payment.status==="paid") ? <div className="qph-chart">
+                      {activitySeries.map(day=><div className="qph-chart-day" key={day.label}>
+                        <span className="qph-chart-value">{day.amount?currency(day.amount):"—"}</span>
+                        <div className="qph-chart-bar"><i style={{height:`${day.amount?Math.max(5,day.amount/activityMax*100):2}%`}}/></div>
+                        <b>{day.label}</b>
+                      </div>)}
+                    </div> : <div className="qph-chart-empty"><span><CreditCard size={21}/></span><strong>No payments recorded yet</strong><p>When the payment provider is connected and a live transaction is confirmed, sales activity will appear here.</p></div>}
                   </section>
-                  <section className="qp-panel">
-                    <div className="qp-panel-head"><div><span className="qp-eyebrow">TAX PROFILE</span><h2>Automatic tax</h2></div><span className={"qp-badge "+(overview?.tax.automatic_tax_enabled?"ready":"pending")}>{overview?.tax.automatic_tax_enabled?"Enabled":"Not active"}</span></div>
-                    <p className="qp-panel-copy">Your tax registration and price treatment are saved here. Automatic calculation will only turn on after your business payment account and tax setup have been verified.</p>
-                    <div className="qp-info-row"><span>Registration</span><strong>{(overview?.tax.registration_status || "not_registered").replace("_"," ")}</strong></div>
-                    <div className="qp-info-row"><span>Price display</span><strong>{overview?.tax.tax_behavior==="inclusive"?"Tax included":"Tax added at checkout"}</strong></div>
-                    <button className="qp-text-button" onClick={()=>setTab("tax")}>Review tax settings <ArrowUpRight size={15}/></button>
+
+                  <section className="qph-card qph-readiness">
+                    <div className="qph-card-heading">
+                      <div><span className="qph-overline">GET READY</span><h3>Business checklist</h3><p>Four practical steps to get your workspace organised.</p></div>
+                      <strong className="qph-progress-number">{setupPercent}%</strong>
+                    </div>
+                    <div className="qph-progress"><span style={{width:`${setupPercent}%`}}/></div>
+                    <div className="qph-checklist">
+                      {setupChecks.map(item=><div className={item.done?"is-complete":""} key={item.label}>
+                        <span>{item.done?<Check size={13}/>:<CircleHelp size={13}/>}</span><strong>{item.label}</strong><small>{item.done?"Complete":"To do"}</small>
+                      </div>)}
+                      <div className={provider?.connection_status==="active"&&provider.charges_enabled?"is-complete":""}>
+                        <span>{provider?.connection_status==="active"&&provider.charges_enabled?<Check size={13}/>:<CreditCard size={13}/>}</span>
+                        <strong>Connect payment provider</strong><small>{provider?.connection_status==="active"&&provider.charges_enabled?"Complete":"Pending"}</small>
+                      </div>
+                    </div>
+                    <button className="qph-inline-link" type="button" onClick={()=>navigateTab("settings")}>Review business details <ArrowUpRight size={15}/></button>
                   </section>
                 </div>
 
-                <section className="qp-panel qp-setup-panel">
-                  <div><span className="qp-eyebrow">GETTING STARTED</span><h2>Your business setup</h2><p>Complete these steps before accepting payments.</p></div>
-                  <div className="qp-setup-list">
-                    <div className="done"><span><Check size={15}/></span><div><strong>Create your business workspace</strong><small>Your workspace is ready.</small></div><b>Done</b></div>
-                    <div className={overview?.metrics.activeStaff?"done":""}><span>{overview?.metrics.activeStaff?<Check size={15}/>:<Users size={15}/>}</span><div><strong>Add your staff</strong><small>Give every staff member their own QR code.</small></div><button onClick={()=>setTab("team")}>{overview?.metrics.activeStaff?"Manage":"Set up"}</button></div>
-                    <div className={overview?.tax.registration_status==="registered"?"done":""}><span>{overview?.tax.registration_status==="registered"?<Check size={15}/>:<Wallet size={15}/>}</span><div><strong>Record your tax status</strong><small>Choose how your business handles tax.</small></div><button onClick={()=>setTab("tax")}>Review</button></div>
-                    <div><span><CreditCard size={15}/></span><div><strong>Connect a payment provider</strong><small>Waiting for platform onboarding approval.</small></div><b>Pending</b></div>
-                  </div>
-                </section>
-              </>}
+                <div className="qph-lower-grid">
+                  <section className="qph-card qph-recent">
+                    <div className="qph-card-heading">
+                      <div><span className="qph-overline">MONEY IN</span><h3>Latest transactions</h3><p>Your latest records, with staff attribution.</p></div>
+                      <button className="qph-inline-link" type="button" onClick={()=>navigateTab("payments")}>View ledger <ArrowUpRight size={15}/></button>
+                    </div>
+                    {recentPayments.length ? <div className="qph-transaction-list">
+                      {recentPayments.map(payment=><div className="qph-transaction-row" key={payment.id}>
+                        <span className="qph-transaction-icon"><Receipt size={17}/></span>
+                        <div className="qph-transaction-detail"><strong>{payment.reference||"Service payment"}</strong><small>{payment.staffName} · {payment.customerEmail||"No receipt email"}</small></div>
+                        <strong className="qph-transaction-amount">{currency(payment.totalAmountPence)}</strong>
+                        <span className={`qph-transaction-state ${payment.status==="paid"?"paid":payment.status==="refunded"?"refunded":"pending"}`}>{payment.status.replace("_"," ")}</span>
+                      </div>)}
+                    </div> : <div className="qph-inline-empty"><strong>Nothing here yet</strong><span>Confirmed transactions will appear here after payment activation.</span></div>}
+                  </section>
+
+                  <section className="qph-card qph-operations">
+                    <div className="qph-card-heading"><div><span className="qph-overline">WORKSPACE PULSE</span><h3>Recent changes</h3><p>Latest activity recorded by this workspace.</p></div><button className="qph-inline-link" type="button" onClick={()=>navigateTab("activity")}>Full activity <ArrowUpRight size={15}/></button></div>
+                    {activity.length ? <div className="qph-activity-list">{activity.slice(0,6).map(item=><div key={item.id}><span><Activity size={14}/></span><div><strong>{item.action.replace(/\./g," ")}</strong><small>{item.target_type} · {new Date(item.created_at).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</small></div></div>)}</div> : <div className="qph-inline-empty"><strong>No activity recorded yet</strong><span>Changes to your workspace will be listed here.</span></div>}
+                  </section>
+                </div>
+              </div>}
 
               {tab==="payouts" && <section className="qp-panel qp-ops-panel"><div className="qp-panel-head"><div><span className="qp-eyebrow">SETTLEMENTS</span><h2>Business payouts</h2><p className="qp-panel-copy">Payout information appears after your payment-provider account is connected.</p></div><span className="qp-badge pending">{provider?.payouts_enabled?"Payouts enabled":"Not connected"}</span></div><div className="qp-ops-highlight"><span className="qp-ops-icon"><Banknote size={23}/></span><div><small>AVAILABLE PAYOUT BALANCE</small><strong>Not available yet</strong><p>QuickPay does not estimate a balance or hold merchant funds. A verified provider balance is not connected.</p></div></div><div className="qp-ops-three"><article><small>Next payout</small><strong>Not available</strong><span>Provider connection required</span></article><article><small>Last payout</small><strong>Not available</strong><span>No settlement records</span></article><article><small>Payout schedule</small><strong>Not configured</strong><span>Managed by provider</span></article></div></section>}
-              {tab==="reports" && <section className="qp-panel qp-ops-panel"><div className="qp-panel-head"><div><span className="qp-eyebrow">BUSINESS INTELLIGENCE</span><h2>Performance reports</h2><p className="qp-panel-copy">Financial totals use the complete ledger, not just the current 100-row page.</p></div><span className="qp-badge ready">Live database totals</span></div><div className="qp-ops-three"><article><small>Gross processed</small><strong>{currency(paymentSummary.grossPence)}</strong><span>Confirmed transactions</span></article><article><small>Net after refunds</small><strong>{currency(paymentSummary.netPence)}</strong><span>Gross less recorded refunds</span></article><article><small>Total transactions</small><strong>{paymentSummary.transactionCount.toLocaleString("en-GB")}</strong><span>{paymentSummary.paidCount.toLocaleString("en-GB")} paid or refunded</span></article></div><div className="qp-ops-report-note">Custom date ranges, payment-method fees, staff comparisons, location comparisons and tax/settlement exports remain to be built.</div><div className="qp-panel-head qp-ops-subhead"><div><span className="qp-eyebrow">BUSINESS ACTIVITY</span><h2>Recent changes</h2></div></div>{activity.length?<div className="qp-ops-list">{activity.slice(0,8).map(a=><article className="qp-ops-list-row" key={a.id}><div><strong>{a.action.replaceAll("."," ")}</strong><small>{a.target_type} · {new Date(a.created_at).toLocaleString("en-GB")}</small></div></article>)}</div>:<div className="qp-empty-state"><BarChart3 size={22}/><strong>No recorded activity yet</strong></div>}</section>}
+              {tab==="reports" && <section className="qp-panel qp-ops-panel"><div className="qp-panel-head"><div><span className="qp-eyebrow">BUSINESS INTELLIGENCE</span><h2>Performance reports</h2><p className="qp-panel-copy">Financial totals use the complete ledger, not just the current 100-row page.</p></div><span className="qp-badge ready">Live database totals</span></div><div className="qp-ops-three"><article><small>Gross processed</small><strong>{currency(paymentSummary.grossPence)}</strong><span>Confirmed transactions</span></article><article><small>Net after refunds</small><strong>{currency(paymentSummary.netPence)}</strong><span>Gross less recorded refunds</span></article><article><small>Total transactions</small><strong>{paymentSummary.transactionCount.toLocaleString("en-GB")}</strong><span>{paymentSummary.paidCount.toLocaleString("en-GB")} paid transactions</span></article></div><div className="qp-ops-report-note">Custom date ranges, payment-method fees, staff comparisons, location comparisons and tax/settlement exports remain to be built.</div><div className="qp-panel-head qp-ops-subhead"><div><span className="qp-eyebrow">BUSINESS ACTIVITY</span><h2>Recent changes</h2></div></div>{activity.length?<div className="qp-ops-list">{activity.slice(0,8).map(a=><article className="qp-ops-list-row" key={a.id}><div><strong>{a.action.replace(/\./g," ")}</strong><small>{a.target_type} · {new Date(a.created_at).toLocaleString("en-GB")}</small></div></article>)}</div>:<div className="qp-empty-state"><BarChart3 size={22}/><strong>No recorded activity yet</strong></div>}</section>}
               {tab==="customers" && <section className="qp-panel qp-ops-panel"><div className="qp-panel-head"><div><span className="qp-eyebrow">CUSTOMER DIRECTORY</span><h2>Customers</h2><p className="qp-panel-copy">Derived from customer email addresses attached to confirmed payment records.</p></div><span className="qp-badge ready">{customers.length} identified</span></div>{customers.length?<div className="qp-table-wrap"><table className="qp-payments-table"><thead><tr><th>Customer</th><th>Transactions</th><th>Gross paid</th><th>Refunded</th><th>Last payment</th></tr></thead><tbody>{customers.map(c=><tr key={c.customer_email}><td><strong>{c.customer_email}</strong></td><td>{c.transaction_count}</td><td><strong>{currency(c.gross_pence)}</strong></td><td>{currency(c.refunded_pence)}</td><td>{c.last_paid_at?new Date(c.last_paid_at).toLocaleDateString("en-GB"):"—"}</td></tr>)}</tbody></table></div>:<div className="qp-empty-state"><Users size={24}/><strong>No customer records</strong><span>Customers appear after a confirmed payment includes an email address.</span></div>}<p className="qp-ops-report-note">Standalone customer profiles, notes and marketing preferences are not active yet.</p></section>}
-              {tab==="qr" && <section className="qp-panel qp-ops-panel"><div className="qp-panel-head"><div><span className="qp-eyebrow">QR MANAGEMENT</span><h2>Individual QR codes</h2><p className="qp-panel-copy">Every active employee has a unique public QR destination.</p></div><span className="qp-badge ready">{overview?.metrics.activeQrCodes||0} active</span></div>{staff.length?<div className="qp-ops-card-grid">{staff.map(person=><article className="qp-ops-card" key={person.id}><div className="qp-ops-card-top"><span className="qp-avatar">{person.display_name.slice(0,1).toUpperCase()}</span><span className={"qp-badge "+(person.qr?.active&&person.active?"ready":"paused")}>{person.qr?.active&&person.active?"Active":"Paused"}</span></div><h3>{person.display_name}</h3><p>{person.job_title||"Staff member"}</p>{person.qr?.active&&<button className="qp-secondary-button" onClick={()=>setQrPreview(person)}><QrCode size={15}/> Preview QR</button>}</article>)}</div>:<div className="qp-empty-state"><QrCode size={24}/><strong>Add staff to create QR codes</strong><button className="qp-primary-button" onClick={()=>setTab("team")}>Open team</button></div>}<p className="qp-ops-report-note">QR preview and SVG download are supported. Print templates, PNG export, regeneration history, scan analytics and location assignment remain outstanding.</p></section>}
+              {tab==="qr" && <section className="qp-panel qp-ops-panel"><div className="qp-panel-head"><div><span className="qp-eyebrow">QR MANAGEMENT</span><h2>Individual QR codes</h2><p className="qp-panel-copy">Each active team member has a unique public QR destination. Removed team members are excluded.</p></div><span className="qp-badge ready">{overview?.metrics.activeQrCodes||0} active</span></div>{staff.some(person=>!person.removed_at)?<div className="qp-ops-card-grid">{staff.filter(person=>!person.removed_at).map(person=><article className="qp-ops-card" key={person.id}><div className="qp-ops-card-top"><span className="qp-avatar">{person.display_name.slice(0,1).toUpperCase()}</span><span className={"qp-badge "+(person.qr?.active&&person.active?"ready":"paused")}>{person.qr?.active&&person.active?"Active":"Paused"}</span></div><h3>{person.display_name}</h3><p>{person.job_title||"Staff member"}</p>{person.qr?.active&&<button className="qp-secondary-button" onClick={()=>setQrPreview(person)}><QrCode size={15}/> Preview QR</button>}</article>)}</div>:<div className="qp-empty-state"><QrCode size={24}/><strong>Add staff to create QR codes</strong><button className="qp-primary-button" onClick={()=>navigateTab("team")}>Open team</button></div>}<p className="qp-ops-report-note">QR preview and SVG download are supported. Print templates, PNG export, regeneration history, scan analytics and location assignment remain outstanding.</p></section>}
               {tab==="links" && <section className="qp-panel qp-ops-panel"><div className="qp-panel-head"><div><span className="qp-eyebrow">PAYMENT LINKS</span><h2>Share a payment request</h2><p className="qp-panel-copy">Create reusable fixed-price or customer-choice links. Checkout is not active yet.</p></div><span className="qp-badge pending">Checkout inactive</span></div>{!isManager&&<form className="qp-operation-form" onSubmit={e=>void submitOperation(e,"payment_link")}><label>Title<input required minLength={2} value={linkForm.title} onChange={e=>setLinkForm({...linkForm,title:e.target.value})}/></label><label>Amount type<select value={linkForm.amountMode} onChange={e=>setLinkForm({...linkForm,amountMode:e.target.value})}><option value="fixed">Fixed amount</option><option value="customer_choice">Customer chooses</option></select></label>{linkForm.amountMode==="fixed"?<label>Amount (£)<input required type="number" min="0.50" step="0.01" value={linkForm.amount} onChange={e=>setLinkForm({...linkForm,amount:e.target.value})}/></label>:<><label>Minimum (£)<input type="number" min="0.50" step="0.01" value={linkForm.minimum} onChange={e=>setLinkForm({...linkForm,minimum:e.target.value})}/></label><label>Maximum (£)<input type="number" min="0.50" step="0.01" value={linkForm.maximum} onChange={e=>setLinkForm({...linkForm,maximum:e.target.value})}/></label></>}<label>Expiry date<input type="date" value={linkForm.expiresAt} onChange={e=>setLinkForm({...linkForm,expiresAt:e.target.value})}/></label><label className="qp-check-field"><input type="checkbox" checked={linkForm.allowTips} onChange={e=>setLinkForm({...linkForm,allowTips:e.target.checked})}/> Allow tips</label><label className="qp-field-wide">Description<input value={linkForm.description} onChange={e=>setLinkForm({...linkForm,description:e.target.value})}/></label><button className="qp-primary-button" type="submit" disabled={busy}>Create link <ArrowUpRight size={16}/></button></form>}{paymentLinks.length?<div className="qp-ops-list">{paymentLinks.map(link=><article className="qp-ops-list-row" key={link.id}><div><strong>{link.title}</strong><small>{link.amount_mode==="fixed"?currency(link.amount_pence||0):"Customer chooses amount"}</small><code>/link/{link.public_token}</code></div><span className={"qp-badge "+(link.active?"ready":"paused")}>{link.active?"Active":"Paused"}</span><div className="qp-ops-row-actions"><button className="qp-text-button" onClick={()=>void navigator.clipboard.writeText(window.location.origin+"/link/"+link.public_token)}>Copy</button>{!isManager&&<button className="qp-text-button" onClick={()=>void toggleOperation("payment_link",link.id,!link.active)}>{link.active?"Pause":"Activate"}</button>}<button className="qp-icon-button" onClick={()=>void deleteOperation("payment_link",link.id)} aria-label="Delete link"><Trash2 size={15}/></button></div></article>)}</div>:<div className="qp-empty-state"><Link2 size={24}/><strong>No payment links</strong></div>}</section>}
               {tab==="products" && <section className="qp-panel qp-ops-panel"><div className="qp-panel-head"><div><span className="qp-eyebrow">PRODUCT CATALOGUE</span><h2>Products and services</h2><p className="qp-panel-copy">Build a catalogue for future checkout, invoices and POS tools.</p></div><span className="qp-badge ready">{products.length} items</span></div>{!isManager&&<form className="qp-operation-form" onSubmit={e=>void submitOperation(e,"product")}><label>Name<input required minLength={2} value={productForm.name} onChange={e=>setProductForm({...productForm,name:e.target.value})}/></label><label>Price (£)<input required type="number" min="0" step="0.01" value={productForm.price} onChange={e=>setProductForm({...productForm,price:e.target.value})}/></label><label>Category<input value={productForm.category} onChange={e=>setProductForm({...productForm,category:e.target.value})}/></label><label>SKU<input value={productForm.sku} onChange={e=>setProductForm({...productForm,sku:e.target.value})}/></label><label>Stock quantity<input type="number" min="0" value={productForm.stock} onChange={e=>setProductForm({...productForm,stock:e.target.value})}/></label><button className="qp-primary-button" type="submit" disabled={busy}>Add item <Plus size={16}/></button></form>}{products.length?<div className="qp-ops-card-grid">{products.map(product=><article className="qp-ops-card" key={product.id}><div className="qp-ops-card-top"><span className="qp-ops-icon"><Package size={18}/></span><span className={"qp-badge "+(product.active?"ready":"paused")}>{product.active?"Active":"Paused"}</span></div><h3>{product.name}</h3><p>{product.category||"Uncategorised"}{product.sku?" · "+product.sku:""}</p><strong className="qp-ops-price">{currency(product.price_pence)}</strong><small>{product.track_inventory?"Stock: "+(product.stock_quantity??0):"Inventory not tracked"}</small><div className="qp-ops-card-actions"><button className="qp-text-button" onClick={()=>void toggleOperation("product",product.id,!product.active)}>{product.active?"Pause":"Activate"}</button><button className="qp-icon-button" onClick={()=>void deleteOperation("product",product.id)} aria-label="Delete product"><Trash2 size={15}/></button></div></article>)}</div>:<div className="qp-empty-state"><Package size={24}/><strong>Catalogue is empty</strong></div>}</section>}
               {tab==="invoices" && <section className="qp-panel qp-ops-panel"><div className="qp-panel-head"><div><span className="qp-eyebrow">INVOICING</span><h2>Invoices</h2><p className="qp-panel-copy">Create draft invoices. PDF generation, sending and payment collection are not enabled.</p></div><span className="qp-badge pending">Drafts only</span></div>{!isManager&&<form className="qp-operation-form" onSubmit={e=>void submitOperation(e,"invoice")}><label>Customer name<input required minLength={2} value={invoiceForm.customerName} onChange={e=>setInvoiceForm({...invoiceForm,customerName:e.target.value})}/></label><label>Customer email<input type="email" value={invoiceForm.customerEmail} onChange={e=>setInvoiceForm({...invoiceForm,customerEmail:e.target.value})}/></label><label>Subtotal (£)<input required type="number" min="0" step="0.01" value={invoiceForm.subtotal} onChange={e=>setInvoiceForm({...invoiceForm,subtotal:e.target.value})}/></label><label>Tax (£)<input type="number" min="0" step="0.01" value={invoiceForm.tax} onChange={e=>setInvoiceForm({...invoiceForm,tax:e.target.value})}/></label><label>Total (£)<input required type="number" min="0" step="0.01" value={invoiceForm.total} onChange={e=>setInvoiceForm({...invoiceForm,total:e.target.value})}/></label><label>Due date<input type="date" value={invoiceForm.dueDate} onChange={e=>setInvoiceForm({...invoiceForm,dueDate:e.target.value})}/></label><button className="qp-primary-button" type="submit" disabled={busy}>Save draft <FileText size={16}/></button></form>}{invoices.length?<div className="qp-table-wrap"><table className="qp-payments-table"><thead><tr><th>Invoice</th><th>Customer</th><th>Total</th><th>Due</th><th>Status</th><th>Action</th></tr></thead><tbody>{invoices.map(inv=><tr key={inv.id}><td><strong>{inv.invoice_number}</strong></td><td>{inv.customer_name}<small>{inv.customer_email||"No email"}</small></td><td><strong>{currency(inv.total_amount_pence)}</strong></td><td>{inv.due_date||"—"}</td><td><span className="qp-payment-status pending">{inv.status}</span></td><td>{inv.status==="draft"&&!isManager&&<button className="qp-icon-button" onClick={()=>void deleteOperation("invoice",inv.id)} aria-label="Delete draft invoice"><Trash2 size={15}/></button>}</td></tr>)}</tbody></table></div>:<div className="qp-empty-state"><FileText size={24}/><strong>No invoices yet</strong></div>}</section>}
               {tab==="locations" && <section className="qp-panel qp-ops-panel"><div className="qp-panel-head"><div><span className="qp-eyebrow">LOCATION MANAGEMENT</span><h2>Business locations</h2><p className="qp-panel-copy">Manage branches, addresses and default location.</p></div><span className="qp-badge ready">{locations.length} locations</span></div>{!isManager&&<form className="qp-operation-form" onSubmit={e=>void submitOperation(e,"location")}><label>Location name<input required minLength={2} value={locationForm.name} onChange={e=>setLocationForm({...locationForm,name:e.target.value})}/></label><label>Phone<input type="tel" value={locationForm.phone} onChange={e=>setLocationForm({...locationForm,phone:e.target.value})}/></label><label>Email<input type="email" value={locationForm.email} onChange={e=>setLocationForm({...locationForm,email:e.target.value})}/></label><label>Address<input value={locationForm.addressLine1} onChange={e=>setLocationForm({...locationForm,addressLine1:e.target.value})}/></label><label>City<input value={locationForm.city} onChange={e=>setLocationForm({...locationForm,city:e.target.value})}/></label><label>Postcode<input value={locationForm.postcode} onChange={e=>setLocationForm({...locationForm,postcode:e.target.value})}/></label><button className="qp-primary-button" type="submit" disabled={busy}>Add location <Plus size={16}/></button></form>}<div className="qp-ops-card-grid">{locations.map(loc=><article className="qp-ops-card" key={loc.id}><div className="qp-ops-card-top"><span className="qp-ops-icon"><MapPin size={18}/></span><span className={"qp-badge "+(loc.active?"ready":"paused")}>{loc.active?"Active":"Paused"}</span></div><h3>{loc.name}</h3><p>{[loc.address_line_1,loc.city,loc.postcode].filter(Boolean).join(", ")||"Address not supplied"}</p>{loc.is_default&&<small className="qp-default-label">DEFAULT LOCATION</small>}<div className="qp-ops-card-actions">{!loc.is_default&&loc.active&&<button className="qp-text-button" onClick={()=>void setDefaultLocation(loc.id)}>Make default</button>}<button className="qp-text-button" onClick={()=>void toggleOperation("location",loc.id,!loc.active)}>{loc.active?"Pause":"Reactivate"}</button></div></article>)}</div><p className="qp-ops-report-note">Staff assignment, opening hours, branch QR codes and location reporting need dedicated workflows.</p></section>}
               {tab==="team" && <section className="qp-panel">
-                <div className="qp-panel-head"><div><span className="qp-eyebrow">TEAM MANAGEMENT</span><h2>Your staff</h2><p className="qp-panel-copy">Each employee receives a unique Staff ID, private passcode and individual QR profile.</p></div><span className="qp-badge ready">{staff.length} staff</span></div>
+                <div className="qp-panel-head"><div><span className="qp-eyebrow">TEAM MANAGEMENT</span><h2>Your staff</h2><p className="qp-panel-copy">Each employee receives a unique Staff ID, private passcode and individual QR profile.</p></div><span className="qp-badge ready">{staff.filter(person=>!person.removed_at).length} active people</span></div>
                 {!isManager && <form className="qp-inline-form qp-staff-create-form" onSubmit={inviteStaff}>
                   <label>Full name <b>Required</b><input value={staffName} onChange={e=>setStaffName(e.target.value)} required minLength={2} maxLength={100} placeholder="First and last name"/></label>
                   <label>Job title / team <span>Optional</span><input value={staffJobTitle} onChange={e=>setStaffJobTitle(e.target.value)} maxLength={80} placeholder="e.g. Store assistant"/></label>
@@ -787,19 +956,24 @@ export default function BusinessDashboardPage() {
                 {!isManager && createdStaffAccess && <div className="qp-new-staff-access"><span className="qp-new-staff-icon"><ShieldCheck size={18}/></span><div><strong>{createdStaffAccess.displayName} is ready to sign in</strong><p>This is the only time the PIN is displayed. Share these credentials privately with the employee.</p><code>Staff ID: {createdStaffAccess.username}</code><code>Temporary PIN: {createdStaffAccess.pin}</code></div><button type="button" className="qp-secondary-button" onClick={()=>void navigator.clipboard.writeText(`Staff ID: ${createdStaffAccess.username}\nTemporary PIN: ${createdStaffAccess.pin}`).then(()=>setNotice("Staff login credentials copied."))}><ArrowUpRight size={14}/> Copy credentials</button></div>}
                 {staff.length===0 ? <div className="qp-empty-state"><Users size={25}/><strong>No staff added yet</strong><span>Add your first employee to create their individual QR code.</span></div> : <>
                   <div className="qp-staff-toolbar">
-                    <div><span className="qp-eyebrow">STAFF DIRECTORY</span><strong>{staff.length} {staff.length===1?"profile":"profiles"}</strong></div>
-                    <label className="qp-staff-search"><Search size={16}/><input value={staffSearch} onChange={e=>setStaffSearch(e.target.value)} placeholder="Search name, Staff ID or location…" aria-label="Search staff directory"/></label>
+                    <div><span className="qp-eyebrow">PEOPLE DIRECTORY</span><strong>{staff.filter(person=>!person.removed_at).length} active · {staff.filter(person=>person.removed_at).length} removed</strong></div>
+                    <div className="qp-staff-filters">
+                      <label className="qp-staff-search"><Search size={16}/><input value={staffSearch} onChange={e=>setStaffSearch(e.target.value)} placeholder="Search name, Staff ID or location…" aria-label="Search people directory"/></label>
+                      <select className="qp-staff-filter" value={staffStatusFilter} onChange={event=>setStaffStatusFilter(event.target.value as typeof staffStatusFilter)} aria-label="Filter people by access status"><option value="all">All people</option><option value="active">Active</option><option value="paused">Paused</option><option value="removed">Removed</option></select>
+                    </div>
                   </div>
                   {filteredStaff.length===0 ? <div className="qp-empty-state"><Search size={22}/><strong>No matching staff</strong><span>Try another name, Staff ID or assigned location.</span></div> :
                     <div className="qp-staff-grid">{filteredStaff.map(person=><article className="qp-staff-card" key={person.id}>
-                      <div className="qp-staff-card-heading"><span className="qp-avatar">{person.display_name.slice(0,1).toUpperCase()}</span><div><h3>{person.display_name}</h3><p>{person.job_title || "Staff member"}</p></div><span className={"qp-badge "+(person.active?"ready":"paused")}>{person.active?"Active":"Paused"}</span></div>
+                      <div className="qp-staff-card-heading"><span className="qp-avatar">{person.display_name.slice(0,1).toUpperCase()}</span><div><h3>{person.display_name}</h3><p>{person.job_title || "Staff member"}</p></div><span className={"qp-badge "+(person.removed_at?"removed":person.active?"ready":"paused")}>{person.removed_at?"Removed":person.active?"Active":"Paused"}</span></div>
                       <div className="qp-staff-login-id"><span>STAFF LOGIN ID</span><strong>{person.username || "Not assigned"}</strong><button type="button" aria-label={`Copy Staff ID for ${person.display_name}`} onClick={()=>{if(person.username)void navigator.clipboard.writeText(person.username).then(()=>setNotice("Staff ID copied."));}}><ArrowUpRight size={13}/></button></div>
                       <div className="qp-staff-meta"><span>{person.email || "No work email"}</span><span>{person.location_name || "No location assigned"}</span><span>Added {new Date(person.created_at).toLocaleDateString("en-GB")}</span></div>
                       <div className="qp-staff-card-actions">
                         {person.qr?.active ? <button className="qp-secondary-button" onClick={()=>setQrPreview(person)}><QrCode size={15}/> QR code</button> : <span className="qp-muted-label">QR unavailable</span>}
-                        {!isManager && <button className="qp-icon-button" type="button" onClick={()=>openStaffEditor(person)} aria-label={`Edit ${person.display_name}`} title="Edit staff details"><Pencil size={15}/></button>}
-                        {!isManager && <button className="qp-icon-button" type="button" onClick={()=>void resetStaffPasscode(person)} disabled={busy} aria-label={`Reset passcode for ${person.display_name}`} title="Reset passcode"><KeyRound size={15}/></button>}
-                        {!isManager && <button className="qp-staff-toggle" disabled={busy} onClick={()=>void toggleStaff(person)}>{person.active?"Pause access":"Reactivate"}</button>}
+                        {!isManager && !person.removed_at && <button className="qp-icon-button" type="button" onClick={()=>openStaffEditor(person)} aria-label={`Edit ${person.display_name}`} title="Edit staff details"><Pencil size={15}/></button>}
+                        {!isManager && !person.removed_at && <button className="qp-icon-button" type="button" onClick={()=>void resetStaffPasscode(person)} disabled={busy} aria-label={`Reset passcode for ${person.display_name}`} title="Reset passcode"><KeyRound size={15}/></button>}
+                        {!isManager && !person.removed_at && <button className="qp-staff-toggle" disabled={busy} onClick={()=>void toggleStaff(person)}>{person.active?"Pause access":"Reactivate"}</button>}
+                        {!isManager && !person.removed_at && <button className="qp-staff-remove" type="button" disabled={busy} onClick={()=>setRemovedStaffCandidate(person)}><Trash2 size={14}/> Remove</button>}
+                        {!isManager && person.removed_at && <button className="qp-secondary-button" type="button" disabled={busy} onClick={()=>void restoreStaffMember(person)}>Restore staff access</button>}
                       </div>
                     </article>)}</div>}
                 </>}              </section>}
@@ -829,6 +1003,23 @@ export default function BusinessDashboardPage() {
                   {filteredPayments.length===0 && <div className="qp-filter-empty">No transactions match these filters.</div>}
                   <div className="qp-pagination"><span>Page {paymentPage} · {paymentTotal.toLocaleString("en-GB")} total records</span><div><button className="qp-secondary-button" type="button" disabled={busy||paymentPage<=1} onClick={()=>void changePaymentPage(paymentPage-1)}>Previous</button><button className="qp-secondary-button" type="button" disabled={busy||paymentPage*100>=paymentTotal} onClick={()=>void changePaymentPage(paymentPage+1)}>Next</button></div></div>
                 </>}
+              </section>}
+
+              {tab==="activity" && <section className="qp-panel qp-activity-page">
+                <div className="qp-panel-head"><div><span className="qp-eyebrow">AUDIT TRAIL</span><h2>Workspace activity</h2><p className="qp-panel-copy">A record of staff and business changes saved by the workspace.</p></div><span className="qp-badge ready">{activity.length} recent events</span></div>
+                {activity.length ? <div className="qph-full-activity">{activity.map(item=><article key={item.id}><span><Activity size={16}/></span><div><strong>{item.action.replace(/\./g," ")}</strong><p>{item.target_type}{item.target_id?" · "+item.target_id.slice(0,12):""}</p></div><time>{new Date(item.created_at).toLocaleString("en-GB")}</time></article>)}</div> : <div className="qp-empty-state"><Activity size={24}/><strong>No activity recorded yet</strong><span>When someone changes business or team settings, it will be listed here.</span></div>}
+                <p className="qph-note">This view currently shows the latest 30 audit events available from the database.</p>
+              </section>}
+
+              {tab==="account" && <section className="qp-panel qp-account-page">
+                <div className="qp-panel-head"><div><span className="qp-eyebrow">PERSONAL ACCESS</span><h2>Account &amp; security</h2><p className="qp-panel-copy">Manage the account you use to access QuickPay and review the controls around it.</p></div><span className="qp-section-icon"><ShieldCheck size={19}/></span></div>
+                <div className="qph-account-grid">
+                  <article><small>SIGNED-IN EMAIL</small><strong>{accountEmail||"Email unavailable"}</strong><span>Owner account</span></article>
+                  <article><small>WORKSPACE ACCESS</small><strong>{business?.role||"—"}</strong><span>{business?.name||"No selected business"}</span></article>
+                  <article><small>SECURITY</small><strong>Password protected</strong><span>Re-authentication is required before destructive actions.</span></article>
+                </div>
+                <div className="qph-security-note"><ShieldCheck size={18}/><div><strong>Keep access personal</strong><p>Do not share your owner password. Give staff their own Staff ID and passcode, and remove access when they leave the business.</p></div></div>
+                <div className="qph-danger-zone"><div><span className="qph-overline">DANGER ZONE</span><h3>Delete your QuickPay account</h3><p>Account deletion is blocked while you own or belong to a business workspace, or where your staff identity is required to preserve payment history. Financial records are never deleted as part of this action.</p></div><button className="qph-danger-button" type="button" onClick={()=>{setAccountDeleteEmail("");setAccountDeletePhrase("");setAccountDeletePassword("");setAccountDeleteOpen(true);}}>Delete account <Trash2 size={15}/></button></div>
               </section>}
 
               {tab==="tax" && <section className="qp-panel qp-form-panel">
@@ -869,11 +1060,49 @@ export default function BusinessDashboardPage() {
                   </div>
                   <button className="qp-primary-button" type="submit" disabled={busy || isManager}>Save business profile <ArrowUpRight size={17}/></button>
                 </form>
+                {isOwner && <div className="qph-danger-zone qph-business-danger"><div><span className="qph-overline">DANGER ZONE</span><h3>Close this business workspace</h3><p>Available only when there are no payment records, issued invoices or connected provider accounts. Staff access is disabled and personal details are removed. Financial history is never silently erased.</p></div><button className="qph-danger-button" type="button" onClick={()=>{setBusinessDeleteName("");setBusinessDeletePhrase("");setBusinessDeletePassword("");setBusinessDeleteOpen(true);}}>Delete business <Trash2 size={15}/></button></div>}
               </section>}
             </>
           )}
         </div>
       </section>
+
+      {removedStaffCandidate && <div className="qp-modal-backdrop" role="presentation" onClick={()=>setRemovedStaffCandidate(null)}><section className="qp-editor-modal qp-danger-modal" role="dialog" aria-modal="true" aria-labelledby="qp-remove-staff-title" onClick={event=>event.stopPropagation()}>
+        <button className="qp-modal-close" type="button" onClick={()=>setRemovedStaffCandidate(null)} aria-label="Close"><X size={18}/></button>
+        <span className="qp-danger-icon"><Trash2 size={19}/></span><span className="qp-eyebrow">PEOPLE / ACCESS CONTROL</span>
+        <h2 id="qp-remove-staff-title">Remove {removedStaffCandidate.display_name}?</h2>
+        <p>Their QuickPay staff access and QR destination will be disabled. Their name and contact details are removed from the active team directory, but past payment attribution is retained for accurate records.</p>
+        <div className="qph-impact-list"><span>Sign-in access stops</span><span>QR code is disabled</span><span>Past transactions remain attributed</span></div>
+        <div className="qp-editor-actions"><button className="qp-secondary-button" type="button" onClick={()=>setRemovedStaffCandidate(null)}>Keep staff member</button><button className="qph-danger-button" type="button" onClick={()=>void removeStaffMember(removedStaffCandidate)} disabled={busy}>{busy?"Removing…":"Remove from team"} <Trash2 size={14}/></button></div>
+      </section></div>}
+
+      {businessDeleteOpen && business && <div className="qp-modal-backdrop" role="presentation" onClick={()=>setBusinessDeleteOpen(false)}><section className="qp-editor-modal qp-danger-modal qp-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="qp-delete-business-title" onClick={event=>event.stopPropagation()}>
+        <button className="qp-modal-close" type="button" onClick={()=>setBusinessDeleteOpen(false)} aria-label="Close"><X size={18}/></button>
+        <span className="qp-danger-icon"><Trash2 size={19}/></span><span className="qp-eyebrow">IRREVERSIBLE WORKSPACE ACTION</span>
+        <h2 id="qp-delete-business-title">Delete {business.name}</h2>
+        <p>This closes the business workspace, removes its catalogue, locations, links and settings, disables its staff accounts and removes QR destinations. It is blocked if payment history, issued invoices or a connected provider account exists.</p>
+        <form className="qp-editor-form" onSubmit={deleteBusinessWorkspace}>
+          <label>Type the business name exactly<input value={businessDeleteName} onChange={event=>setBusinessDeleteName(event.target.value)} required autoComplete="off" placeholder={business.name}/></label>
+          <label>Type DELETE BUSINESS<input value={businessDeletePhrase} onChange={event=>setBusinessDeletePhrase(event.target.value)} required autoComplete="off" placeholder="DELETE BUSINESS"/></label>
+          <label>Confirm your password<input type="password" value={businessDeletePassword} onChange={event=>setBusinessDeletePassword(event.target.value)} required autoComplete="current-password" placeholder="Your owner account password"/></label>
+          <p className="qph-confirm-footnote">Your password is checked directly with QuickPay authentication. It is not stored by this page.</p>
+          <div className="qp-editor-actions"><button className="qp-secondary-button" type="button" onClick={()=>setBusinessDeleteOpen(false)}>Cancel</button><button className="qph-danger-button" type="submit" disabled={busy||businessDeleteName!==business.name||businessDeletePhrase!=="DELETE BUSINESS"||!businessDeletePassword}>{busy?"Closing workspace…":"Delete business"} <Trash2 size={14}/></button></div>
+        </form>
+      </section></div>}
+
+      {accountDeleteOpen && <div className="qp-modal-backdrop" role="presentation" onClick={()=>setAccountDeleteOpen(false)}><section className="qp-editor-modal qp-danger-modal qp-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="qp-delete-account-title" onClick={event=>event.stopPropagation()}>
+        <button className="qp-modal-close" type="button" onClick={()=>setAccountDeleteOpen(false)} aria-label="Close"><X size={18}/></button>
+        <span className="qp-danger-icon"><ShieldCheck size={19}/></span><span className="qp-eyebrow">ACCOUNT CLOSURE</span>
+        <h2 id="qp-delete-account-title">Delete your QuickPay account</h2>
+        <p>This is separate from closing a business. You must first close or transfer every business workspace and leave any team you belong to. If a staff identity is required by payment history, deletion is blocked so financial records remain accurate.</p>
+        <form className="qp-editor-form" onSubmit={deleteQuickPayAccount}>
+          <label>Confirm account email<input type="email" value={accountDeleteEmail} onChange={event=>setAccountDeleteEmail(event.target.value)} required autoComplete="email" placeholder={accountEmail}/></label>
+          <label>Type DELETE MY ACCOUNT<input value={accountDeletePhrase} onChange={event=>setAccountDeletePhrase(event.target.value)} required autoComplete="off" placeholder="DELETE MY ACCOUNT"/></label>
+          <label>Confirm your password<input type="password" value={accountDeletePassword} onChange={event=>setAccountDeletePassword(event.target.value)} required autoComplete="current-password" placeholder="Your QuickPay password"/></label>
+          <p className="qph-confirm-footnote">Deleting the login does not override legal financial-record retention. Records that must be kept are not erased by this action.</p>
+          <div className="qp-editor-actions"><button className="qp-secondary-button" type="button" onClick={()=>setAccountDeleteOpen(false)}>Cancel</button><button className="qph-danger-button" type="submit" disabled={busy||accountDeleteEmail.toLowerCase()!==(accountEmail||"").toLowerCase()||accountDeletePhrase!=="DELETE MY ACCOUNT"||!accountDeletePassword}>{busy?"Deleting account…":"Delete my account"} <Trash2 size={14}/></button></div>
+        </form>
+      </section></div>}
 
       {staffEditor && <div className="qp-modal-backdrop" role="presentation" onClick={()=>setStaffEditor(null)}><section className="qp-editor-modal" role="dialog" aria-modal="true" aria-labelledby="qp-staff-editor-title" onClick={event=>event.stopPropagation()}>
         <button className="qp-modal-close" type="button" onClick={()=>setStaffEditor(null)} aria-label="Close"><X size={18}/></button>
@@ -916,7 +1145,7 @@ export default function BusinessDashboardPage() {
       {commandOpen && <div className="qp-command-backdrop" role="presentation" onClick={()=>setCommandOpen(false)}><section className="qp-command-palette" role="dialog" aria-modal="true" aria-label="Quick navigation" onClick={event=>event.stopPropagation()}>
         <div className="qp-command-input"><Search size={19}/><input ref={commandInputRef} value={commandQuery} onChange={event=>setCommandQuery(event.target.value)} placeholder="Where would you like to go?" aria-label="Search workspace sections"/><kbd>ESC</kbd></div>
         <div className="qp-command-results"><span className="qp-command-caption">WORKSPACE SECTIONS</span>
-          {tabs.filter(item=>`${item.label} ${item.id}`.toLowerCase().includes(commandQuery.trim().toLowerCase())).map(item=><button type="button" key={item.id} onClick={()=>{setTab(item.id);setCommandOpen(false);setQrPreview(null);setMobileNavOpen(false);}}>
+          {tabs.filter(item=>`${item.label} ${item.id}`.toLowerCase().includes(commandQuery.trim().toLowerCase())).map(item=><button type="button" key={item.id} onClick={()=>{navigateTab(item.id);setCommandOpen(false);setQrPreview(null);setMobileNavOpen(false);}}>
             <span className="qp-command-result-icon"><item.icon size={17}/></span><strong>{item.label}</strong><small>{navGroups.find(group=>group.items.some(nav=>nav.id===item.id))?.label}</small><ArrowUpRight size={15}/>
           </button>)}
           {!tabs.some(item=>`${item.label} ${item.id}`.toLowerCase().includes(commandQuery.trim().toLowerCase())) && <p className="qp-command-empty">No matching section. Try payments, team, products or reports.</p>}
