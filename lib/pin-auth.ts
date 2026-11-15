@@ -23,8 +23,12 @@ export function verifyPin(pin: string, stored: string | null | undefined) {
   } catch { return false; }
 }
 
-export function createPinSession(profileId: string) {
-  const payload = Buffer.from(JSON.stringify({ sub: profileId, exp: Math.floor(Date.now() / 1000) + 12 * 60 * 60 })).toString("base64url");
+export function createPinSession(profileId: string, pinUpdatedAt: string | null = null) {
+  const payload = Buffer.from(JSON.stringify({
+    sub: profileId,
+    pinUpdatedAt,
+    exp: Math.floor(Date.now() / 1000) + 12 * 60 * 60
+  })).toString("base64url");
   const signature = createHmac("sha256", secret()).update(payload).digest("base64url");
   return `${payload}.${signature}`;
 }
@@ -36,9 +40,11 @@ export function verifyPinSession(token: string) {
     const expected = createHmac("sha256", secret()).update(payload).digest();
     const actual = Buffer.from(signature, "base64url");
     if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) return null;
-    const decoded = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as { sub?: string; exp?: number };
+    const decoded = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as {
+      sub?: string; pinUpdatedAt?: string | null; exp?: number
+    };
     if (!decoded.sub || !decoded.exp || decoded.exp < Math.floor(Date.now() / 1000)) return null;
-    return decoded.sub;
+    return { id: decoded.sub, pinUpdatedAt: decoded.pinUpdatedAt ?? null };
   } catch { return null; }
 }
 
