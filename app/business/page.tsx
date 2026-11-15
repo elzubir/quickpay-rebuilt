@@ -32,6 +32,7 @@ export default function BusinessAccessPage() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.get("mode") === "login") setMode("login");
+    if (params.get("mode") === "signup") setMode("signup");
     if (params.get("confirmed") === "1") setMessage("Email confirmed. You can now sign in to create your business workspace.");
     try {
       const auth = getSupabaseBrowserClient();
