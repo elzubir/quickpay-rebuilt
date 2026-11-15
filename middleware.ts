@@ -5,22 +5,36 @@ export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request });
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-
   if (!url || !key) return response;
 
   const supabase = createServerClient(url, key, {
+    cookieOptions: {
+      path: "/",
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      maxAge: 60 * 60 * 24 * 30
+    },
     cookies: {
-      getAll() { return request.cookies.getAll(); },
-      setAll(cookiesToSet) {
+      getAll() {
+        return request.cookies.getAll();
+      },
+      setAll(cookiesToSet, headers) {
         cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
         response = NextResponse.next({ request });
-        cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+        cookiesToSet.forEach(({ name, value, options }) => {
+          response.cookies.set(name, value, options);
+        });
+        Object.entries(headers || {}).forEach(([name, value]) => {
+          response.headers.set(name, value);
+        });
+        response.headers.set("Cache-Control", "private, no-store, max-age=0");
+        response.headers.set("Pragma", "no-cache");
       }
     }
   });
 
-  // Refresh before the page renders. This keeps the browser and server cookie
-  // copies in sync; protected API routes still verify the bearer token directly.
+  // Validate/refresh the cookie-backed Supabase session before rendering.
+  // API routes still verify their bearer tokens and the server-side device registry.
   await supabase.auth.getClaims();
   return response;
 }
