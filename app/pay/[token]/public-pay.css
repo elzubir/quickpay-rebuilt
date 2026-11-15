@@ -1,68 +1,8 @@
-/* QuickPay public QR destination */
-.qp-public-pay {
-  min-height: 100svh;
-  display: grid;
-  place-items: center;
-  padding: 28px 18px;
-  background:
-    radial-gradient(ellipse at 50% 0%, #e5f0df 0, transparent 42%),
-    #f5f8f3;
-  color: #12251b;
-  font-family: "Inter", sans-serif;
-}
-.qp-public-pay-card {
-  width: min(100%, 470px);
-  padding: clamp(25px, 5vw, 38px);
-  border: 1px solid #dbe5db;
-  border-radius: 19px;
-  background: #fff;
-  box-shadow: 0 22px 65px #173b2513;
-  text-align: center;
-}
-.qp-public-pay-logo {
-  width: 60px;
-  height: 60px;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  margin: 0 auto 19px;
-  border: 1px solid #dbe8d8;
-  border-radius: 16px;
-  background: #e8f2e5;
-  color: #0b704b;
-}
-.qp-public-pay-logo img { width: 100%; height: 100%; padding: 7px; object-fit: contain; }
-.qp-public-pay-card h1 {
-  margin: 0 0 7px;
-  color: #12251b;
-  font: 850 clamp(23px, 5vw, 29px)/1.12 "Manrope", sans-serif;
-  letter-spacing: -.8px;
-}
-.qp-public-pay-staff { margin: 0; color: #52675a; font: 600 11px "Inter", sans-serif; }
-.qp-public-pay-divider { height: 1px; margin: 22px 0; background: #e3ebe1; }
-.qp-public-pay-state {
-  padding: 17px;
-  border: 1px solid #e8d7b4;
-  border-radius: 12px;
-  background: #fff8ea;
-  text-align: left;
-}
-.qp-public-pay-state strong {
-  display: block;
-  margin-bottom: 7px;
-  color: #63400d;
-  font: 850 12px "Manrope", sans-serif;
-}
-.qp-public-pay-state p { margin: 0; color: #584a32; font: 400 10px/1.7 "Inter", sans-serif; }
-.qp-public-pay-footer {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  color: #52675a;
-  font: 650 9px "Inter", sans-serif;
-}
-.qp-public-pay-footer svg { color: #0b704b; }
-@media (max-width: 460px) {
-  .qp-public-pay-card { padding: 24px 19px; border-radius: 15px; }
-}
+.qp-public-pay{min-height:100svh;display:grid;place-items:center;padding:28px 18px;background:radial-gradient(ellipse at 50% 0%,#e9ecff 0,transparent 44%),#f5f4ef;color:#171b32;font-family:"DM Sans",sans-serif}
+.qp-public-pay-card{position:relative;width:min(100%,500px);padding:clamp(27px,5vw,42px);border:1px solid #dce0eb;border-radius:17px;background:#fff;box-shadow:0 24px 70px #1a21421c;text-align:center}
+.qp-public-pay-logo{width:62px;height:62px;display:grid;place-items:center;overflow:hidden;margin:0 auto 20px;border:1px solid #dce1ff;border-radius:15px;background:#edf0ff;color:#405cf5}.qp-public-pay-logo img{width:100%;height:100%;padding:7px;object-fit:contain}
+.qp-public-pay-card h1{margin:0 0 8px;color:#171b32;font:700 clamp(24px,5vw,31px)/1.12 "Space Grotesk";letter-spacing:-.055em}.qp-public-pay-staff{margin:0;color:#737b93;font:600 11px "DM Sans"}
+.qp-public-pay-divider{height:1px;margin:24px 0;background:#e5e7ef}.qp-public-pay-state{padding:18px;border:1px solid #f0d0c5;border-radius:10px;background:#fff2ed;text-align:left}
+.qp-public-pay-state strong{display:block;margin-bottom:7px;color:#a64f38;font:700 12px "Space Grotesk"}.qp-public-pay-state p{margin:0;color:#795b53;font:400 10px/1.75 "DM Sans"}
+.qp-public-pay-footer{display:inline-flex;align-items:center;justify-content:center;gap:7px;color:#747c94;font:650 9px "DM Sans"}.qp-public-pay-footer svg{color:#405cf5}
+@media(max-width:460px){.qp-public-pay-card{padding:24px 19px;border-radius:13px}}
