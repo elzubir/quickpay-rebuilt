@@ -26,6 +26,8 @@ export default function PublicStaffPayPage() {
         const response = await fetch("/api/public-pay/" + encodeURIComponent(params.token));
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || "This payment profile is unavailable.");
+        // Count a scan only after the actual page has loaded, not from link previews or GET retries.
+        await fetch("/api/scan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: params.token }) });
         if (!cancelled) setProfile(data);
       } catch (e) {
         if (!cancelled) setError(e instanceof Error ? e.message : "This payment profile is unavailable.");
