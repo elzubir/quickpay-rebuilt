@@ -20,6 +20,7 @@ export async function POST(request: Request) {
     const { data: staff, error: staffError } = await staffQuery.maybeSingle();
     if (staffError) throw staffError;
     if (!staff || staff.role !== "staff") return NextResponse.json({ error: "Staff account not found." }, { status: 404 });
+    if (staff.active !== true) return NextResponse.json({ error: "Reactivate this staff account before resetting its passcode." }, { status: 409 });
 
     let pin = "";
     let digest = "";
@@ -33,7 +34,7 @@ export async function POST(request: Request) {
     }
     if (!pin) return NextResponse.json({ error: "Could not generate a unique passcode. Please try again." }, { status: 503 });
 
-    let updateQuery = ctx.db.from("staff_profiles").update({ pin_hash: hashPin(pin), pin_digest: digest }).eq("id", staffId);
+    let updateQuery = ctx.db.from("staff_profiles").update({ pin_hash: hashPin(pin), pin_digest: digest, pin_updated_at: new Date().toISOString() }).eq("id", staffId);
     updateQuery = ctx.profile.business_id ? updateQuery.eq("business_id", ctx.profile.business_id) : updateQuery.is("business_id", null);
     const { error: updateError } = await updateQuery;
     if (updateError) throw updateError;

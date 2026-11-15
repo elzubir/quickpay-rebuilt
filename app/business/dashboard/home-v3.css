@@ -134,3 +134,14 @@
 
 .qph-danger-unavailable{display:inline-flex;align-items:center;max-width:225px;padding:8px 10px;border:1px solid #ead8d4;border-radius:6px;background:#fff5f2;color:#97655e;font-size:7px;font-weight:800;line-height:1.5}
 @media(max-width:760px){.qph-danger-unavailable{max-width:none;width:100%}}
+
+/* Merchant welcome panel: clear route through the QuickPay payment journey. */
+.qph-welcome{min-height:238px}
+.qph-welcome-aside{position:relative;z-index:2;display:grid;justify-items:center;align-content:center;gap:2px;min-width:280px}
+.qph-welcome-aside .qph-welcome-status{justify-self:end}
+.qph-welcome-aside .qp-flow-illustration{margin-top:-1px}
+.qph-welcome-orbit{display:none}
+.qph-welcome-copy{max-width:570px}
+.qph-welcome-copy p{max-width:480px}
+@media(max-width:1100px){.qph-welcome-aside{min-width:250px}.qph-welcome{gap:14px}}
+@media(max-width:760px){.qph-welcome{min-height:0;gap:10px}.qph-welcome-aside{width:100%;grid-template-columns:auto 1fr;justify-items:end;align-items:center;min-width:0;gap:0}.qph-welcome-aside .qph-welcome-status{justify-self:start}.qph-welcome-aside .qp-flow-illustration{width:210px;height:100px;transform:scale(.78);transform-origin:right center;margin-right:-18px}}

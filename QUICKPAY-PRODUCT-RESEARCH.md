@@ -1,111 +1,141 @@
-# QuickPay product research and product priorities
+# QuickPay product research and release specification
 
-**Product definition:** QuickPay is a QR-led merchant operating workspace. A customer scans a staff or checkout QR, the merchant attributes the sale to the correct person/location, and the owner manages payments, people, products and business operations from one place. It should feel like a reliable payments product first, not a generic admin template.
+**Product definition:** QuickPay is a QR-led merchant operating workspace. A customer scans a staff or checkout QR, completes a secure payment through a provider, and the confirmed transaction is attributed to the correct business, person and location. The owner manages transactions, staff, branches, products and day-to-day operations from one place.
 
-**Research basis:** The structure below is informed by UK merchant products and official guidance from Square, Shopify POS, Stripe Connect and the UK Information Commissioner's Office. These are product-pattern references, not claims that QuickPay already has feature parity.
+**Research principle:** Learn from established merchant products, then keep the first release focused. QuickPay must feel dependable and understandable rather than like a generic admin template. Feature names must be truthful: saved drafts are not live checkouts, pending provider accounts are not active, and a chart must never invent money.
 
-## What a merchant platform must get right
+## Research findings
 
-### 1. Trust and money movement — essential
-- A verified merchant onboarding flow with explicit test/live states and a clear list of outstanding provider requirements.
-- Checkout that uses a regulated payment provider's hosted or embedded payment components. QuickPay must never collect raw card numbers or bank credentials in its own form.
-- A transaction ledger with stable IDs, timestamps, amount, currency, fee/refund breakdown, payment method, customer receipt details, staff attribution and location attribution.
-- Webhook-verified payment status. The browser redirect alone must never mark a payment as paid.
-- Refunds and partial refunds with permissions, reason, audit event and provider reconciliation.
-- Payout status and settlement records sourced from the provider. Never invent a balance, estimated payout date or fee.
-- Clear handling for pending, failed, paid, partially refunded, refunded, disputed and reversed transactions.
+### Square: individual team identity and location access
+Square's UK team workflow uses individual profiles and personal passcodes, lets owners select permission sets, assigns team members to locations and supports editing, deactivation and roster export. Its documentation notes that deactivated profiles can be reactivated later without losing the profile. QuickPay should follow the same core pattern: named staff identity, location-aware access, temporary pause, explicit removal, restore and audit history.
+- [Square UK — Add and manage team members](https://squareup.com/help/gb/en/article/8356-add-and-manage-team-members)
+- [Square UK — Create and edit permission sets](https://squareup.com/help/gb/en/article/5822-employee-permissions)
 
-### 2. People, permissions and locations — essential
-- Each staff member has an individual identity and personal passcode; shared logins destroy attribution.
-- Owner, administrator, manager and staff access must be distinct.
-- Permissions need to be explicit and server-enforced, not only hidden buttons. In particular, bank/provider settings, business deletion, member management, refunds and exports are high-risk actions.
-- Location assignment scopes which branch's data and operations a team member can access.
-- Invite, edit, pause, remove and restore access; generate a replacement passcode; show who made each change.
-- A staff departure should disable sign-in and public QR access immediately while preserving transaction attribution that must remain in the ledger.
+### Shopify POS: an overview that connects insight to action
+Shopify's POS overview provides gross sales, orders, discounts and returns; time filters such as Today, Last 7 days and Last 30 days; location filtering; and direct entry points to staff and location management. Its activity log helps owners review high-risk actions such as refunds and manual discounts. QuickPay's home should therefore combine a small, accurate financial snapshot, a date range, a location filter, recent transactions, business readiness and direct shortcuts.
+- [Shopify — Point of Sale overview](https://help.shopify.com/en/manual/sell-in-person/getting-started/shopify-pos-from-admin/overview)
 
-Square's UK team workflow combines personal passcodes, job details, permission sets and location assignment. Its permissions guidance says access determines what team members can see or do, with location access controlling which location's data they can manage. Shopify POS likewise uses unique staff PINs and roles, with staff actions attributed to the person using the PIN.
+### Stripe: the complete money workflow
+Stripe groups payment operations into accepting payments, processing and handling disputes, settlement and reconciliation, payouts and reporting. Its Dashboard supports searchable records, exports, real-time data, refunds and dispute review. QuickPay's Money area should follow that workflow: transaction ledger, payment detail, refund/dispute status, verified payouts, reconciliation and exports—not just decorative sales cards.
+- [Stripe — Payments features](https://stripe.com/payments/features)
 
-### 3. Day-to-day merchant operations — essential
-- A home screen showing real sales totals, net after refunds, transaction count, provider readiness and recent activity.
-- Transactions with search, date/status filters, detail view and export.
-- A QR studio for staff and location-specific QR destinations, including preview, print, download, pause and reissue.
-- A people directory and location manager.
-- A catalogue with price, tax treatment and inventory setting. Inventory counts should only change from an audited stock action or completed sale.
-- A customer record that is built from real transaction data and has a clear privacy/consent model.
-- An audit log for access changes, refunds, payout actions, settings changes and business closure.
+### UK data protection: deletion is not always erasure
+The ICO explains that the right to erasure is not absolute. Certain information may need to be restricted rather than erased where it must be retained for evidence or legal reasons. QuickPay must distinguish staff access removal, business closure and personal-account deletion. It must not promise that a login deletion wipes all financial history.
+- [ICO — Right to erasure](https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/individual-rights/individual-rights/right-to-erasure/)
+- [Data Protection Act 2018, section 47](https://www.legislation.gov.uk/ukpga/2018/12/section/47)
 
-### 4. Reporting — essential, then deepen
-- Minimum launch reports: daily sales, transaction count, refunds, net/gross, staff attribution and location attribution.
-- Date-range filters and CSV exports must operate on the full database query, not merely the currently loaded page.
-- Later reporting can add payment methods, product/category sales, fees, VAT/tax, disputes, discounts, cash tracking and comparisons.
+## Recommended information architecture
 
-Shopify POS reporting includes sales and staff performance views. Square provides merchant reports and analysis for sales, items, categories, discounts, taxes and transaction information. QuickPay should start with the reliable subset and only show metrics its ledger can prove.
-
-## Feature priority
-
-| Priority | Build | Why |
+| Group | Pages | Purpose |
 | --- | --- | --- |
-| P0 — before live payments | Stripe Connect onboarding, account capability checks, hosted/embedded checkout, webhook verification, payment ledger, provider fees, refunds, payout reconciliation, test/live separation | Money and merchant readiness must be correct before the interface promises that a payment can be accepted. |
-| P0 — before a team pilot | Individual staff identities, roles and server-side permissions, location scope, staff removal/restore, passcode reset, audit log, QR pause/reissue | Access, attribution and branch separation are core trust requirements. |
-| P1 — first merchant release | Full transaction details, receipts, CSV exports, sales reports, QR print packs, business profile, support settings, tax profile, business closure and account controls | These form the basic owner workflow around actual trading. |
-| P2 — operational depth | Real POS basket, catalogue checkout, stock movements, purchase orders, invoice issue/PDF/send/payment, richer customer profiles, scheduled reports and notifications | Valuable after real payments and reporting are reliable. |
-| Later / optional | Loyalty, staff chat, rosters, appointment booking, advanced custom dashboards, marketing automation, complex promotions | These can distract from the central job: taking, attributing and reconciling payments. |
+| Home | Home | Performance, readiness, recent activity and the next useful task. |
+| Money | Transactions, Payouts, Payment links, Invoice drafts | Track and prepare money-related work. |
+| Sales | Customers, Product catalogue | Understand buyers and the products/services sold. |
+| Team & locations | Staff & access, QR codes, Locations | Manage people, permissions, branches and attribution. |
+| Reports | Business reports, Activity log | Measure performance and inspect important workspace changes. |
+| Business & security | Tax profile, Business profile, Account & security | Maintain business information and manage account access. |
 
-## Navigation and language
+Use labels that explain the owner's task rather than internal database objects. “Staff & access” is more specific than “People”; “Product catalogue” is clearer than “Products”; “Invoice drafts” makes the unfinished lifecycle explicit. Avoid status labels like “Active” on a payment-link record when checkout cannot collect a payment.
 
-The redesigned merchant desk groups features around how an owner works:
+## Feature priority: essential versus optional
 
-- **Home:** overview, setup readiness and recent activity.
-- **Money:** Transactions, Payouts, Payment links and Invoices.
-- **Customers & sales:** Customers and Products.
-- **Operations:** People, QR studio and Locations.
-- **Insights:** Insights and Activity log.
-- **Business & account:** Tax settings, Business settings and Account & security.
+### P0 — required before live payments
 
-Labels should describe the job rather than the database object. Use “Transactions” instead of “Payments” for the ledger, “People” instead of “Team” for staff access, “QR studio” instead of “QR centre”, and “Insights” instead of a vague “Reports”. The navigation labels deliberately stay factual: a saved payment link is not a working checkout, a draft invoice is not an issued invoice, and a pending provider account is not an active payment account.
+| Capability | Minimum safe release |
+| --- | --- |
+| Merchant onboarding | Provider-hosted or embedded onboarding for each merchant; show verification requirements, capability state, test/live mode and restrictions. |
+| Secure checkout | Use provider checkout elements. QuickPay must never collect raw card numbers or bank credentials directly. |
+| Payment confirmation | Verify provider webhooks on the server. A return URL or browser-side “success” state must not mark a payment as paid. |
+| Transaction ledger | Stable reference, timestamp, amount, currency, status, provider fees, refunds, receipt details, business, staff and location attribution. |
+| Refunds and disputes | Provider-backed full/partial refunds, permissions, reason, status and audit history. Disputes need a visible case/status workflow. |
+| Payouts and settlement | Provider-sourced balances, payout status, fees and reconciliation. Never invent available funds, settlement dates or expected totals. |
+| Staff identity | Individual credentials, owner/admin/manager/staff roles, location scope, invite/setup, edit, pause, remove, restore and one-time passcode reset. |
+| Access control | Enforce permissions in API routes. Provider settings, business closure, team management, refunds and sensitive exports must not rely on hidden buttons alone. |
+| Audit log | Record who changed access, refunded money, edited settings, closed a workspace or performed another sensitive action. |
+| Business lifecycle | Safe business closure and personal-account deletion, recent reauthentication and a retention review that preserves necessary financial history. |
 
-## Interaction and motion principles
+### P1 — needed for a credible first merchant release
 
-QuickPay uses three purposeful transitions:
-- **Tear / reveal:** two paper layers pull apart and reveal the destination page underneath.
-- **Tide / sweep:** a layered wave moves across people, location and operations screens.
-- **Rush / tap:** a payment card accelerates across the frame with contactless rings for checkout and money flows.
+- **Home:** date range and location filter; gross, net after refunds, transaction and refund totals; provider readiness; recent payments; setup attention list; quick actions.
+- **Transactions:** searchable ledger, date/status filters, detail view, receipt and export of the full filtered dataset.
+- **QR studio:** staff/location QR destinations, preview, print, download, pause, reissue and destination testing.
+- **Staff:** searchable roster, role, location, access state, last activity, edit, reset, pause, remove, restore and export.
+- **Locations:** address, contact, business hours, default branch and active/paused state.
+- **Product catalogue:** item/service, SKU, category, price, tax treatment and inventory tracking settings.
+- **Customer basics:** payment history, receipt identity, privacy and contact preferences.
+- **Reports:** daily/weekly/monthly views, staff and location totals, refunds, exports and an explicit report period.
+- **Business and account settings:** identity, support contact, tax profile, password/security, sign-out, closure and account deletion controls.
 
-Animations are a transition layer, not a loading delay. The target page should render underneath, route changes should not be blocked by a long animation, and reduced-motion preferences should disable motion. Do not use the same rocket on every screen; reserve the brand mark for product identity and launch moments.
+### P2 — operational depth after core payments work
 
-## Account closure, staff removal and records
+- POS basket, product checkout, tips, receipts and returns.
+- Inventory movements, stock adjustments, suppliers and purchase orders.
+- Full invoice lifecycle: numbering, PDF, delivery, reminders, overdue state, customer checkout and payment reconciliation.
+- Customer profiles, notes, consent/preferences and communication history.
+- Scheduled reports, payment-method breakdown, provider fees, VAT reports and deeper staff/location comparisons.
+- Bulk QR print packs, controlled QR rotation and scan analytics.
+- Fine-grained permission editor, secure invitations and detailed staff activity history.
 
-Staff removal is an access action, not a financial deletion: block sign-in, disable QR, keep necessary ledger attribution, and allow owners to review or restore the profile where appropriate.
+### Later / optional — not launch blockers
 
-Business closure and personal account deletion are separate actions. Business self-service deletion should only be available when there is no payment history, issued invoice, or connected provider account. Otherwise the account needs a managed closure and retention review. Personal account deletion must not silently delete financial records or break transaction attribution.
+Loyalty points, staff chat, rota/shift management, appointments, marketing automation, advanced CRM pipelines, complex promotions, custom report builders and multiple accounting/ERP integrations. These should not delay accurate payments, trustworthy records or safe team management.
 
-The ICO says the UK right to erasure is not absolute and can have exceptions, including legal obligations and legal claims. This means QuickPay should not promise that every record disappears when a login or workspace is closed. A valid erasure request needs a case-by-case data review and clear communication; this product note is not legal advice.
+## Home page specification
 
-## Current QuickPay implementation boundary
+A merchant should understand the business state within a few seconds:
 
-Already present in the codebase: business workspaces, basic onboarding, staff PIN accounts, locations, staff QR records, products, draft invoices, payment-link records, customer summaries, a transaction ledger and audit rows.
+1. **Welcome and status:** business name, selected location, provider state and one primary action.
+2. **Financial snapshot:** net after refunds, gross processed, transaction count and refund total, all tied to a selectable date range.
+3. **Performance:** daily sales and previous-period comparison only when the data supports it.
+4. **Attention list:** provider verification, missing business information, low stock (when inventory is live), failed payments or unresolved disputes.
+5. **Recent transactions:** reference, customer, staff/location, amount, status and time.
+6. **Recent changes:** sensitive actions and team events with a link to the complete activity log.
+7. **Quick tasks:** add staff, open QR studio, view transactions and manage locations.
 
-Not yet live or complete: Stripe Connect onboarding, actual checkout, webhook-based payment creation, refunds, verified payouts, full invoice issue/send/collect lifecycle, inventory movements, complete CRM, date-range reporting, fully granular permission sets, and bulk QR management. A stored link or draft is not a payment.
+Never display a simulated account balance, fake growth percentage, invented payout date or fabricated chart. Empty states must explain what data will appear and which real action enables it.
 
-## Acceptance checklist for each release
+## Staff lifecycle
 
-1. Does the screen show only facts backed by provider or database records?
-2. Are permissions checked by the API for every sensitive action?
-3. Does staff removal revoke access and QR immediately without deleting necessary attribution?
-4. Are all amounts and totals tied to a known currency and date range?
-5. Does each destructive action require recent password confirmation and a clear summary of what stays or goes?
-6. Are empty, loading, error and permission-denied states designed as carefully as the happy path?
-7. Does desktop, tablet and mobile navigation behave consistently, including keyboard access and reduced motion?
-8. Are the real create/edit/remove/restore flows tested against Supabase and the payment provider before calling them finished?
+- **Add:** create an individual identity, role, location, Staff ID and one-time passcode. Reveal the passcode once and provide a secure copy action.
+- **Pause:** temporarily disable sign-in; keep the profile and allow reactivation with its existing credentials.
+- **Remove:** revoke sign-in and QR access immediately, clear credentials, record who removed the profile and preserve transaction attribution.
+- **Restore:** require owner confirmation and issue a fresh temporary passcode. Never restore an old passcode.
+- **Audit:** record add, edit, pause, remove, restore and passcode reset.
+- **Permissions:** restrict people to their assigned locations and allowed actions. A manager cannot change their own role or grant themselves owner access.
+
+## Motion system
+
+Motion should make QuickPay memorable without delaying the job:
+
+- **Tear / page reveal:** render the destination underneath, then pull two torn-paper layers apart and peel them off to reveal the new page. Use for general workspace navigation.
+- **Tide / wave sweep:** a layered wave sweeps through and recedes. Use for team, location and QR screens.
+- **Rush / contactless payment:** a payment card travels towards a terminal, contactless rings appear and a receipt follows. Use for transactions, checkout and payout navigation.
+
+The destination page should remain live underneath the transition. Motion must not block an important action, and reduced-motion preferences must disable it. The QuickPay Q remains the brand mark; repeating a cartoon rocket is not a substitute for product storytelling.
+
+## Current implementation boundary
+
+Present in the codebase (subject to authenticated end-to-end testing): business workspaces and profiles, owner/staff login, PIN-based staff accounts, staff QR records, locations, product records, payment-link records, invoice drafts, customer summaries, a transaction ledger, activity rows, staff pause/remove/restore, account/business closure checks and basic exports.
+
+Not yet a live-payment platform: Stripe Connect onboarding, real checkout, webhook-driven payment creation, refunds/disputes, provider-confirmed balances and payouts, fee reconciliation, invoice issue/send/collect, POS basket, stock movements, complete CRM, custom date-range reporting and a full permission-set editor. A stored payment link or invoice draft is not a collected payment. A QR record is not proof that its destination is a functioning checkout.
+
+## Release acceptance
+
+1. Every financial figure has a known currency, state and date range and comes from a verified provider/ledger record.
+2. Sensitive actions are enforced server-side and recorded in an audit event.
+3. Staff pause/remove revokes access immediately; restoration issues a new passcode.
+4. Staff removal never erases transaction attribution.
+5. Business closure is blocked when payment history, provider accounts or issued invoices require managed settlement/retention review.
+6. Personal account deletion requires recent reauthentication, resolves workspace membership and preserves financial records that must be retained.
+7. Search, filters and exports operate on the complete matching dataset, not only the visible page.
+8. Empty, loading, error, access-denied and disabled-provider states are truthful and designed.
+9. Desktop, tablet and mobile layouts work with keyboard access and reduced motion.
+10. Create/edit/pause/remove/restore/QR/export flows are tested against real Supabase and provider environments before being called complete.
 
 ## References
-
 - Square UK — [Add and manage team members](https://squareup.com/help/gb/en/article/8356-add-and-manage-team-members)
 - Square UK — [Create and edit permission sets](https://squareup.com/help/gb/en/article/5822-employee-permissions)
-- Square UK — [Set up analytics and reporting](https://squareup.com/help/gb/en/article/5072-summaries-and-reports-from-the-online-dashboard)
-- Shopify — [Point of Sale staff management](https://help.shopify.com/en/manual/sell-in-person/shopify-pos/staff-management)
-- Shopify — [Managing staff in the Shopify POS app](https://help.shopify.com/en/manual/sell-in-person/shopify-pos/staff-management/managing-staff)
-- Shopify — [Managing Shopify POS PINs](https://help.shopify.com/en/manual/sell-in-person/shopify-pos/manage-your-shopify-pos-pin)
-- Stripe — [Connect platforms](https://support.stripe.com/topics/connect-%28platform%29?locale=en-GB)
-- Stripe — [Platform onboarding and risk requirements](https://support.stripe.com/questions/connect-platforms-manage-onboarding-and-risk-requirements-for-connected-accounts?locale=en-GB)
+- Shopify — [Point of Sale overview](https://help.shopify.com/en/manual/sell-in-person/getting-started/shopify-pos-from-admin/overview)
+- Stripe — [Payments features](https://stripe.com/payments/features)
 - ICO — [Right to erasure](https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/individual-rights/individual-rights/right-to-erasure/)
+- UK legislation — [Data Protection Act 2018, section 47](https://www.legislation.gov.uk/ukpga/2018/12/section/47)

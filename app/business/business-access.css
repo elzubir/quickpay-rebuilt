@@ -60,3 +60,10 @@
 @media(max-width:760px){.qpa-auth-shell{padding:0 14px}.qpa-topbar{height:64px}.qpa-topbar nav{gap:11px}.qpa-home-link{display:none}.qpa-layout{grid-template-columns:1fr;gap:12px;padding:15px 0 18px}.qpa-story{min-height:320px;padding:17px 18px 14px}.qpa-story-main{display:block;padding:19px 0 10px}.qpa-story-copy h1{font-size:42px;margin:11px 0}.qpa-lead{max-width:500px;font-size:8px}.qpa-story-points{grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.qpa-story-points>div{grid-template-columns:26px minmax(0,1fr);gap:0 6px}.qpa-story-points>div>span{width:25px;height:25px}.qpa-story-points strong{font-size:6px}.qpa-story-points small{font-size:5px}.qpa-orbit-stage{right:-13%;bottom:-20%;width:45%;opacity:.22}.qpa-story-foot{font-size:5px}.qpa-access-card{max-width:none;padding:21px 18px}.qpa-access-card-top{margin-bottom:17px}.qpa-footer{font-size:5px}.qpa-password-rules{grid-template-columns:1fr 1fr}}
 @media(max-width:420px){.qpa-topbar .qp-brand-word{font-size:19px}.qpa-staff-link{font-size:7px}.qpa-story{min-height:340px}.qpa-story-points{grid-template-columns:1fr}.qpa-story-points small{font-size:6px}.qpa-story-copy h1{font-size:37px}.qpa-footer{align-items:flex-start;flex-direction:column;gap:6px}}
 @media(prefers-reduced-motion:reduce){.qpa-auth-shell *{animation:none!important;transition:none!important}}
+
+/* The access story demonstrates the real product flow instead of a decorative rocket. */
+.qpa-flow-stage{position:relative;z-index:1;width:min(100%,410px);justify-self:center;align-self:center;padding:5px 0;filter:drop-shadow(0 15px 30px #061c1c38)}
+.qpa-flow-stage .qp-flow-illustration{margin:0 auto}
+@media(max-width:1050px){.qpa-flow-stage{position:absolute;right:-5%;bottom:3%;width:43%;opacity:.88}}
+@media(max-width:760px){.qpa-flow-stage{right:-8%;bottom:-2%;width:51%;opacity:.33;transform:scale(.86);transform-origin:right bottom}}
+@media(prefers-reduced-motion:reduce){.qpa-flow-stage *{animation:none!important}}

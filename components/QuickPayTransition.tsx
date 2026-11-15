@@ -10,10 +10,18 @@ function sceneForPath(pathname: string): QuickPayMotionScene {
   return "tear";
 }
 
+function captionForPath(pathname: string) {
+  if (pathname.startsWith("/pay") || pathname.startsWith("/link") || pathname.startsWith("/success")) return "A quicker route from customer to confirmed payment.";
+  if (pathname.startsWith("/staff")) return "People, access and payment attribution in one place.";
+  if (pathname.startsWith("/business")) return "Your merchant workspace, ready for the next move.";
+  return "A new view of your business, revealed underneath.";
+}
+
 export default function QuickPayTransition() {
   const router = useRouter();
   const pathname = usePathname();
   const [scene, setScene] = useState<QuickPayMotionScene>("tear");
+  const [caption, setCaption] = useState("A new view of your business, revealed underneath.");
   const [active, setActive] = useState(false);
   const timeout = useRef<number | null>(null);
   const navigationTimeout = useRef<number | null>(null);
@@ -37,11 +45,12 @@ export default function QuickPayTransition() {
       if (navigationTimeout.current) window.clearTimeout(navigationTimeout.current);
       const nextScene = sceneForPath(destination.pathname);
       setScene(nextScene);
+      setCaption(captionForPath(destination.pathname));
       setActive(true);
       navigationTimeout.current = window.setTimeout(() => {
         router.push(destination.pathname + destination.search + destination.hash);
       }, 35);
-      timeout.current = window.setTimeout(() => setActive(false), nextScene === "tide" ? 920 : 790);
+      timeout.current = window.setTimeout(() => setActive(false), nextScene === "tide" ? 1260 : 1160);
     };
 
     document.addEventListener("click", onClick, true);
@@ -52,5 +61,5 @@ export default function QuickPayTransition() {
     };
   }, [pathname, router]);
 
-  return active ? <QuickPayMotionOverlay scene={scene} caption="One workspace. Everything in motion."/> : null;
+  return active ? <QuickPayMotionOverlay scene={scene} caption={caption}/> : null;
 }

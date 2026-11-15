@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getStaffContext } from "@/lib/staff-auth";
 import { digestPin, hashPin } from "@/lib/pin-auth";
@@ -28,13 +28,33 @@ export async function POST(request: Request) {
     });
     if (createError || !created.user) return NextResponse.json({ error: createError?.message || "Could not create staff account." }, { status: 500 });
     const { error: saveError } = await ctx.db.from("staff_profiles").insert({
-      id: created.user.id, username: staffLoginId, email: null, display_name: displayName, role: "staff", active: true, pin_hash: hashPin(pin), pin_digest: digestPin(pin)
+      id: created.user.id, username: staffLoginId, email: null, display_name: displayName, role: "staff", active: true, business_id: ctx.profile.business_id, pin_hash: hashPin(pin), pin_digest: digestPin(pin)
     });
     if (saveError) {
       await ctx.db.auth.admin.deleteUser(created.user.id);
       throw saveError;
     }
-    return NextResponse.json({ ok: true, username: staffLoginId, displayName, message: `${displayName} can now sign in using the Staff ID and passcode below.` });
+    let publicToken: string | null = null;
+    if (ctx.profile.business_id) {
+      publicToken = randomBytes(32).toString("hex");
+      const { error: qrError } = await ctx.db.from("staff_qr_codes").insert({
+        business_id: ctx.profile.business_id, staff_id: created.user.id, public_token: publicToken, active: true
+      });
+      if (qrError) {
+        await ctx.db.from("staff_profiles").delete().eq("id", created.user.id);
+        await ctx.db.auth.admin.deleteUser(created.user.id);
+        throw qrError;
+      }
+      await ctx.db.from("business_audit_logs").insert({
+        business_id: ctx.profile.business_id, actor_user_id: ctx.profile.id,
+        action: "staff.created", target_type: "staff", target_id: created.user.id,
+        details: { username: staffLoginId, source: "staff_owner_console" }
+      });
+    }
+    return NextResponse.json({
+      ok: true, username: staffLoginId, displayName, publicToken,
+      message: `${displayName} can now sign in using the Staff ID and passcode below.`
+    });
   } catch (error) {
     console.error("staff_pin_account_create_error", error instanceof Error ? error.message : "unknown");
     return NextResponse.json({ error: "Could not create the account. Ensure the PIN-login migration has been applied." }, { status: 500 });

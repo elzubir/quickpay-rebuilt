@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, ArrowUpRight, Building2, Check, Eye, EyeOff, LockKeyhole, Mail, QrCode, Receipt, ShieldCheck, UserRound, Users } from "lucide-react";
 import QuickPayBrand from "@/components/QuickPayBrand";
+import { QuickPayFlowIllustration } from "@/components/QuickPayMotion";
 import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
 import "./business.css";
 import "./business-access.css";
@@ -148,26 +149,9 @@ export default function BusinessAccessPage() {
                 <div><span><Receipt size={17}/></span><div><strong>Business activity, clearly shown</strong><small>Review recorded payments and operations.</small></div></div>
               </div>
             </div>
-            <div className="qpa-orbit-stage" aria-hidden="true">
-              <div className="qpa-orbit qpa-orbit-a"/>
-              <div className="qpa-orbit qpa-orbit-b"/>
-              <div className="qpa-orbit qpa-orbit-c"/>
-              <span className="qpa-orbit-dot qpa-dot-a"/>
-              <span className="qpa-orbit-dot qpa-dot-b"/>
-              <span className="qpa-orbit-dot qpa-dot-c"/>
-              <div className="qpa-orbit-rocket">
-                <i className="qpa-rocket-exhaust"/>
-                <svg viewBox="0 0 96 120">
-                  <path d="M48 5C28 24 22 49 24 76l24 22 24-22C74 49 68 24 48 5Z" fill="#F4F6EE" stroke="#A9BBB0" strokeWidth="2"/>
-                  <path d="M48 9C36 25 30 42 30 62l18 12V9Z" fill="#fff" opacity=".42"/>
-                  <path d="M24 62 7 80l4 24 23-16m38-26 17 18-4 24-23-16" fill="#102B35"/>
-                  <circle cx="48" cy="52" r="11" fill="#10212B" stroke="#C9FB69" strokeWidth="4"/>
-                  <circle cx="48" cy="52" r="4" fill="#91E4D0"/>
-                </svg>
-              </div>
-              <div className="qpa-orbit-card qpa-orbit-card-top"><span><Users size={15}/></span><div><small>TEAM ACCESS</small><strong>People, organised</strong></div><i/></div>
-              <div className="qpa-orbit-card qpa-orbit-card-bottom"><span><QrCode size={15}/></span><div><small>QR MANAGEMENT</small><strong>Every profile connected</strong></div><i/></div>
-              <div className="qpa-stage-caption"><span/> BUILT AROUND YOUR BUSINESS</div>
+            <div className="qpa-flow-stage" aria-label="QuickPay customer journey: scan a QR code, complete secure checkout, and record the transaction.">
+              <QuickPayFlowIllustration variant="dark"/>
+            </div>
             </div>
           </div>
           <div className="qpa-story-foot"><span>01 / MERCHANT WORKSPACE</span><span>DESIGNED FOR EVERYDAY OPERATIONS</span></div>
