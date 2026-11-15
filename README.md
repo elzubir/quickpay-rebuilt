@@ -4,7 +4,7 @@ QuickPay is a QR-led payment and staff-management platform. The business workspa
 
 ## Hosting
 
-The source of truth is this GitHub repository. GitHub Actions checks pull requests and pushes to `main`. Production deployment is configured for Cloudflare Workers using the OpenNext adapter. The repository is also connected to a Vercel project, which starts a build when commits are pushed to `main`.
+The source of truth is this GitHub repository, and **Vercel is the hosting and deployment platform**. The connected Vercel project handles preview and production deployments from Git according to its project settings. GitHub Actions is used for code checks (TypeScript and the standard Next.js production build); it does not deploy a second copy of the app.
 
 ## Business workspace
 
