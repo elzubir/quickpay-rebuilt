@@ -1,101 +1,140 @@
-/* QuickPay shared brand layer — forest green, deep teal and lime.
-   Kept as the final global layer so legacy page styles cannot reintroduce purple accents. */
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;650;700;750;800&family=Outfit:wght@400;500;600;700;800;900&display=swap");
+
+/* QUICKPAY 2026 — high-contrast emerald, citron and warm porcelain. */
 :root {
-  --quickpay-brand: #1f7655;
-  --quickpay-brand-deep: #14543f;
-  --quickpay-brand-soft: #eaf5ed;
-  --quickpay-accent: #c8f36d;
-  --quickpay-ink: #182b25;
-  --quickpay-muted: #6f7f75;
-  --quickpay-line: #e2eae3;
+  --quickpay-brand: #08784f;
+  --quickpay-brand-deep: #073b2b;
+  --quickpay-brand-dark: #08251c;
+  --quickpay-brand-soft: #e7f3e8;
+  --quickpay-accent: #d8ff5b;
+  --quickpay-paper: #f5f8f0;
+  --quickpay-ink: #10271d;
+  --quickpay-muted: #65786b;
+  --quickpay-line: #dce7da;
+  --quickpay-display: "Outfit", sans-serif;
+  --quickpay-body: "Inter", sans-serif;
 }
 
-.brand-mark {
-  background: linear-gradient(145deg, #287e5c, #14543f) !important;
-  box-shadow: 0 5px 13px #14543f26 !important;
+html, body {
+  font-family: var(--quickpay-body) !important;
+  background: var(--quickpay-paper);
+  color: var(--quickpay-ink);
 }
 
-.brand-dot,
-.gradient-text {
+h1, h2, h3, h4, .qp-brand-word {
+  font-family: var(--quickpay-display) !important;
+}
+
+.qp-brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  color: var(--quickpay-brand-deep) !important;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.qp-brand-symbol {
+  width: 43px;
+  height: 43px;
+  flex: 0 0 auto;
+  color: var(--quickpay-brand-deep) !important;
+  filter: drop-shadow(0 5px 12px #073b2b25) !important;
+  transition: transform .22s ease, filter .22s ease;
+}
+
+.qp-brand-lockup:hover .qp-brand-symbol {
+  transform: rotate(-5deg) scale(1.045);
+  filter: drop-shadow(0 7px 14px #073b2b36) !important;
+}
+
+.qp-brand-word {
+  font: 800 25px/1 var(--quickpay-display) !important;
+  letter-spacing: -1.45px !important;
+  color: inherit;
+}
+
+.qp-brand-word > span {
+  font-weight: 600 !important;
   color: var(--quickpay-brand) !important;
 }
 
-.gradient-text {
-  background: linear-gradient(100deg, #1f7655, #6d9d61) !important;
-  color: transparent !important;
-  background-clip: text !important;
-  -webkit-background-clip: text !important;
+.qp-brand-word > i {
+  margin-left: 1px;
+  color: #a5ce32 !important;
+  font-style: normal;
 }
 
-.card-icon,
-.feature-icon.violet {
-  background: #eaf5ed !important;
-  color: var(--quickpay-brand) !important;
+.qp-brand-lockup.is-inverted {
+  color: #f5f8ef !important;
 }
 
-.feature-icon.mint {
-  background: #edf6e7 !important;
-  color: #4c8552 !important;
+.qp-brand-lockup.is-inverted .qp-brand-symbol {
+  color: var(--quickpay-brand-deep) !important;
 }
 
-.amount-input {
-  border-color: #cbded0 !important;
-  box-shadow: 0 0 0 3px #1f76550d !important;
+.qp-brand-lockup.is-compact .qp-brand-symbol {
+  width: 36px;
+  height: 36px;
 }
 
-.amount-input:focus-within {
+.qp-primary-button,
+.qp-submit-button,
+.qpa-submit-button,
+.staff-login-form .pay-button {
   border-color: var(--quickpay-brand) !important;
-  box-shadow: 0 0 0 3px #1f76551c !important;
+  background: var(--quickpay-brand) !important;
+  color: #fff !important;
+  box-shadow: 0 8px 19px #08784f24 !important;
 }
 
-.amount-input > span {
-  color: #6e927b !important;
+.qp-primary-button:hover:not(:disabled),
+.qp-submit-button:hover:not(:disabled),
+.qpa-submit-button:hover:not(:disabled),
+.staff-login-form .pay-button:hover:not(:disabled) {
+  border-color: var(--quickpay-brand-deep) !important;
+  background: var(--quickpay-brand-deep) !important;
 }
 
-.pay-button {
-  background: linear-gradient(105deg, #1f7655, #14543f) !important;
-  box-shadow: 0 8px 18px #14543f26 !important;
-}
-
-.pay-button:hover {
-  background: #104b38 !important;
-}
-
-.qr-button {
-  border-color: #dfe9e0 !important;
-  color: #315e49 !important;
-}
-
-.trust-icons span {
+.qp-secondary-button,
+.qp-text-button,
+.qp-link-button {
   color: var(--quickpay-brand) !important;
 }
 
-.hero-points svg,
-.card-foot svg,
-.secure-label svg {
-  color: var(--quickpay-brand) !important;
+.qp-dashboard-shell,
+.qpa-auth-shell,
+.staff-login-shell,
+.staff-shell-wide {
+  font-family: var(--quickpay-body) !important;
 }
 
-.card-kicker,
-.eyebrow {
-  color: #63816d;
+.qp-dashboard-shell button,
+.qp-dashboard-shell a,
+.qp-dashboard-shell input,
+.qp-dashboard-shell select,
+.qp-dashboard-shell textarea,
+.qpa-auth-shell button,
+.qpa-auth-shell a,
+.qpa-auth-shell input,
+.staff-login-shell button,
+.staff-login-shell a,
+.staff-login-shell input {
+  font-family: var(--quickpay-body) !important;
 }
 
-.text-input:focus {
-  border-color: #80ad8b !important;
-  box-shadow: 0 0 0 3px #1f765514 !important;
-}
-
-.nav-link:hover,
-.footer-fundraise-link:hover {
-  color: var(--quickpay-brand-deep);
+::selection {
+  background: var(--quickpay-accent);
+  color: var(--quickpay-brand-dark);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto !important; }
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-duration: .01ms !important;
   }
 }
