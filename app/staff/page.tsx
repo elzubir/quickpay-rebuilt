@@ -2,8 +2,9 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { QRCodeSVG } from "qrcode.react";
-import { ArrowLeft, ArrowRight, ArrowUpRight, BadgeCheck, LockKeyhole, QrCode, LogOut, Users, UserPlus, RefreshCw, Copy, CheckCircle2, ShieldCheck, Eye, EyeOff, UserRound, KeyRound } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, BadgeCheck, LockKeyhole, QrCode, Receipt, LogOut, Users, UserPlus, RefreshCw, Copy, CheckCircle2, ShieldCheck, Eye, EyeOff, UserRound, KeyRound } from "lucide-react";
 import "../secondary.css";
+import "./staff-access.css";
 import QuickPayBrand from "@/components/QuickPayBrand";
 
 function money(n: number) { return (n / 100).toLocaleString("en-GB", { style: "currency", currency: "GBP" }); }
@@ -15,6 +16,8 @@ type Data = { profile: { id: string; username: string; email: string | null; dis
 export default function StaffPage() {
   const [identifier, setIdentifier] = useState("");
   const [pin, setPin] = useState("");
+  const [showPasscode, setShowPasscode] = useState(false);
+  const [checkingSession, setCheckingSession] = useState(true);
   const [createdStaffAccess, setCreatedStaffAccess] = useState<{displayName:string;username:string}|null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -43,12 +46,27 @@ export default function StaffPage() {
   }
 
   useEffect(() => {
-    const saved = window.sessionStorage.getItem("quickpay_pin_session");
-    if (saved) { setToken(saved); void load(saved).catch(() => { window.sessionStorage.removeItem("quickpay_pin_session"); setToken(""); setData(null); }); }
+    let active = true;
+    const restoreSession = async () => {
+      const saved = window.sessionStorage.getItem("quickpay_pin_session");
+      if (saved) {
+        try {
+          await load(saved);
+          if (active) setToken(saved);
+        } catch {
+          window.sessionStorage.removeItem("quickpay_pin_session");
+          if (active) {
+            setToken("");
+            setData(null);
+            setMessage("Your previous session has expired. Sign in again.");
+          }
+        }
+      }
+      if (active) setCheckingSession(false);
+    };
+    void restoreSession();
+    return () => { active = false; };
   }, []);
-
-  function appendDigit(digit: string) { setPin(value => value.length < 10 ? value + digit : value); }
-  function removeDigit() { setPin(value => value.slice(0, -1)); }
 
   async function login(e: React.FormEvent) {
     e.preventDefault(); setBusy(true); setMessage("");
@@ -56,8 +74,11 @@ export default function StaffPage() {
       const r = await fetch("/api/staff/pin-login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ identifier: identifier.trim(), pin }) });
       const d = await r.json();
       if (!r.ok) throw Error(d.error || "Unable to sign in.");
+      await load(d.token);
       window.sessionStorage.setItem("quickpay_pin_session", d.token);
-      setToken(d.token); setPin(""); await load(d.token);
+      setToken(d.token);
+      setPin("");
+      setShowPasscode(false);
     } catch (e) { setMessage(e instanceof Error ? e.message : "Unable to sign in."); }
     finally { setBusy(false); }
   }
@@ -159,28 +180,63 @@ export default function StaffPage() {
         </div>
         {message && <div className="staff-message" role="status">{message}</div>}
         <button className="logout-button" onClick={()=>{if(token){setBusy(true);void load(token).catch(e=>setMessage(e.message)).finally(()=>setBusy(false));}}}><RefreshCw size={14}/> Refresh dashboard</button>
-      </> : <div className="staff-login-layout">
-        <section className="staff-login-visual">
-          <div className="staff-login-visual-top"><span className="staff-login-visual-kicker">QUICKPAY / TEAM ACCESS</span><span className="staff-access-live"><i/> SECURE STAFF PORTAL</span></div>
-          <div className="staff-orbit-scene" aria-hidden="true"><div className="staff-orbit staff-orbit-one"/><div className="staff-orbit staff-orbit-two"/><div className="staff-orbit staff-orbit-three"/><span className="staff-orbit-node node-a"/><span className="staff-orbit-node node-b"/><span className="staff-orbit-node node-c"/><div className="staff-orbit-rocket"><svg viewBox="0 0 96 120"><path d="M48 5C28 24 22 49 24 76l24 22 24-22C74 49 68 24 48 5Z" fill="#f6f7ef" stroke="#b6c4b8" strokeWidth="2"/><path d="M24 62 7 80l4 24 23-16m38-26 17 18-4 24-23-16" fill="#102a3a"/><circle cx="48" cy="52" r="11" fill="#10212b" stroke="#c9fb69" strokeWidth="4"/><circle cx="48" cy="52" r="4" fill="#bff5f4"/></svg><i/></div></div>
-          <div className="staff-login-visual-copy"><span className="eyebrow">YOUR WORKSPACE, READY WHEN YOU ARE</span><h2>Clock in.<br/><em>Get moving.</em></h2><p>Your QuickPay staff space keeps your own payment activity, customer interactions and QR profile together, without exposing business-owner controls.</p>
-            <div className="staff-login-visual-list"><div><span><CheckCircle2 size={15}/></span><strong>Your payment activity</strong><small>See records attributed to your account.</small></div><div><span><QrCode size={15}/></span><strong>Your personal QR profile</strong><small>Open and share your assigned QR route.</small></div><div><span><LockKeyhole size={15}/></span><strong>Private staff access</strong><small>Your own passcode and session.</small></div></div>
+      </> : checkingSession ? <div className="staff-session-loading"><div className="staff-session-spinner"/><strong>Restoring your workspace</strong><span>Checking your secure staff session…</span></div> : <div className="staff-login-layout">
+        <section className="staff-login-visual" aria-labelledby="staff-access-story">
+          <div className="staff-login-visual-top"><span className="staff-login-visual-kicker">QUICKPAY / TEAM</span><span className="staff-access-label"><i/> PRIVATE STAFF ACCESS</span></div>
+          <div className="staff-login-hero">
+            <div className="staff-login-visual-copy">
+              <span className="staff-login-overline">YOUR WORKSPACE, READY WHEN YOU ARE</span>
+              <h2 id="staff-access-story">Your shift.<br/><em>In motion.</em></h2>
+              <p>Sign in to see the payment activity and QR profile connected to your staff account. Your business owner manages your access.</p>
+              <div className="staff-login-benefits">
+                <div><span><Receipt size={16}/></span><div><strong>Your activity</strong><small>See records attributed to you.</small></div></div>
+                <div><span><QrCode size={16}/></span><div><strong>Your QR profile</strong><small>Open your assigned destination.</small></div></div>
+                <div><span><ShieldCheck size={16}/></span><div><strong>Private access</strong><small>Your own staff credentials.</small></div></div>
+              </div>
+            </div>
+            <div className="staff-orbit-scene" aria-hidden="true">
+              <div className="staff-orbit staff-orbit-one"/>
+              <div className="staff-orbit staff-orbit-two"/>
+              <div className="staff-orbit staff-orbit-three"/>
+              <span className="staff-orbit-node node-a"/>
+              <span className="staff-orbit-node node-b"/>
+              <span className="staff-orbit-node node-c"/>
+              <div className="staff-orbit-rocket">
+                <i/>
+                <svg viewBox="0 0 96 120">
+                  <path d="M48 5C28 24 22 49 24 76l24 22 24-22C74 49 68 24 48 5Z" fill="#f6f7ef" stroke="#b6c4b8" strokeWidth="2"/>
+                  <path d="M48 9C36 25 30 42 30 62l18 12V9Z" fill="#fff" opacity=".42"/>
+                  <path d="M24 62 7 80l4 24 23-16m38-26 17 18-4 24-23-16" fill="#102a3a"/>
+                  <circle cx="48" cy="52" r="11" fill="#10212b" stroke="#c9fb69" strokeWidth="4"/>
+                  <circle cx="48" cy="52" r="4" fill="#bff5f4"/>
+                </svg>
+              </div>
+              <div className="staff-orbit-tag staff-orbit-tag-top"><QrCode size={13}/> PERSONAL QR</div>
+              <div className="staff-orbit-tag staff-orbit-tag-bottom"><Receipt size={13}/> PAYMENT ACTIVITY</div>
+            </div>
           </div>
-          <div className="staff-login-visual-foot"><span>QUICKPAY / PEOPLE &amp; PAYMENTS</span><span>01 — TEAM PORTAL</span></div>
+          <div className="staff-login-visual-foot"><span>PEOPLE · PAYMENTS · QR PROFILES</span><span>STAFF WORKSPACE / 01</span></div>
         </section>
-        <section className="staff-login-form">
-          <div className="staff-login-form-heading"><span className="staff-login-step"><span>01</span> STAFF SIGN IN</span><h1>Welcome<br/><em>back.</em></h1><p>Use the Staff ID and passcode given to you by your business.</p></div>
+        <section className="staff-login-form" aria-labelledby="staff-login-title">
+          <div className="staff-login-form-heading">
+            <span className="staff-login-step"><span>01</span> STAFF SIGN IN</span>
+            <h1 id="staff-login-title">Welcome back.</h1>
+            <p>Use the Staff ID and passcode given to you by your business.</p>
+          </div>
           <form onSubmit={e=>void login(e)}>
             <label htmlFor="staffIdentifier">Staff ID or owner email</label>
             <div className="staff-login-input"><UserRound size={17}/><input id="staffIdentifier" type="text" autoComplete="username" autoCapitalize="none" spellCheck={false} required value={identifier} onChange={e=>setIdentifier(e.target.value)} placeholder="e.g. staff-a82f19c2"/></div>
             <div className="staff-pin-label-row"><label htmlFor="pin">Passcode</label><span>6–10 digits</span></div>
-            <div className="staff-login-input staff-passcode-input"><KeyRound size={17}/><input id="pin" type="password" inputMode="numeric" pattern="[0-9]{6,10}" minLength={6} maxLength={10} autoComplete="current-password" required value={pin} onChange={e=>setPin(e.target.value.replace(/\D/g,"").slice(0,10))} placeholder="Enter your passcode"/></div>
-            <div className="pin-dots" aria-label={`${pin.length} digits entered`} aria-live="polite">{Array.from({length:10},(_,i)=><span key={i} className={i<pin.length?"pin-dot pin-dot-filled":"pin-dot"}>{i<pin.length?"●":"○"}</span>)}</div>
-            <div className="staff-login-keypad" aria-label="Numeric passcode keypad">{["1","2","3","4","5","6","7","8","9","clear","0","delete"].map(key=><button key={key} type="button" className={`pin-key ${key==="clear"||key==="delete"?"pin-key-action":""}`} aria-label={key==="clear"?"Clear passcode":key==="delete"?"Delete last digit":`Digit ${key}`} onClick={()=>key==="clear"?setPin(""):key==="delete"?removeDigit():appendDigit(key)}>{key==="clear"?"Clear":key==="delete"?"⌫":key}</button>)}</div>
+            <div className="staff-login-input staff-passcode-input">
+              <KeyRound size={17}/>
+              <input id="pin" type={showPasscode?"text":"password"} inputMode="numeric" pattern="[0-9]{6,10}" minLength={6} maxLength={10} autoComplete="current-password" required value={pin} onChange={e=>setPin(e.target.value.replace(/\D/g,"").slice(0,10))} placeholder="Enter your passcode"/>
+              <button type="button" className="staff-reveal-passcode" aria-label={showPasscode?"Hide passcode":"Show passcode"} onClick={()=>setShowPasscode(v=>!v)}>{showPasscode?<EyeOff size={16}/>:<Eye size={16}/>}</button>
+            </div>
+            <div className="staff-passcode-hint"><span/> Your passcode is numeric and is never displayed after account setup.</div>
             <button className="pay-button" disabled={busy || identifier.trim().length<3 || pin.length<6}><LockKeyhole size={16}/>{busy ? "Verifying access…" : "Sign in to QuickPay"} <ArrowRight size={16}/></button>
           </form>
           {message && <div className="staff-message" role="alert">{message}</div>}
-          <div className="staff-login-help"><ShieldCheck size={15}/><span>Your passcode is protected. If you cannot sign in, ask your business owner to reset it and confirm your Staff ID.</span></div>
+          <div className="staff-login-help"><ShieldCheck size={16}/><span>Forgot your Staff ID or passcode? Ask your business owner or manager to confirm your ID or issue a new passcode.</span></div>
           <div className="staff-login-owner"><span>Managing the business?</span><a href="/business?mode=login" className="qp-rocket-launch">Business owner sign in <ArrowUpRight size={14}/></a></div>
           <a className="staff-login-back qp-rocket-launch" href="/">Return to QuickPay home</a>
         </section>

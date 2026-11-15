@@ -14,6 +14,7 @@ import QuickPayBrand from "@/components/QuickPayBrand";
 import "../business.css";
 import "./dashboard.css";
 import "./ux.css";
+import "./premium.css";
 
 type Business = {
   id: string; name: string; legal_name?: string | null; business_type?: string; industry?: string | null;
@@ -476,7 +477,7 @@ export default function BusinessDashboardPage() {
           <span className="qp-sidebar-edition">BUSINESS</span>
           <button type="button" className="qp-sidebar-close" aria-label="Close navigation" onClick={()=>setMobileNavOpen(false)}><X size={17}/></button>
         </div>
-        <div className="qp-side-business"><span className="qp-side-business-icon"><Building2 size={17}/></span><div><strong>{business?.name || "New business"}</strong><small>Business workspace</small></div><span className="qp-business-status-dot"/></div>
+        <div className="qp-side-business"><span className="qp-side-business-icon"><Building2 size={17}/></span><div><strong>{business?.name || "New business"}</strong><small>{business?.role ? business.role + " workspace" : "Business workspace"}</small></div><span className={"qp-business-status-dot " + (business?.status === "active" ? "is-active" : "is-setup")} title={business?.status === "active" ? "Business active" : "Setup in progress"}/></div>
         <nav className="qp-side-nav" aria-label="Business navigation">
           {navGroups.map(group => <div className="qp-nav-group" key={group.label}>
             <span className="qp-nav-group-label">{group.label}</span>
@@ -484,7 +485,7 @@ export default function BusinessDashboardPage() {
           </div>)}
         </nav>
         <div className="qp-sidebar-bottom">
-          <div className="qp-help-box"><span className="qp-help-icon"><CircleHelp size={17}/></span><div><strong>Need a hand?</strong><span>Help with your workspace and team.</span></div><ArrowUpRight size={14}/></div>
+          <button type="button" className="qp-help-box" onClick={()=>{setTab("settings");setMobileNavOpen(false);}}><span className="qp-help-icon"><Settings2 size={17}/></span><div><strong>Business settings</strong><span>Update your identity and contact details.</span></div><ArrowUpRight size={14}/></button>
           <button className="qp-signout" onClick={signOut}><LogOut size={16}/> Sign out</button>
           <div className="qp-sidebar-footnote">QUICKPAY / BUSINESS WORKSPACE</div>
         </div>

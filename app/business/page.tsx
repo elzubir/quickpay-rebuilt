@@ -25,6 +25,7 @@ export default function BusinessAccessPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [resending, setResending] = useState(false);
+  const [sendingReset, setSendingReset] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [confirmationPending, setConfirmationPending] = useState(false);
@@ -89,6 +90,21 @@ export default function BusinessAccessPage() {
     }
   }
 
+  async function sendPasswordReset() {
+    if (!email.trim()) { setError("Enter your account email first."); return; }
+    setSendingReset(true); setError(""); setMessage("");
+    try {
+      const { error: resetError } = await getSupabaseBrowserClient().auth.resetPasswordForEmail(
+        email.trim().toLowerCase(),
+        { redirectTo: `${window.location.origin}/business/reset-password` }
+      );
+      if (resetError) throw resetError;
+      setMessage("If an account exists for that address, a password-reset email has been requested. Check your inbox and spam folder.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "We could not request a password reset.");
+    } finally { setSendingReset(false); }
+  }
+
   async function resendConfirmation() {
     if (!email.trim()) { setError("Enter the email address you used to create your account."); return; }
     setResending(true); setError(""); setMessage("");
@@ -116,32 +132,46 @@ export default function BusinessAccessPage() {
       </header>
 
       <section className="qpa-layout">
-        <div className="qpa-story">
-          <span className="qpa-overline"><i/> QUICKPAY / BUSINESS ACCESS</span>
-          <h1>Make every<br/>part of business<br/><em>move together.</em></h1>
-          <p className="qpa-lead">Your business workspace brings together your people, QR destinations and payment records in one considered place.</p>
-
-          <div className="qpa-workspace-art" aria-label="Illustration of the QuickPay business workspace">
-            <div className="qpa-art-orbit qpa-art-orbit-a"/>
-            <div className="qpa-art-orbit qpa-art-orbit-b"/>
-            <div className="qpa-art-rocket"><svg viewBox="0 0 96 120" aria-hidden="true"><path d="M48 5C28 24 22 49 24 76l24 22 24-22C74 49 68 24 48 5Z" fill="#f6f7ef" stroke="#aebdb1" strokeWidth="2"/><path d="M24 62 7 80l4 24 23-16m38-26 17 18-4 24-23-16" fill="#102a3a"/><circle cx="48" cy="52" r="11" fill="#10212b" stroke="#c9fb69" strokeWidth="4"/><circle cx="48" cy="52" r="4" fill="#bff5f4"/></svg></div>
-            <div className="qpa-art-window">
-              <div className="qpa-art-window-head"><span><i/><i/><i/></span><small>QUICKPAY / WORKSPACE</small><b>PRIVATE BUSINESS AREA</b></div>
-              <div className="qpa-art-window-body">
-                <div className="qpa-art-side"><div className="qpa-art-brand">Q<span>.</span></div><i className="active"/><i/><i/><i/></div>
-                <div className="qpa-art-content">
-                  <div className="qpa-art-heading"><small>BUSINESS OVERVIEW</small><strong>Your operation,<br/>in one view.</strong></div>
-                  <div className="qpa-art-stat-row"><span><small>TEAM</small><b><Users size={15}/> People</b></span><span><small>PAYMENTS</small><b><Receipt size={15}/> Records</b></span><span><small>QR ROUTES</small><b><QrCode size={15}/> Profiles</b></span></div>
-                  <div className="qpa-art-chart"><i/><i/><i/><i/><i/><i/><i/><svg viewBox="0 0 420 88" preserveAspectRatio="none" aria-hidden="true"><path d="M0 67 C48 62 49 39 92 47 S150 68 188 40 S242 50 282 26 S348 38 420 8"/></svg></div>
-                  <div className="qpa-art-bottom"><span>ONE WORKSPACE</span><span>BUILT AROUND YOUR TEAM</span></div>
-                </div>
+        <section className="qpa-story" aria-labelledby="qpa-story-title">
+          <div className="qpa-story-topline">
+            <span>QUICKPAY / BUSINESS PLATFORM</span>
+            <span className="qpa-story-live"><i/> OWNER WORKSPACE</span>
+          </div>
+          <div className="qpa-story-main">
+            <div className="qpa-story-copy">
+              <span className="qpa-overline">PEOPLE · PAYMENTS · OPERATIONS</span>
+              <h1 id="qpa-story-title">Your business.<br/>In <em>good motion.</em></h1>
+              <p className="qpa-lead">One considered workspace for your team, individual QR profiles and the payment activity that connects everything.</p>
+              <div className="qpa-story-points">
+                <div><span><Users size={17}/></span><div><strong>Your team, organised</strong><small>Manage people and access in one place.</small></div></div>
+                <div><span><QrCode size={17}/></span><div><strong>Every QR, accounted for</strong><small>Keep individual staff destinations together.</small></div></div>
+                <div><span><Receipt size={17}/></span><div><strong>Business activity, clearly shown</strong><small>Review recorded payments and operations.</small></div></div>
               </div>
             </div>
-            <div className="qpa-art-note"><span><ShieldCheck size={14}/></span><div><strong>Owner-controlled access</strong><small>Your business. Your permissions.</small></div></div>
+            <div className="qpa-orbit-stage" aria-hidden="true">
+              <div className="qpa-orbit qpa-orbit-a"/>
+              <div className="qpa-orbit qpa-orbit-b"/>
+              <div className="qpa-orbit qpa-orbit-c"/>
+              <span className="qpa-orbit-dot qpa-dot-a"/>
+              <span className="qpa-orbit-dot qpa-dot-b"/>
+              <span className="qpa-orbit-dot qpa-dot-c"/>
+              <div className="qpa-orbit-rocket">
+                <i className="qpa-rocket-exhaust"/>
+                <svg viewBox="0 0 96 120">
+                  <path d="M48 5C28 24 22 49 24 76l24 22 24-22C74 49 68 24 48 5Z" fill="#F4F6EE" stroke="#A9BBB0" strokeWidth="2"/>
+                  <path d="M48 9C36 25 30 42 30 62l18 12V9Z" fill="#fff" opacity=".42"/>
+                  <path d="M24 62 7 80l4 24 23-16m38-26 17 18-4 24-23-16" fill="#102B35"/>
+                  <circle cx="48" cy="52" r="11" fill="#10212B" stroke="#C9FB69" strokeWidth="4"/>
+                  <circle cx="48" cy="52" r="4" fill="#91E4D0"/>
+                </svg>
+              </div>
+              <div className="qpa-orbit-card qpa-orbit-card-top"><span><Users size={15}/></span><div><small>TEAM ACCESS</small><strong>People, organised</strong></div><i/></div>
+              <div className="qpa-orbit-card qpa-orbit-card-bottom"><span><QrCode size={15}/></span><div><small>QR MANAGEMENT</small><strong>Every profile connected</strong></div><i/></div>
+              <div className="qpa-stage-caption"><span/> BUILT AROUND YOUR BUSINESS</div>
+            </div>
           </div>
-
-          <div className="qpa-story-foot"><span>01 / BUSINESS WORKSPACE</span><span>PEOPLE · PAYMENTS · OPERATIONS</span></div>
-        </div>
+          <div className="qpa-story-foot"><span>01 / MERCHANT WORKSPACE</span><span>DESIGNED FOR EVERYDAY OPERATIONS</span></div>
+        </section>
 
         <section className="qpa-access-card" aria-labelledby="qpa-access-title">
           <div className="qpa-access-card-top">
@@ -155,6 +185,7 @@ export default function BusinessAccessPage() {
             {mode === "signup" && <label className="qpa-field"><span>Your name</span><div className="qpa-input-wrap"><UserRound size={16}/><input value={ownerName} onChange={e=>setOwnerName(e.target.value)} autoComplete="name" required placeholder="Your full name"/></div></label>}
             <label className="qpa-field"><span>Email address</span><div className="qpa-input-wrap"><Mail size={16}/><input type="email" value={email} onChange={e=>setEmail(e.target.value)} required autoComplete="email" placeholder="you@business.com"/></div></label>
             <label className="qpa-field"><span>Password</span><div className="qpa-input-wrap qpa-password-wrap"><LockKeyhole size={16}/><input type={showPassword ? "text" : "password"} value={password} onChange={e=>setPassword(e.target.value)} required minLength={mode === "signup" ? 12 : 1} autoComplete={mode==="signup"?"new-password":"current-password"} placeholder={mode === "signup" ? "Create a strong password" : "Enter your password"}/><button type="button" aria-label={showPassword ? "Hide password" : "Show password"} onClick={()=>setShowPassword(v=>!v)}>{showPassword ? <EyeOff size={16}/> : <Eye size={16}/>}</button></div></label>
+            {mode === "login" && <button className="qpa-forgot-link" type="button" onClick={()=>void sendPasswordReset()} disabled={sendingReset}>{sendingReset ? "Requesting reset…" : "Forgot password?"}</button>}
             {mode === "signup" && <div className="qpa-password-rules" aria-live="polite">{passwordChecks.map(check=><span className={check.test(password)?"met":""} key={check.label}><Check size={13}/>{check.label}</span>)}</div>}
             {error && <div className="qpa-alert qpa-alert-error" role="alert">{error}</div>}
             {message && <div className="qpa-alert qpa-alert-success" role="status">{message}</div>}
