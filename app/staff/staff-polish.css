@@ -1,0 +1,115 @@
+/* Staff portal polish: readable text, stable icon alignment and responsive cards. */
+.staff-shell,.staff-login-shell{font-size:14px;color:#1d383b}
+.staff-shell svg,.staff-login-shell svg{display:block;flex:0 0 auto;vertical-align:middle}
+.staff-shell button,.staff-login-shell button,.staff-shell a,.staff-login-shell a{line-height:1.4}
+.staff-back,.qp-staff-nav .staff-back{font-size:11px;line-height:1.4}
+.staff-login-layout{min-width:0}
+.staff-login-visual{min-width:0}
+.staff-login-visual-top{font-size:9px;line-height:1.5;letter-spacing:1px}
+.staff-login-visual-kicker{font-size:10px;line-height:1.5}
+.staff-login-visual-copy{min-width:0;max-width:540px}
+.staff-login-visual-copy h1,.staff-login-hero h1{line-height:1.05;overflow-wrap:anywhere}
+.staff-login-visual-copy>.eyebrow,.staff-login-overline{font-size:10px;line-height:1.5}
+.staff-login-visual-copy>p{max-width:500px;color:#c1d1c7;font-size:13px;line-height:1.7}
+.staff-login-benefits{gap:13px;margin-top:25px}
+.staff-login-benefits strong,.staff-login-visual-list strong{font-size:12px;line-height:1.4}
+.staff-login-benefits small,.staff-login-visual-list small{font-size:10px;line-height:1.5}
+.staff-login-visual-list>div{font-size:11px;line-height:1.5}
+.staff-login-visual-foot{font-size:8px;line-height:1.5;letter-spacing:1px}
+.staff-login-form{min-width:0;padding:clamp(24px,3vw,46px)}
+.staff-login-form-heading{margin-bottom:22px}
+.staff-login-step{font-size:10px;line-height:1.4;letter-spacing:1px}
+.staff-login-step>span{font-size:10px}
+.staff-login-form-heading h1{font-size:clamp(28px,3vw,36px);line-height:1.1}
+.staff-login-form-heading p{font-size:12px;line-height:1.65;color:#687b71}
+.staff-login-form form{gap:12px}
+.staff-login-form form>label,.staff-pin-label-row>label{font-size:11px;line-height:1.4}
+.staff-login-input{min-height:48px;height:48px;gap:10px;padding-inline:12px}
+.staff-login-input input{font-size:14px}
+.staff-pin-label-row>span{font-size:9px;line-height:1.4}
+.staff-reveal-passcode{width:34px;height:34px}
+.staff-passcode-hint{font-size:10px;line-height:1.5}
+.staff-login-form .pay-button{min-height:48px;height:auto;padding:11px 14px;font-size:12px;line-height:1.4}
+.staff-message{font-size:11px;line-height:1.6;padding:11px 12px}
+.staff-login-help{gap:10px;padding:12px;font-size:10px;line-height:1.6}
+.staff-login-owner,.staff-login-owner a{font-size:10px;line-height:1.5}
+.staff-login-back{font-size:10px}
+.staff-created-access{font-size:11px;line-height:1.5}
+.staff-created-access strong{font-size:12px;line-height:1.4}
+.staff-created-access small{font-size:10px;line-height:1.5}
+.staff-created-access code{font-size:12px;overflow-wrap:anywhere}
+.staff-created-copy{font-size:10px;line-height:1.5}
+.qp-staff-confirm{width:min(100%,490px);padding:25px}
+.qp-staff-confirm>small{font-size:9px;line-height:1.4}
+.qp-staff-confirm h2{font-size:22px;line-height:1.2}
+.qp-staff-confirm p{font-size:12px;line-height:1.65}
+.qp-staff-confirm>div>span{font-size:10px;line-height:1.5}
+.qp-staff-confirm footer button{min-height:40px;padding:8px 13px;font-size:11px}
+.staff-session-loading span{font-size:11px;line-height:1.5}
+.staff-card-wide{width:min(1360px,calc(100% - 40px));max-width:1360px;padding:clamp(20px,2.6vw,34px)}
+.staff-card-wide .staff-topline .eyebrow{font-size:10px;line-height:1.4}
+.staff-card-wide .staff-topline h1{font-size:clamp(27px,3vw,35px);line-height:1.12}
+.staff-card-wide .staff-topline p{font-size:12px;line-height:1.65;color:#687b71}
+.staff-card-wide .dashboard{font-size:21px;line-height:1.25}
+.staff-card-wide .metric{min-width:0;padding:15px}
+.staff-card-wide .metric span{font-size:11px;line-height:1.45;color:#66796f}
+.staff-card-wide .metric strong{font-size:clamp(20px,2vw,25px);line-height:1.2}
+.staff-card-wide .staff-qr-panel{min-width:0;gap:18px;padding:20px}
+.staff-card-wide .staff-qr-panel h2{font-size:20px;line-height:1.25}
+.staff-card-wide .staff-qr-panel p,.staff-card-wide .transaction-list>p{font-size:11px;line-height:1.65;color:#687b71}
+.staff-card-wide .staff-qr-code small{font-size:10px;line-height:1.5}
+.staff-card-wide .transaction{gap:10px;padding:12px 0;font-size:12px;line-height:1.5}
+.staff-card-wide .transaction small{font-size:10px;line-height:1.5}
+.staff-card-wide .transaction strong{font-size:12px;line-height:1.4}
+.staff-card-wide .invite-form{gap:8px;font-size:11px;line-height:1.4}
+.staff-card-wide .invite-form label,.staff-card-wide .transaction-list label{font-size:11px}
+.staff-card-wide .invite-form input,.staff-card-wide .transaction-list input{min-height:43px;font-size:13px}
+.staff-card-wide .invite-form .pay-button{min-height:43px;font-size:11px}
+.staff-card-wide .staff-message,.staff-card-wide .staff-created-access{font-size:11px}
+.staff-card-wide .status-pill{font-size:9px;line-height:1.4;padding:5px 8px}
+.staff-card-wide .owner-staff-row{min-height:40px;gap:12px;padding:7px 10px;font-size:11px;line-height:1.4}
+.staff-card-wide .owner-staff-row button{min-height:30px;padding:5px 9px;font-size:10px}
+.staff-card-wide .owner-staff-identity{min-width:0;overflow-wrap:anywhere}
+.staff-card-wide .owner-detail-header h3{font-size:17px;line-height:1.3}
+.staff-card-wide .owner-detail-header p{font-size:11px;line-height:1.6}
+.staff-card-wide .owner-detail-metrics small{font-size:10px;line-height:1.4}
+.staff-card-wide .owner-detail-metrics strong{font-size:16px;line-height:1.3}
+.staff-card-wide .owner-detail-line{font-size:11px;line-height:1.5}
+.staff-card-wide .owner-payment-line small{font-size:10px}
+.staff-card-wide .inline-action{font-size:10px}
+.staff-card-wide :focus-visible,.staff-login-shell :focus-visible{outline:3px solid #9acb70;outline-offset:3px}
+@media(max-width:900px){
+ .staff-login-layout{grid-template-columns:1fr;min-height:0}
+ .staff-login-visual{min-height:380px}
+ .staff-login-visual-copy{padding:26px 0}
+ .staff-login-form{padding:28px}
+ .staff-card-wide{width:calc(100% - 28px);padding:20px}
+ .staff-card-wide .staff-qr-panel{grid-template-columns:1fr}
+ .staff-card-wide .owner-detail-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:600px){
+ .staff-login-visual{min-height:0;padding:20px 18px}
+ .staff-login-visual-copy{padding:20px 0}
+ .staff-login-visual-copy h1{font-size:clamp(36px,9vw,46px)}
+ .staff-login-visual-copy>p{font-size:11px}
+ .staff-login-benefits strong{font-size:10px}
+ .staff-login-benefits small{font-size:9px}
+ .staff-login-form{padding:24px 18px}
+ .staff-login-form-heading h1{font-size:28px}
+ .staff-login-form-heading p{font-size:11px}
+ .staff-login-help{font-size:10px}
+ .staff-card-wide{width:calc(100% - 20px);padding:16px 13px}
+ .staff-card-wide .metric-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .staff-card-wide .metric{padding:11px}
+ .staff-card-wide .metric strong{font-size:20px}
+ .staff-card-wide .staff-topline{gap:10px;flex-direction:column;align-items:flex-start}
+ .staff-card-wide .transaction{align-items:flex-start;flex-wrap:wrap}
+ .staff-card-wide .owner-staff-row{align-items:flex-start;flex-direction:column}
+ .staff-card-wide .owner-staff-row button{min-height:34px}
+ .staff-card-wide .owner-detail-header{grid-template-columns:1fr}
+ .staff-card-wide .owner-detail-columns{grid-template-columns:1fr}
+ .staff-card-wide .owner-detail-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(prefers-reduced-motion:reduce){
+ .staff-login-shell *,.staff-shell *{animation:none!important;transition:none!important}
+}
