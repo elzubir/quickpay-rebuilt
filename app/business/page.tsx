@@ -152,7 +152,6 @@ export default function BusinessAccessPage() {
             <div className="qpa-flow-stage" aria-label="QuickPay customer journey: scan a QR code, complete secure checkout, and record the transaction.">
               <QuickPayFlowIllustration variant="dark"/>
             </div>
-            </div>
           </div>
           <div className="qpa-story-foot"><span>01 / MERCHANT WORKSPACE</span><span>DESIGNED FOR EVERYDAY OPERATIONS</span></div>
         </section>
