@@ -156,7 +156,7 @@ export default function BusinessDashboardPage() {
   const [city, setCity] = useState("");
   const [postcode, setPostcode] = useState("");
   const [logoUrl, setLogoUrl] = useState("");
-  const [primaryColor, setPrimaryColor] = useState("#10212B");
+  const [primaryColor, setPrimaryColor] = useState("#0B704B");
   const [accentColor, setAccentColor] = useState("#C9FB69");
   const [supportEmail, setSupportEmail] = useState("");
   const [supportPhone, setSupportPhone] = useState("");
@@ -281,7 +281,7 @@ export default function BusinessDashboardPage() {
     setCity(primaryLocation?.city || "");
     setPostcode(primaryLocation?.postcode || "");
     setLogoUrl(overviewData.business.logo_url || "");
-    setPrimaryColor(overviewData.business.brand_primary_color || "#10212B");
+    setPrimaryColor(overviewData.business.brand_primary_color || "#0B704B");
     setAccentColor(overviewData.business.brand_accent_color || "#C9FB69");
     setSupportEmail(overviewData.business.support_email || "");
     setSupportPhone(overviewData.business.support_phone || "");
