@@ -67,3 +67,66 @@
 @media(max-width:1050px){.qpa-flow-stage{position:absolute;right:-5%;bottom:3%;width:43%;opacity:.88}}
 @media(max-width:760px){.qpa-flow-stage{right:-8%;bottom:-2%;width:51%;opacity:.33;transform:scale(.86);transform-origin:right bottom}}
 @media(prefers-reduced-motion:reduce){.qpa-flow-stage *{animation:none!important}}
+
+
+/* Accessibility and legibility pass: normal-sized controls and clear spacing. */
+.qpa-auth-shell{color:#183239}
+.qpa-topbar{gap:16px}
+.qpa-staff-link,.qpa-home-link{font-size:11px;line-height:1.4}
+.qpa-story-topline,.qpa-story-foot{font-size:9px;line-height:1.45;letter-spacing:1px}
+.qpa-overline{font-size:10px;line-height:1.4}
+.qpa-story-copy h1{line-height:1.04}
+.qpa-lead{font-size:13px;line-height:1.75;color:#c0d0c5}
+.qpa-story-points{gap:14px}
+.qpa-story-points strong{font-size:12px;line-height:1.4}
+.qpa-story-points small{font-size:10px;line-height:1.5}
+.qpa-orbit-card{max-width:calc(100% - 12px);min-width:0;gap:8px;padding:9px 10px}
+.qpa-orbit-card small{font-size:9px;line-height:1.35}
+.qpa-orbit-card strong{font-size:10px;line-height:1.35}
+.qpa-stage-caption{font-size:9px;line-height:1.4}
+.qpa-access-card{min-width:0}
+.qpa-access-card-top{align-items:center}
+.qpa-secure-label{font-size:9px;line-height:1.4;letter-spacing:.7px}
+.qpa-form-kicker{font-size:10px;line-height:1.4}
+.qpa-access-card h2{font-size:clamp(25px,2.5vw,31px);line-height:1.15}
+.qpa-form-description{font-size:12px;line-height:1.65;color:#687b71}
+.qpa-auth-form{gap:13px}
+.qpa-field{font-size:11px;line-height:1.4;gap:7px}
+.qpa-input-wrap{min-height:46px;height:46px;gap:10px;padding-inline:12px}
+.qpa-input-wrap input{font-size:14px}
+.qpa-forgot-link{font-size:10px}
+.qpa-password-rules{gap:8px 10px;padding:12px}
+.qpa-password-rules span{font-size:10px;line-height:1.4}
+.qpa-alert{font-size:11px;line-height:1.6}
+.qpa-submit-button{min-height:47px;font-size:12px;letter-spacing:.1px}
+.qpa-resend-button{min-height:40px;font-size:10px}
+.qpa-mode-switch,.qpa-mode-switch button{font-size:10px;line-height:1.5}
+.qpa-card-footer{font-size:9px;line-height:1.6}
+.qpa-footer{font-size:9px;line-height:1.5}
+.qpa-reset-card>p{font-size:12px;line-height:1.7}
+.qpa-reset-back{font-size:10px}
+.qpa-auth-shell svg{flex:none}
+.qpa-auth-shell button,.qpa-auth-shell a{line-height:1.4}
+.qpa-auth-shell :focus-visible{outline-offset:3px}
+@media(max-width:760px){
+ .qpa-staff-link{font-size:10px}
+ .qpa-story-topline,.qpa-story-foot{font-size:8px}
+ .qpa-story-copy h1{font-size:clamp(35px,8vw,43px);line-height:1.03}
+ .qpa-lead{font-size:11px;line-height:1.65}
+ .qpa-story-points{gap:9px}
+ .qpa-story-points strong{font-size:10px}
+ .qpa-story-points small{font-size:9px}
+ .qpa-flow-stage{display:none}
+ .qpa-access-card{padding:23px 20px}
+ .qpa-form-description{font-size:11px}
+ .qpa-footer{font-size:8px}
+}
+@media(max-width:420px){
+ .qpa-staff-link{font-size:9px}
+ .qpa-story{min-height:0}
+ .qpa-story-points{grid-template-columns:1fr 1fr}
+ .qpa-story-points strong{font-size:9px}
+ .qpa-story-points small{font-size:8px}
+ .qpa-story-foot{font-size:7px}
+ .qpa-footer{font-size:8px}
+}
