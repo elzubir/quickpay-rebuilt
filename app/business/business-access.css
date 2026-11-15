@@ -130,3 +130,170 @@
  .qpa-story-foot{font-size:7px}
  .qpa-footer{font-size:8px}
 }
+
+
+/* QUICKPAY VISUAL RESET — BUSINESS OWNER ACCESS */
+.qpa-auth-shell {
+  --qpa-night: #08251c;
+  --qpa-text: #10271d;
+  --qpa-green: #08784f;
+  --qpa-lime: #d8ff5b;
+  background: #f3f7ef !important;
+  color: #10271d !important;
+  font-family: "Inter", sans-serif !important;
+}
+
+.qpa-auth-shell .qpa-topbar {
+  border-bottom-color: #dce7da !important;
+}
+
+.qpa-auth-shell .qpa-topbar .qp-brand-lockup {
+  color: #073b2b !important;
+}
+
+.qpa-auth-shell .qpa-topbar .qp-brand-word {
+  font: 800 25px "Outfit", sans-serif !important;
+}
+
+.qpa-auth-shell .qpa-topbar .qp-brand-word > span {
+  color: #08784f !important;
+}
+
+.qpa-auth-shell .qpa-story {
+  border: 1px solid #1a6745 !important;
+  border-radius: 20px !important;
+  background:
+    radial-gradient(ellipse at 82% 24%, #16814d 0, transparent 38%),
+    linear-gradient(130deg, #08251c 0%, #0b3927 62%, #0e4b31 100%) !important;
+  box-shadow: 0 25px 70px #08251c28 !important;
+}
+
+.qpa-auth-shell .qpa-story-topline > span:first-child,
+.qpa-auth-shell .qpa-story-copy h1 em,
+.qpa-auth-shell .qpa-story-live i {
+  color: #d8ff5b !important;
+}
+
+.qpa-auth-shell .qpa-story-copy h1 {
+  color: #f5f8f0 !important;
+  font: 800 clamp(42px, 4.8vw, 68px)/.98 "Outfit", sans-serif !important;
+  letter-spacing: -.065em;
+}
+
+.qpa-auth-shell .qpa-story-copy h1 em {
+  color: #d8ff5b !important;
+}
+
+.qpa-auth-shell .qpa-story-copy > p {
+  color: #c0d4c5 !important;
+  font: 400 13px/1.8 "Inter", sans-serif;
+}
+
+.qpa-auth-shell .qpa-story-points > div > span {
+  border-color: #377454 !important;
+  background: #164b34 !important;
+  color: #d8ff5b !important;
+}
+
+.qpa-auth-shell .qpa-story-points strong {
+  color: #f3f8ef !important;
+  font: 750 12px "Outfit", sans-serif;
+}
+
+.qpa-auth-shell .qpa-story-points small {
+  color: #b4cbb9 !important;
+}
+
+.qpa-auth-shell .qpa-story-foot {
+  border-top-color: #d8ff5b45 !important;
+  color: #a7c3ad !important;
+}
+
+.qpa-auth-shell .qpa-access-card {
+  border: 1px solid #d6e4d3 !important;
+  border-radius: 19px !important;
+  background: #fbfdf8 !important;
+  box-shadow: 0 24px 65px #153b2514 !important;
+}
+
+.qpa-auth-shell .qpa-access-icon {
+  border-color: #cfe2cd !important;
+  border-radius: 12px !important;
+  background: #e7f3e8 !important;
+  color: #08784f !important;
+}
+
+.qpa-auth-shell .qpa-secure-label,
+.qpa-auth-shell .qpa-form-kicker {
+  color: #08784f !important;
+  font: 800 9px "Inter", sans-serif;
+  letter-spacing: 1px;
+}
+
+.qpa-auth-shell .qpa-access-card h2 {
+  color: #10271d !important;
+  font: 800 clamp(26px, 2.6vw, 34px)/1.08 "Outfit", sans-serif !important;
+  letter-spacing: -1.1px;
+}
+
+.qpa-auth-shell .qpa-form-description {
+  color: #65786b !important;
+  font: 400 12px/1.7 "Inter", sans-serif;
+}
+
+.qpa-auth-shell .qpa-field > span {
+  color: #3a5945 !important;
+  font: 750 11px "Inter", sans-serif;
+}
+
+.qpa-auth-shell .qpa-input-wrap {
+  border: 1px solid #d6e4d3 !important;
+  border-radius: 10px !important;
+  background: #fff !important;
+}
+
+.qpa-auth-shell .qpa-input-wrap > svg {
+  color: #668b70 !important;
+}
+
+.qpa-auth-shell .qpa-input-wrap:focus-within {
+  border-color: #0b9562 !important;
+  box-shadow: 0 0 0 4px #0b95621b !important;
+}
+
+.qpa-auth-shell .qpa-input-wrap input {
+  color: #10271d !important;
+  font: 500 13px "Inter", sans-serif !important;
+}
+
+.qpa-auth-shell .qpa-submit-button {
+  min-height: 49px;
+  border: 1px solid #08784f !important;
+  border-radius: 10px !important;
+  background: #08784f !important;
+  color: #fff !important;
+  font: 800 12px "Inter", sans-serif !important;
+  box-shadow: 0 9px 20px #08784f24 !important;
+}
+
+.qpa-auth-shell .qpa-submit-button:hover:not(:disabled) {
+  background: #073b2b !important;
+  border-color: #073b2b !important;
+}
+
+.qpa-auth-shell .qpa-mode-switch button,
+.qpa-auth-shell .qpa-forgot-link,
+.qpa-auth-shell .qpa-resend-button {
+  color: #08784f !important;
+  font-weight: 800;
+}
+
+.qpa-auth-shell .qpa-card-footer {
+  border-top-color: #e1ebdf !important;
+  color: #6a806f !important;
+}
+
+.qpa-auth-shell :focus-visible {
+  outline: 3px solid #95bd3d !important;
+  outline-offset: 3px;
+}
