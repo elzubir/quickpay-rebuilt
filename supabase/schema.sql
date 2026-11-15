@@ -396,3 +396,14 @@ as $$
 $$;
 revoke all on function public.quickpay_business_customer_summary(uuid) from public, anon, authenticated;
 grant execute on function public.quickpay_business_customer_summary(uuid) to service_role;
+
+
+-- Covering indexes for operations foreign keys (migration 20261115132756).
+create index if not exists business_audit_logs_actor_user_id_idx
+  on public.business_audit_logs(actor_user_id);
+create index if not exists business_payment_links_created_by_idx
+  on public.business_payment_links(created_by);
+create index if not exists business_payment_links_product_id_idx
+  on public.business_payment_links(product_id);
+create index if not exists staff_profiles_business_location_id_idx
+  on public.staff_profiles(business_location_id);
