@@ -8,7 +8,7 @@ import PrivacyConsent from "@/components/PrivacyConsent";
 
 export const metadata: Metadata = {
   title: "QuickPay | Business payments and team tools",
-  description: "A clearer QR-led checkout and business workspace for everyday payments.",
+  description: "Manage staff, QR payment profiles and business activity in one workspace. Tap to Pay is being developed for the QuickPay mobile app.",
   applicationName: "QuickPay",
   other: {
     "google-adsense-account": "ca-pub-3804673073889274",
