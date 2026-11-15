@@ -216,3 +216,452 @@
 @media(prefers-reduced-motion:reduce){
  .qpx-home *,.qpx-home *::before,.qpx-home *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   QUICKPAY VISUAL RESET — PUBLIC SITE
+   This is intentionally a visible redesign, not a minor palette tweak.
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.qpx-home {
+  --qpx-display: "Outfit", sans-serif;
+  --qpx-body: "Inter", sans-serif;
+  --qpx-ink: #10271d;
+  --qpx-night: #08251c;
+  --qpx-night2: #0e3a2b;
+  --qpx-paper: #f5f8f0;
+  --qpx-white: #fbfdf8;
+  --qpx-muted: #65786b;
+  --qpx-line: #dce7da;
+  --qpx-lime: #d8ff5b;
+  --qpx-mint: #9be6bd;
+  --qpx-violet: #d8ff5b;
+  --qph-ink: #10271d;
+  --qph-muted: #65786b;
+  --qph-line: #dce7da;
+  --qph-green: #08784f;
+  --qph-green-dark: #073b2b;
+  background: #f5f8f0 !important;
+  color: #10271d !important;
+  font-family: "Inter", sans-serif !important;
+}
+
+.qpx-home .qpx-nav {
+  height: 78px;
+  background: rgba(249, 252, 246, .97) !important;
+  border-bottom: 1px solid #dce7da;
+  box-shadow: 0 5px 22px #0b39200a;
+}
+
+.qpx-home .qpx-nav .qp-brand-lockup {
+  color: #073b2b !important;
+}
+
+.qpx-home .qpx-nav .qp-brand-word {
+  font: 800 25px/1 "Outfit", sans-serif !important;
+  letter-spacing: -1.4px;
+}
+
+.qpx-home .qpx-nav-links a,
+.qpx-home .qpx-nav-login {
+  color: #42594b !important;
+  font: 700 12px "Inter", sans-serif;
+}
+
+.qpx-home .qpx-nav-links a:hover,
+.qpx-home .qpx-nav-login:hover {
+  color: #08784f !important;
+}
+
+.qpx-home .qpx-nav-signup {
+  min-height: 43px;
+  padding: 0 18px;
+  border: 1px solid #08784f;
+  border-radius: 8px;
+  background: #08784f !important;
+  box-shadow: 0 7px 18px #08784f24;
+  color: #fff !important;
+  font-size: 11px;
+}
+
+.qpx-home .qpx-nav-signup:hover {
+  background: #073b2b !important;
+  transform: translateY(-2px);
+}
+
+.qpx-home .qpx-hero {
+  min-height: 680px;
+  padding: 30px clamp(22px, 5.3vw, 82px) 46px;
+  background: #08251c !important;
+  color: #f5f8f0;
+}
+
+.qpx-home .qpx-hero::before {
+  background:
+    radial-gradient(ellipse at 77% 42%, #0e7950 0, transparent 34%),
+    radial-gradient(ellipse at 8% 100%, #174b35 0, transparent 40%),
+    linear-gradient(118deg, #061b14 0%, #082a1d 54%, #0b3826 100%) !important;
+}
+
+.qpx-home .qpx-hero::after {
+  opacity: .18;
+  background-image:
+    linear-gradient(#d8ff5b20 1px, transparent 1px),
+    linear-gradient(90deg, #d8ff5b20 1px, transparent 1px) !important;
+  background-size: 56px 56px;
+}
+
+.qpx-home .qpx-hero-bar {
+  border-bottom-color: #d8ff5b33;
+  color: #a8c4b2;
+}
+
+.qpx-home .qpx-hero-bar strong {
+  color: #d8ff5b !important;
+}
+
+.qpx-home .qpx-kicker {
+  color: #d8ff5b !important;
+  font: 800 10px "Inter", sans-serif;
+  letter-spacing: 1.8px;
+}
+
+.qpx-home .qpx-hero-copy h1 {
+  color: #f7fbf2 !important;
+  font: 800 clamp(54px, 6.2vw, 88px)/.96 "Outfit", sans-serif !important;
+  letter-spacing: -.065em;
+}
+
+.qpx-home .qpx-hero-copy h1 em {
+  color: #d8ff5b !important;
+}
+
+.qpx-home .qpx-hero-copy h1 em::after {
+  height: 4px;
+  background: #d8ff5b !important;
+}
+
+.qpx-home .qpx-hero-copy > p {
+  color: #c1d4c7 !important;
+  font: 400 14px/1.85 "Inter", sans-serif;
+}
+
+.qpx-home .qpx-primary-cta {
+  min-height: 52px;
+  padding: 0 21px;
+  border: 1px solid #d8ff5b !important;
+  border-radius: 8px;
+  background: #d8ff5b !important;
+  color: #08251c !important;
+  font: 800 12px "Inter", sans-serif;
+  box-shadow: 0 10px 28px #d8ff5b2b !important;
+}
+
+.qpx-home .qpx-primary-cta:hover {
+  background: #e7ff9a !important;
+  box-shadow: 0 14px 32px #d8ff5b3b !important;
+}
+
+.qpx-home .qpx-quiet-cta {
+  color: #eff7ed !important;
+}
+
+.qpx-home .qpx-quiet-cta svg,
+.qpx-home .qpx-proofline svg {
+  color: #d8ff5b !important;
+}
+
+.qpx-home .qpx-hero-team-link {
+  border-top-color: #d8ff5b35;
+  color: #a6c0ad;
+}
+
+.qpx-home .qpx-hero-team-link a {
+  color: #d8ff5b !important;
+}
+
+.qpx-home .qpx-proofline {
+  border-top-color: #d8ff5b35;
+  color: #b4c9b9;
+}
+
+.qpx-home .qpx-preview-window {
+  border: 1px solid #8fb59a;
+  border-radius: 18px;
+  box-shadow: 0 30px 85px #0008, 0 0 0 7px #d8ff5b12;
+  transform: none;
+}
+
+.qpx-home .qpx-preview-chrome {
+  background: #f0f6ec;
+}
+
+.qpx-home .qpx-preview-monogram {
+  background: #08784f;
+  color: #d8ff5b;
+}
+
+.qpx-home .qpx-preview-nav.active {
+  border-color: #c9e2c7;
+  background: #e7f3e8;
+  color: #08784f;
+}
+
+.qpx-home .qpx-preview-chart-line {
+  stroke: #08784f;
+}
+
+.qpx-home .qpx-preview-chart-area {
+  fill: #08784f;
+  opacity: .12;
+}
+
+.qpx-home .qpx-preview-float {
+  border-color: #b9d9ba;
+  background: #fafff5;
+  box-shadow: 0 15px 35px #071c1230;
+}
+
+.qpx-home .qpx-preview-float > span {
+  background: #d8ff5b;
+  color: #073b2b;
+}
+
+.qpx-home .qpx-hero-bottom {
+  border-top-color: #d8ff5b35;
+  color: #a7c1ad;
+}
+
+.qpx-home .qpx-hero-bottom b {
+  color: #d8ff5b !important;
+}
+
+/* Three compact proof points become a strong green brand band. */
+.qpx-home .qpx-signal-strip {
+  width: min(1180px, calc(100% - 48px));
+  background: #0d3828 !important;
+  border: 1px solid #1b6544;
+  border-top: 0;
+  border-radius: 0 0 16px 16px;
+  box-shadow: 0 15px 35px #103d2516;
+}
+
+.qpx-home .qpx-signal-strip > div {
+  border-right-color: #ffffff20;
+}
+
+.qpx-home .qpx-signal-strip > div > span {
+  color: #d8ff5b !important;
+  font: 800 12px "Outfit", sans-serif;
+}
+
+.qpx-home .qpx-signal-strip strong {
+  color: #f1f8ed !important;
+  font: 700 12px "Outfit", sans-serif;
+}
+
+.qpx-home .qpx-signal-strip small {
+  color: #bdd1c1 !important;
+  font: 400 9px/1.6 "Inter", sans-serif;
+}
+
+.qpx-home .qpx-path {
+  background: #f5f8f0 !important;
+}
+
+.qpx-home .qpx-index {
+  color: #08784f !important;
+  font: 800 10px "Inter", sans-serif;
+}
+
+.qpx-home .qpx-section-head h2,
+.qpx-home .qpx-demo-copy h2 {
+  color: #10271d !important;
+  font: 800 clamp(34px, 4vw, 52px)/1.03 "Outfit", sans-serif !important;
+  letter-spacing: -.055em;
+}
+
+.qpx-home .qpx-section-head h2 em,
+.qpx-home .qpx-demo-copy h2 em {
+  color: #08784f !important;
+}
+
+.qpx-home .qpx-section-head p {
+  color: #65786b !important;
+  font: 400 13px/1.8 "Inter", sans-serif;
+}
+
+.qpx-home .qpx-steps {
+  gap: 15px;
+  border: 0;
+}
+
+.qpx-home .qpx-step,
+.qpx-home .qpx-step + .qpx-step {
+  min-height: 245px;
+  padding: 24px;
+  border: 1px solid #dce7da;
+  border-radius: 15px;
+  background: #fbfdf8;
+  box-shadow: 0 10px 30px #183d2609;
+}
+
+.qpx-home .qpx-step-no {
+  color: #08784f;
+}
+
+.qpx-home .qpx-step-no svg {
+  color: #08784f;
+}
+
+.qpx-home .qpx-step-symbol {
+  border: 1px solid #cfe4ce;
+  background: #e7f3e8;
+  color: #08784f;
+}
+
+.qpx-home .qpx-step h3,
+.qpx-home .qpx-workspace-copy h3 {
+  color: #10271d;
+  font: 750 23px "Outfit", sans-serif;
+}
+
+.qpx-home .qpx-step p {
+  color: #65786b;
+  font: 400 11px/1.8 "Inter", sans-serif;
+}
+
+.qpx-home .qpx-workspace {
+  background:
+    radial-gradient(ellipse at 82% 10%, #0d6744 0, transparent 36%),
+    linear-gradient(135deg, #08251c 0%, #0c3928 100%) !important;
+  color: #f4f8ef;
+}
+
+.qpx-home .qpx-workspace .qpx-section-head h2,
+.qpx-home .qpx-workspace .qpx-workspace-copy h3 {
+  color: #f5f8f0 !important;
+}
+
+.qpx-home .qpx-workspace .qpx-section-head h2 em,
+.qpx-home .qpx-workspace .qpx-workspace-points svg {
+  color: #d8ff5b !important;
+}
+
+.qpx-home .qpx-workspace .qpx-section-head p,
+.qpx-home .qpx-workspace .qpx-index,
+.qpx-home .qpx-workspace .qpx-workspace-copy > p {
+  color: #bfd2c4 !important;
+}
+
+.qpx-home .qpx-workspace .qpx-dashboard-demo {
+  border-color: #3b7958;
+  border-radius: 16px;
+  background: linear-gradient(145deg, #174b35, #09291e 76%);
+  box-shadow: 0 28px 70px #0006, 0 0 0 6px #d8ff5b0d;
+  transform: none;
+}
+
+.qpx-home .qpx-workspace .qpx-dash-top b {
+  color: #d8ff5b;
+}
+
+.qpx-home .qpx-workspace .qpx-dash-chart path {
+  stroke: #d8ff5b;
+}
+
+.qpx-home .qpx-workspace .qpx-dashboard-float {
+  border-color: #d8ff5b66;
+  background: #d8ff5b;
+  color: #08251c;
+}
+
+.qpx-home .qpx-access {
+  background: #eef5e9 !important;
+}
+
+.qpx-home .qpx-staff-panel {
+  border: 1px solid #d0e2ce;
+  border-radius: 16px;
+  box-shadow: 0 18px 50px #153b250c;
+}
+
+.qpx-home .qpx-staff-panel-kicker {
+  color: #08784f;
+}
+
+.qpx-home .qpx-staff-panel-content h3 em {
+  color: #08784f;
+}
+
+.qpx-home .qpx-staff-login {
+  border-radius: 8px;
+  background: #08784f !important;
+  color: #fff !important;
+}
+
+.qpx-home .qpx-demo {
+  background: #e3f0df !important;
+}
+
+.qpx-home .qpx-sim {
+  border: 1px solid #c8dfc4;
+  border-radius: 16px;
+  background: #fbfdf8;
+  box-shadow: 0 22px 55px #143d2414;
+}
+
+.qpx-home .qpx-sim-button {
+  border-radius: 8px;
+  background: #08784f !important;
+  color: #fff !important;
+}
+
+.qpx-home .qpx-sim-state-icon {
+  background: #d8ff5b;
+  color: #073b2b;
+}
+
+.qpx-home .qpx-footer {
+  background: #061c14 !important;
+  color: #f5f8f0;
+}
+
+.qpx-home .qpx-footer-message h2 em {
+  color: #d8ff5b !important;
+}
+
+.qpx-home .qpx-footer .qp-brand-lockup {
+  color: #f5f8f0 !important;
+}
+
+.qpx-home .qpx-footer-links a:hover {
+  color: #d8ff5b !important;
+}
+
+.qpx-home a:focus-visible,
+.qpx-home button:focus-visible,
+.qpx-home input:focus-visible {
+  outline: 3px solid #a5cf36;
+  outline-offset: 3px;
+}
+
+@media (max-width: 760px) {
+  .qpx-home .qpx-hero {
+    min-height: 0;
+    padding-bottom: 32px;
+  }
+  .qpx-home .qpx-hero-copy h1 {
+    font-size: clamp(48px, 12vw, 68px) !important;
+  }
+  .qpx-home .qpx-signal-strip {
+    width: calc(100% - 28px);
+  }
+  .qpx-home .qpx-steps {
+    gap: 10px;
+  }
+  .qpx-home .qpx-step,
+  .qpx-home .qpx-step + .qpx-step {
+    min-height: 0;
+    padding: 19px;
+  }
+}
