@@ -6,7 +6,7 @@ The current business workspace now takes its product-structure cues from [SumUp 
 
 QuickPay borrows those *product patterns*, not SumUp's branding, assets or copy. Its dashboard uses a persistent business navigation rail, clear operational metrics, recent transaction records, setup status and dedicated areas for team, payments, tax and business identity. QuickPay's QR attribution and staff-specific links remain its own product focus. The visual system is intentionally lighter, calmer and more information-led than the earlier experimental direction, with dense data presented in readable cards and tables.
 
-The public QuickPay landing page and customer checkout retain their own layouts, while the signed-in workspace follows this merchant-dashboard design language.
+The public QuickPay landing page now uses a clearer product-led structure—product preview, customer journey, business tools and team access—while the signed-in workspace follows the merchant-dashboard design language. The customer checkout remains a focused, separate flow.
 
 ## QuickPay identity
 
@@ -33,7 +33,7 @@ The logo is a custom inline SVG rocket mark so it stays crisp at small sizes and
 
 ## Surfaces updated
 
-- Homepage: new editorial hero, orbital payment visual, journey section, business workspace preview, adjustable demo and new footer.
+- Homepage: product-led hero, product navigation, business workspace preview, QR journey, business-management summary, team access, adjustable demo and footer.
 - Business access: new dark introduction, cream account panel, new typography and focus states.
 - Business dashboard: dark navigation rail, warm workspace canvas, redesigned metrics, panels, tables and status treatments. Existing Supabase and API behaviour remains in place.
 - Customer checkout: matching brand, typography, input treatment and payment call-to-action. Existing checkout, QR, staff attribution and optional fundraiser behaviour remain in place.
@@ -61,3 +61,9 @@ The files have been committed to `main`, but a production build and browser/devi
 - [SumUp Business Management — employee profiles, multiple businesses and business tools](https://help.sumup.com/en-GB/sections/4m16OTFeGtZa7A29WZnA0V-business-management)
 - [SumUp employee roles and permissions](https://help.sumup.com/en-GB/articles/4mbwv5D5RzeasSxqC04cFM-user-types-and-employee-profiles)
 - [SumUp QR payment links](https://help.sumup.com/en-GB/sections/-business-management)
+
+
+## Public-site implementation
+- The homepage describes the current QuickPay product and separates business login, workspace creation and staff access.
+- The customer journey explains workspace setup, individual QR links and reviewing provider-confirmed payment records.
+- Sample dashboard figures remain clearly marked as illustrative; checkout simulation does not create a real payment.

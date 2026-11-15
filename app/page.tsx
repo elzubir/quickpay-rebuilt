@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Activity, ArrowDownRight, ArrowRight, ArrowUpRight, Building2, Check, CheckCircle2, CircleDot, LockKeyhole, QrCode, Receipt, ScanLine, ShieldCheck, Users, WalletCards } from "lucide-react";
 import QuickPayBrand from "@/components/QuickPayBrand";
 import QuickPayPublicNav from "@/components/QuickPayPublicNav";
+import "./home.css";
 
 const qrPattern = "1111111001001011111111001011010100101110111010010101001000111111101000101111111001101010010110101011000100110110101001110001110001100101011010011101111001011011111111111011000100110110001001111111101100100010010001000111111101110101010010011111111";
 
@@ -43,15 +44,15 @@ export default function Home() {
       <QuickPayPublicNav />
 
       <section className="qpx-hero">
-        <div className="qpx-hero-bar"><span>Q P / DIGITAL PAYMENT SYSTEM</span><span>DESIGNED TO <strong>MOVE YOU FORWARD</strong></span><span>QR / BUSINESS / CUSTOMER</span></div>
+        <div className="qpx-hero-bar"><span>QUICKPAY / BUSINESS TOOLS</span><span>QR CHECKOUT <strong>· TEAM · PAYMENT RECORDS</strong></span><span>MADE FOR EVERYDAY OPERATIONS</span></div>
         <div className="qpx-hero-layout">
           <div className="qpx-hero-copy">
-            <span className="qpx-kicker">A NEW ROUTE TO CHECKOUT</span>
-            <h1>YOUR BUSINESS.<br/><em>IN BETTER VIEW.</em></h1>
-            <p>QuickPay brings QR-led checkout together with staff access, individual QR profiles and payment records—so the important details are easier to manage.</p>
-            <div className="qpx-hero-actions"><a href="/business?mode=signup" className="qpx-primary-cta qp-rocket-launch">Create your workspace <ArrowUpRight size={17}/></a><a href="#flow" className="qpx-quiet-cta">Explore the system <ArrowDownRight size={16}/></a></div>
-            <div className="qpx-hero-team-link"><span>Already part of a team?</span><a href="#staff-access">Go to staff access <ArrowDownRight size={14}/></a></div>
-            <div className="qpx-proofline"><span><ShieldCheck size={14}/> Provider-led checkout</span><span><Activity size={14}/> Clear payment records</span><span><LockKeyhole size={14}/> Owner-controlled access</span></div>
+            <span className="qpx-kicker">QR PAYMENTS, BETTER ORGANISED</span>
+            <h1>ONE QR ROUTE.<br/><em>ONE CLEARER VIEW.</em></h1>
+            <p>Give every team member an individual QR payment link, then manage staff access, business details and provider-confirmed payment records from one workspace.</p>
+            <div className="qpx-hero-actions"><a href="/business?mode=signup" className="qpx-primary-cta qp-rocket-launch">Create a business workspace <ArrowUpRight size={17}/></a><a href="#flow" className="qpx-quiet-cta">See how it works <ArrowDownRight size={16}/></a></div>
+            <div className="qpx-hero-team-link"><span>Already part of a team?</span><a href="/staff">Open staff access <ArrowUpRight size={14}/></a></div>
+            <div className="qpx-proofline"><span><QrCode size={14}/> Individual QR profiles</span><span><Activity size={14}/> Attributed payment records</span><span><LockKeyhole size={14}/> Business-controlled access</span></div>
           </div>
 
           <div className="qpx-product-preview qpx-reveal" aria-label="Illustrative QuickPay business workspace preview">
@@ -74,7 +75,7 @@ export default function Home() {
                 <div className="qpx-preview-main">
                   <div className="qpx-preview-greeting">
                     <div><small>OVERVIEW / 01</small><h2>Your business,<br/><em>in view.</em></h2></div>
-                    <span className="qpx-preview-date">SAMPLE DATA · 7 DAYS</span>
+                    <span className="qpx-preview-date">ILLUSTRATIVE WORKSPACE</span>
                   </div>
                   <div className="qpx-preview-metrics">
                     <div><small>TEAM MEMBERS</small><strong>08</strong><span>Staff profiles</span></div>
@@ -93,7 +94,7 @@ export default function Home() {
                     <section className="qpx-preview-team">
                       <div className="qpx-preview-card-head"><strong>Team access</strong><span>08 ACTIVE</span></div>
                       <div className="qpx-preview-avatars"><i>AM</i><i>JD</i><i>SK</i><b>+5</b></div>
-                      <strong className="qpx-preview-team-title">Every role, organised.</strong>
+                      <strong className="qpx-preview-team-title">Team access, organised.</strong>
                       <p>Staff profiles and individual QR entry points, all in one place.</p>
                       <div className="qpx-preview-team-link"><Users size={13}/> View team <ArrowUpRight size={13}/></div>
                     </section>
@@ -109,27 +110,27 @@ export default function Home() {
       </section>
 
             <div className="qpx-signal-strip" aria-label="QuickPay features">
-        <div><span>01</span><strong>QR-led checkout</strong><small>A direct route from scan to checkout.</small></div>
-        <div><span>02</span><strong>Staff-specific access</strong><small>Individual dashboards and QR profiles.</small></div>
-        <div><span>03</span><strong>Clear payment records</strong><small>Review provider-confirmed activity.</small></div>
+        <div><span>01</span><strong>Individual QR links</strong><small>Keep each team member’s payment route distinct.</small></div>
+        <div><span>02</span><strong>One business workspace</strong><small>Organise team access and business details.</small></div>
+        <div><span>03</span><strong>Payment records</strong><small>Review activity confirmed by your provider.</small></div>
       </div>
 
       <section className="qpx-section qpx-path" id="flow">
         <div className="qpx-section-inner">
-          <div className="qpx-section-head qpx-reveal"><div className="qpx-index">02 / THE CUSTOMER JOURNEY</div><div><h2>Three clear steps.<br/><em>No unnecessary detours.</em></h2><p>QuickPay is shaped around the moments that matter. A customer knows what they are paying. A business can review what happened.</p></div></div>
+          <div className="qpx-section-head qpx-reveal"><div className="qpx-index">02 / HOW QUICKPAY WORKS</div><div><h2>From QR scan<br/><em>to business records.</em></h2><p>QuickPay connects a customer-facing payment journey with the people and records behind the business. Each part has a clear place.</p></div></div>
           <div className="qpx-steps">
-            <article className="qpx-step qpx-reveal"><div className="qpx-step-no"><span>01 / REQUEST</span><QrCode size={17}/></div><div className="qpx-step-symbol"><QrCode size={25}/></div><h3>Set the destination.</h3><p>A business creates a payment journey with a clear amount and reference.</p></article>
-            <article className="qpx-step qpx-reveal"><div className="qpx-step-no"><span>02 / CHECKOUT</span><ScanLine size={17}/></div><div className="qpx-step-symbol"><ScanLine size={25}/></div><h3>Scan and continue.</h3><p>Customers open a focused checkout from a QR code or a shared link.</p></article>
-            <article className="qpx-step qpx-reveal"><div className="qpx-step-no"><span>03 / RECORD</span><CheckCircle2 size={17}/></div><div className="qpx-step-symbol"><CheckCircle2 size={25}/></div><h3>Know where it stands.</h3><p>Provider-confirmed results can be reviewed in the business payment records.</p></article>
+            <article className="qpx-step qpx-reveal"><div className="qpx-step-no"><span>01 / SET UP</span><Building2 size={17}/></div><div className="qpx-step-symbol"><Building2 size={25}/></div><h3>Create your workspace.</h3><p>Add your business details and create a profile for each member of staff.</p></article>
+            <article className="qpx-step qpx-reveal"><div className="qpx-step-no"><span>02 / SHARE</span><ScanLine size={17}/></div><div className="qpx-step-symbol"><ScanLine size={25}/></div><h3>Let customers scan.</h3><p>Each staff QR code opens the payment journey linked to that team member.</p></article>
+            <article className="qpx-step qpx-reveal"><div className="qpx-step-no"><span>03 / REVIEW</span><CheckCircle2 size={17}/></div><div className="qpx-step-symbol"><CheckCircle2 size={25}/></div><h3>Review confirmed activity.</h3><p>Once provider processing is enabled, confirmed transactions appear in the business records.</p></article>
           </div>
         </div>
       </section>
 
       <section className="qpx-section qpx-workspace" id="workspace">
         <div className="qpx-section-inner">
-          <div className="qpx-section-head qpx-reveal"><div className="qpx-index">03 / THE BUSINESS SIDE</div><div><h2>One workspace.<br/><em>Your operation in view.</em></h2><p>Keep the day-to-day essentials together: staff access, individual QR codes, business details and payment activity.</p></div></div>
+          <div className="qpx-section-head qpx-reveal"><div className="qpx-index">03 / BUSINESS MANAGEMENT</div><div><h2>More than a QR code.<br/><em>A workspace for your team.</em></h2><p>Bring the everyday essentials into one organised place: staff profiles, individual QR links, business information, tax records and payment activity.</p></div></div>
           <div className="qpx-workspace-grid">
-            <div className="qpx-workspace-copy qpx-reveal"><h3>Designed around the people running the business.</h3><p>QuickPay gives owners a dedicated place to organise their team and understand activity without turning every task into another admin exercise.</p><div className="qpx-workspace-points"><span><CheckCircle2 size={16}/> Individual staff access and QR codes</span><span><CheckCircle2 size={16}/> Business profile and workspace settings</span><span><CheckCircle2 size={16}/> Payment records and clear statuses</span></div><a href="/business?mode=signup" className="qpx-primary-cta qp-rocket-launch">Build your workspace <ArrowUpRight size={16}/></a></div>
+            <div className="qpx-workspace-copy qpx-reveal"><h3>The essentials, in one place.</h3><p>Owners can organise their team, review recorded transactions and keep important business details up to date—without switching between disconnected tools.</p><div className="qpx-workspace-points"><span><CheckCircle2 size={16}/> Individual staff profiles and QR links</span><span><CheckCircle2 size={16}/> Business identity, contact and address details</span><span><CheckCircle2 size={16}/> Payment history, filters and CSV export</span><span><CheckCircle2 size={16}/> Saved tax registration and price settings</span></div><a href="/business?mode=signup" className="qpx-primary-cta qp-rocket-launch">Set up your business <ArrowUpRight size={16}/></a></div>
             <div className="qpx-dashboard-demo qpx-reveal">
               <div className="qpx-dash-top"><span>QUICKPAY / BUSINESS CONSOLE</span><b>● WORKSPACE PREVIEW</b></div>
               <div className="qpx-dash-body"><div className="qpx-dash-left"><div className="qpx-dash-title">PAYMENT ACTIVITY / SAMPLE DATA</div><div className="qpx-dash-total">£2,840.50 <small>↗ illustrative</small></div><div className="qpx-dash-chart"><svg viewBox="0 0 420 120" preserveAspectRatio="none" aria-label="Illustrative activity trend"><path d="M0 97 C36 93 32 73 70 80 S110 98 145 61 S193 75 225 45 S271 64 302 29 S355 47 420 8"/></svg></div></div><aside className="qpx-dash-side"><div className="qpx-dash-title">STAFF QR / SAMPLE</div><DecorativeQr/><small>Individual payment link</small><div className="qpx-dash-list"><span/><span/><span/></div></aside></div>
@@ -144,8 +145,8 @@ export default function Home() {
       <section className="qpx-section qpx-access" id="staff-access">
         <div className="qpx-section-inner">
           <div className="qpx-section-head qpx-reveal">
-            <div className="qpx-index">04 / ACCESS FOR YOUR TEAM</div>
-            <div><h2>One platform.<br/><em>A clear route for every role.</em></h2><p>Staff and business owners have separate sign-in routes, so each person can get to the tools they actually need.</p></div>
+            <div className="qpx-index">04 / TEAM ACCESS</div>
+            <div><h2>Separate access.<br/><em>Clear responsibilities.</em></h2><p>Business owners manage the wider workspace. Staff members use their own sign-in and can access their personal payment activity and QR link.</p></div>
           </div>
           <div className="qpx-access-layout">
             <div className="qpx-access-intro qpx-reveal">
@@ -179,7 +180,7 @@ export default function Home() {
       </section>
       <section className="qpx-section qpx-demo" id="demo">
         <div className="qpx-section-inner qpx-demo-grid">
-          <div className="qpx-demo-copy qpx-reveal"><span className="qpx-kicker" style={{color:"#779748"}}>05 / INTERACTIVE STUDY</span><h2>See the payment<br/><em>flow, in motion.</em></h2><p>Change the sample amount and run a demonstration of the customer journey. It is a visual demo only; it does not initiate a real payment.</p></div>
+          <div className="qpx-demo-copy qpx-reveal"><span className="qpx-kicker" style={{color:"#779748"}}>05 / INTERACTIVE PREVIEW</span><h2>Explore a sample<br/><em>checkout flow.</em></h2><p>Adjust the example amount and see how the customer-facing step is presented. This is a visual simulation only; it does not initiate a payment or move money.</p></div>
           <div className="qpx-sim qpx-reveal">
             <div className="qpx-sim-top"><span>QUICKPAY / SANDBOX</span><span>DEMO 001</span></div>
             <div className="qpx-sim-price"><strong>{formattedAmount}</strong><span>GBP</span></div>
@@ -193,8 +194,8 @@ export default function Home() {
       </section>
 
       <footer className="qpx-footer">
-        <div className="qpx-footer-top"><div className="qpx-footer-message"><QuickPayBrand inverted/><h2>Make every step<br/><em>feel considered.</em></h2><p>A clearer way for customers and businesses to meet at the moment that matters: getting paid.</p></div><div className="qpx-footer-cta"><a href="/business?mode=signup" className="qpx-primary-cta qp-rocket-launch">Launch your workspace <ArrowUpRight size={17}/></a></div></div>
-        <div className="qpx-footer-bottom"><span>© {new Date().getFullYear()} QUICKPAY · INDEPENDENT PROJECT</span><div className="qpx-footer-links"><a href="/pay">Customer checkout</a><a href="/staff">Staff access</a><a href="/business?mode=login" className="qp-rocket-launch">Business workspace</a><a href="/privacy">Privacy</a><a href="/fundraise">Community</a></div><span>Card payments processed by Stripe.</span></div>
+        <div className="qpx-footer-top"><div className="qpx-footer-message"><QuickPayBrand inverted/><h2>One clearer way<br/><em>to manage the journey.</em></h2><p>QuickPay brings the customer QR journey and the business workspace closer together.</p></div><div className="qpx-footer-cta"><a href="/business?mode=signup" className="qpx-primary-cta qp-rocket-launch">Launch your workspace <ArrowUpRight size={17}/></a></div></div>
+        <div className="qpx-footer-bottom"><span>© {new Date().getFullYear()} QUICKPAY · INDEPENDENT PROJECT</span><div className="qpx-footer-links"><a href="#flow">How it works</a><a href="#workspace">Business tools</a><a href="/staff">Staff access</a><a href="/business?mode=login" className="qp-rocket-launch">Business login</a><a href="/privacy">Privacy</a></div><span>Card payments processed by Stripe.</span></div>
       </footer>
     </main>
   );
