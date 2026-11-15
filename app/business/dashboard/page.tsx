@@ -17,6 +17,7 @@ import "./dashboard.css";
 import "./ux.css";
 import "./premium.css";
 import "./home-v3.css";
+import "./polish.css";
 
 type Business = {
   id: string; name: string; legal_name?: string | null; business_type?: string; industry?: string | null;
