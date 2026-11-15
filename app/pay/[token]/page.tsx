@@ -4,6 +4,7 @@ import { useEffect, useState, type CSSProperties } from "react";
 import { useParams } from "next/navigation";
 import { LockKeyhole, QrCode, ShieldCheck, Store } from "lucide-react";
 import "../../business/business.css";
+import "./public-pay.css";
 
 type PayProfile = {
   business: { name: string; logo_url: string | null; brand_primary_color: string; brand_accent_color: string };

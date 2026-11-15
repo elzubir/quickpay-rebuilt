@@ -1,0 +1,15 @@
+
+/* Public business QR profile */
+.qp-public-pay{--brand-primary:#102b31;--brand-accent:#c8f36d;min-height:100svh;display:grid;place-items:center;padding:22px;background:radial-gradient(ellipse at 50% 0%,#e6efe7 0,transparent 45%),#f2f5f1;color:#173339;font-family:"DM Sans",sans-serif}
+.qp-public-pay-card{width:min(100%,440px);padding:34px 29px;border:1px solid #e0e9e0;border-radius:16px;background:#fff;box-shadow:0 22px 70px #102d3012;text-align:center}
+.qp-public-pay-logo{width:55px;height:55px;display:grid;place-items:center;margin:0 auto 16px;border:1px solid #e3ebe2;border-radius:13px;background:#f1f7ee;color:var(--brand-primary)}
+.qp-public-pay-logo img{width:100%;height:100%;object-fit:contain;padding:7px}
+.qp-public-pay-card h1{margin:0 0 6px;color:#1d3c40;font:600 25px "Space Grotesk",sans-serif;letter-spacing:-.9px}
+.qp-public-pay-staff{margin:0;color:#85948a;font-size:9px}
+.qp-public-pay-divider{height:1px;margin:21px 0;background:#e9eee8}
+.qp-public-pay-state{padding:16px;border:1px solid #e6ece5;border-radius:9px;background:#f8faf7}
+.qp-public-pay-state strong{color:#395a4e;font:600 14px "Space Grotesk",sans-serif}
+.qp-public-pay-state p{margin:7px 0 0;color:#819087;font-size:8px;line-height:1.8}
+.qp-public-pay-footer{color:#94a198;font-size:7px}
+.qp-public-pay-card .qp-secondary-button{margin-top:5px}
+@media(max-width:480px){.qp-public-pay{padding:13px}.qp-public-pay-card{padding:26px 19px}}

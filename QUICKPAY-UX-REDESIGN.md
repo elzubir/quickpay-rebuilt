@@ -1,38 +1,58 @@
-# QuickPay — interface system and UX plan
+# QuickPay — product interface and capability map
 
-## Product direction
-QuickPay should feel like a professional merchant product: calm, deliberate, fast to scan and reliable with financial information. SumUp, Square and Shopify POS inform the information hierarchy and task patterns; QuickPay keeps its own rocket identity, colour system and product language.
+## Interface direction
 
-The visual system uses deep petrol/navy for navigation and product moments, warm chalk for workspace surfaces, forest green for operational emphasis and a restrained lime accent for primary actions and active states. Lime is not used on every card or label. Space Grotesk carries headings and high-value figures; DM Sans handles controls, tables and supporting text.
+QuickPay uses one merchant-workspace visual system: deep petrol for navigation and brand moments, warm neutral work surfaces, forest green for operational emphasis and a controlled lime accent. Space Grotesk carries headings and key figures; DM Sans handles controls, tables and supporting copy. Cards, forms, status badges, navigation, empty states, focus rings and responsive behaviour share the same rules.
 
-## Business workspace
-Navigation is grouped by merchant tasks: Workspace; Money; Customers & sales; People & places; Insights & settings. Desktop uses a persistent rail, a compact sticky header and one content canvas. The current business, account role and business setup status remain legible. Mobile navigation becomes an off-canvas drawer with scrim, close control, Escape handling and body-scroll restoration.
+The business workspace has a persistent dark navigation rail on desktop and a mobile off-canvas drawer. A quick-navigation palette is available with Ctrl/Command + K. Owner sign-in, staff sign-in, the signed-in staff area and the public staff QR profile are styled as parts of the same product rather than unrelated pages.
 
-The Overview leads with four signals: gross processed, transaction count, active team and active QR profiles. Gross processed receives the visual emphasis; supporting measures remain neutral. Three common actions follow. Then come real payment activity, business readiness, recent transactions, provider readiness and tax setup. Empty states explain why there is no data. No sample money, fabricated balances or invented payment trends.
+## Business workspace sections
 
-All dashboard sections share the same page heading, spacing scale, card surfaces, status badges, field controls, table rules and responsive behaviour. Tables stay readable and may scroll horizontally within their own container on smaller screens.
+| Area | Currently implemented |
+| --- | --- |
+| Overview | Ledger-backed financial totals, recorded 7-day activity, setup checklist and latest payment records. Sample money figures are not fabricated. |
+| Payments | Business-scoped payment ledger, search/status/date filters for the loaded page, pagination and CSV export. |
+| Payouts | Honest provider-not-connected state. No fabricated balance, payout history or schedule. |
+| Payment links | Create, copy, pause/activate and delete reusable link records. Link checkout is not active. |
+| Invoices | Create and remove draft invoice records. Issuing, PDF generation, email delivery and payment collection are not enabled. |
+| Customers | Aggregated customer list based on email addresses on recorded payments. This is not yet a complete CRM. |
+| Products | Create, activate/pause and remove catalogue records. Stock movements and checkout are not enabled. |
+| Team | Add staff, assign a location, search the directory, edit core profile/contact details, pause/reactivate access and reset a staff passcode. |
+| QR centre | Preview staff QR, copy its URL, download SVG or high-resolution PNG and print an individual QR. |
+| Locations | Create locations, pause/reactivate them and choose the default location. Staff can be assigned to one location. |
+| Reports | Current full-ledger headline totals and recent workspace activity. Custom reporting and comparisons are not yet active. |
+| Tax | Store the business's own registration status, scheme and price treatment. This does not calculate or submit tax. |
+| Business profile | Edit business identity, contact details, address, logo URL and customer-facing brand colours. |
 
-## Owner access
-Owner sign-in is a focused account task, visually separate from staff sign-in. The left story panel explains the merchant workspace and uses the rocket as a restrained orbital illustration. The right card supports sign-in, account creation, password visibility, confirmation messaging and forgotten-password recovery. The reset-password page has a single focused job and returns the owner to sign-in after a successful update.
+## Team and QR improvements
 
-## Staff access
-Staff access is a two-field sign-in: Staff ID (or permitted owner email) and 6–10 digit passcode. There is no on-screen keypad. Mobile devices use the native numeric keyboard; desktop staff can use a physical keyboard. Passcode visibility is optional via a reveal control. A clear loading state restores existing sessions without flashing the login form. The page tells staff how to recover access through their owner or manager and does not promise self-service recovery that does not exist.
+- Each employee keeps an individual Staff ID, passcode and public QR destination.
+- Staff can be added with a business location already assigned.
+- Owners and administrators can edit staff name, work email, contact phone, job title and assigned location.
+- Owners and administrators can issue a replacement temporary passcode. A cryptographically generated passcode is returned once, stored as a protected hash/digest, and the previous passcode stops working.
+- The staff directory has local search across staff name, ID, email, job title and assigned location.
+- QR profiles can be copied, downloaded in SVG/PNG formats and printed.
+- The navigation command palette can be opened using Ctrl/Command + K and closed using Escape.
 
-The rocket illustration sits on a dark story panel; the light form stays legible and fast. No decorative effect blocks the authentication task.
+## Important operational boundaries
 
-## Accessibility and motion
-Keyboard focus is visible on all inputs, buttons, links and menus. Inputs have explicit labels and browser autocomplete hints. Motion respects reduced-motion preferences. The shared route transition is separate from authentication submission.
+A business must not be shown as payment-ready while its own payment-provider account is not connected and approved. The following are not active product capabilities yet:
 
-## Acceptance checks
-- Owner login remains the default mode and signup can be selected.
-- Owner sign-in supports password visibility, confirmation messaging and password-reset requests.
-- Reset links route to a working page that validates the recovery session and updates the password.
-- Staff sign-in accepts Staff ID or supported owner email and a 6–10 digit passcode.
-- Staff sign-in works with native numeric keyboard and physical keyboard, without an on-screen keypad.
-- Passcode reveal is optional and the field remains obscured by default.
-- A saved staff session is restored before presenting the login form.
-- Dashboard navigation remains labelled, keyboard-operable and responsive.
-- Overview values come from stored business data only.
-- Cards, tables, fields, badges and empty states share one design system.
-- Reduced-motion preference is respected.
-- Type-check and production build pass before the release is considered complete.
+1. **Payments and settlement:** Stripe Connect onboarding for business accounts, verified connected-account checkout, refunds, disputes, webhook reconciliation, provider fees, payout balance/history/schedule and settlement reconciliation.
+2. **Point of sale:** a proper till/basket, product checkout, tips in a real checkout, stock decrement/restock and payment receipts.
+3. **Invoices:** numbering rules, line-item editor, PDF generation, issue/send/remind/cancel lifecycle, customer checkout and paid reconciliation.
+4. **Customers:** full customer profiles, notes, customer search and filters, consent/preferences and communication history.
+5. **Reporting:** selectable date ranges, downloadable report packs, payment-method and fee summaries, team/location comparisons and tax/payout reconciliation exports.
+6. **Team operations:** fine-grained role/permission editor, secure invitation and onboarding workflow, staff access history, multi-location assignment and more granular manager controls.
+7. **QR operations:** bulk QR print sheets, reissue/rotation history, scan analytics and branch-specific QR destinations.
+8. **Business operations:** opening-hours editor, richer location details, inventory suppliers/purchase orders and audit-log filtering.
+
+These gaps are explicitly distinguished from working records and user-interface elements. In particular, a saved payment-link or invoice draft is not a collected payment.
+
+## Security and data integrity
+
+The business APIs enforce authenticated business context and scope staff records to the current business. Passcodes are stored as a protected hash and digest; plaintext is shown only once on initial setup/reset. Financial dashboard totals are derived from payment records, not example data. Payment card and bank-account information must be captured by a connected payment provider's secure onboarding/checkout, never as ordinary QuickPay profile fields.
+
+## Release acceptance
+
+The changes should pass the GitHub type-check and production build. Before calling the redesign complete, the owner portal, staff portal and every business section still need visual testing at common desktop, tablet and mobile widths, including keyboard navigation and reduced-motion settings. Staff create/edit/location assign/pause/passcode reset and QR export/print need an authenticated end-to-end test. Provider activation remains a separate technical and compliance milestone.

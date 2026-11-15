@@ -1,13 +1,13 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { LucideIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
 import {
   ArrowDownToLine, ArrowUpRight, Banknote, BarChart3, Building2, Check, ChevronDown, CircleHelp,
   CreditCard, FileText, LayoutDashboard, Link2, LogOut, MapPin, Package, Palette, Plus, QrCode, Receipt, Settings2,
-  ShieldCheck, Store, Trash2, Users, Wallet, X, Menu
+  ShieldCheck, Store, Trash2, Users, Wallet, X, Menu, KeyRound, Pencil, Printer, Search
 } from "lucide-react";
 import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
 import QuickPayBrand from "@/components/QuickPayBrand";
@@ -28,7 +28,7 @@ type TaxSettings = {
 };
 type StaffMember = {
   id: string; username?: string; display_name: string; email?: string | null; phone?: string | null; job_title?: string | null; active: boolean; created_at: string;
-  qr: { public_token: string; active: boolean } | null;
+  qr: { public_token: string; active: boolean } | null; business_location_id?: string | null; location_name?: string | null;
 };
 type Overview = {
   business: Business; role: string; tax: TaxSettings;
@@ -115,6 +115,29 @@ export default function BusinessDashboardPage() {
       window.removeEventListener("keydown", closeOnEscape);
     };
   }, [mobileNavOpen]);
+  useEffect(() => {
+    const handleShortcut = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setCommandOpen(true);
+      }
+      if (event.key === "Escape") {
+        setCommandOpen(false);
+        setStaffEditor(null);
+        setResetPasscode(null);
+      }
+    };
+    window.addEventListener("keydown", handleShortcut);
+    return () => window.removeEventListener("keydown", handleShortcut);
+  }, []);
+
+  useEffect(() => {
+    if (!commandOpen) return;
+    setCommandQuery("");
+    const frame = window.requestAnimationFrame(() => commandInputRef.current?.focus());
+    return () => window.cancelAnimationFrame(frame);
+  }, [commandOpen]);
+
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -160,6 +183,14 @@ export default function BusinessDashboardPage() {
   const [paymentStatusFilter, setPaymentStatusFilter] = useState("all");
   const [paymentRange, setPaymentRange] = useState("all");
   const [qrPreview, setQrPreview] = useState<StaffMember | null>(null);
+  const [staffLocationId, setStaffLocationId] = useState("");
+  const [staffSearch, setStaffSearch] = useState("");
+  const [staffEditor, setStaffEditor] = useState<StaffMember | null>(null);
+  const [staffEditForm, setStaffEditForm] = useState({ displayName: "", email: "", phone: "", jobTitle: "", locationId: "" });
+  const [resetPasscode, setResetPasscode] = useState<{ displayName: string; username: string; pin: string } | null>(null);
+  const [commandOpen, setCommandOpen] = useState(false);
+  const [commandQuery, setCommandQuery] = useState("");
+  const commandInputRef = useRef<HTMLInputElement>(null);
 
   const requestHeaders = useCallback((token: string, businessId?: string) => ({
     Authorization: "Bearer " + token,
@@ -296,11 +327,11 @@ export default function BusinessDashboardPage() {
       const response = await fetch("/api/businesses/team", {
         method: "POST",
         headers: { ...requestHeaders(session.access_token, business.id), "Content-Type": "application/json" },
-        body: JSON.stringify({ displayName: staffName, email: staffEmail, phone: staffPhone, jobTitle: staffJobTitle, pin: staffPin })
+        body: JSON.stringify({ displayName: staffName, email: staffEmail, phone: staffPhone, jobTitle: staffJobTitle, pin: staffPin, locationId: staffLocationId || null })
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not add this staff member.");
-      setStaffName(""); setStaffEmail(""); setStaffPhone(""); setStaffJobTitle(""); setStaffPin("");
+      setStaffName(""); setStaffEmail(""); setStaffPhone(""); setStaffJobTitle(""); setStaffPin(""); setStaffLocationId("");
       setCreatedStaffAccess({displayName:data.staff.display_name,username:data.staff.username});
       await loadBusiness(session.access_token, business.id);
       setNotice("Staff account and individual QR code created.");
@@ -324,6 +355,105 @@ export default function BusinessDashboardPage() {
       setNotice(person.active ? "Staff access has been paused." : "Staff access has been reactivated.");
     } catch (e) { setError(e instanceof Error ? e.message : "Could not update staff access."); }
     finally { setBusy(false); }
+  }
+
+  function openStaffEditor(person: StaffMember) {
+    setStaffEditor(person);
+    setStaffEditForm({
+      displayName: person.display_name || "",
+      email: person.email || "",
+      phone: person.phone || "",
+      jobTitle: person.job_title || "",
+      locationId: person.business_location_id || ""
+    });
+  }
+
+  async function saveStaffEditor(event: FormEvent) {
+    event.preventDefault();
+    if (!session || !business || !staffEditor) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const response = await fetch("/api/businesses/team", {
+        method: "PATCH",
+        headers: { ...requestHeaders(session.access_token, business.id), "Content-Type": "application/json" },
+        body: JSON.stringify({
+          staffId: staffEditor.id,
+          displayName: staffEditForm.displayName,
+          email: staffEditForm.email,
+          phone: staffEditForm.phone,
+          jobTitle: staffEditForm.jobTitle,
+          locationId: staffEditForm.locationId || null
+        })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not save staff details.");
+      await loadBusiness(session.access_token, business.id);
+      setStaffEditor(null);
+      setNotice("Staff profile updated.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not save staff details.");
+    } finally { setBusy(false); }
+  }
+
+  async function resetStaffPasscode(person: StaffMember) {
+    if (!session || !business) return;
+    if (!window.confirm(`Create a new temporary passcode for ${person.display_name}? Their current passcode will stop working immediately.`)) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const response = await fetch("/api/businesses/team", {
+        method: "PATCH",
+        headers: { ...requestHeaders(session.access_token, business.id), "Content-Type": "application/json" },
+        body: JSON.stringify({ staffId: person.id, resetPin: true })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not reset this passcode.");
+      setResetPasscode({ displayName: data.displayName, username: data.username, pin: data.temporaryPin });
+      setNotice("A new temporary passcode has been created. Copy it now; it will not be shown again.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not reset this passcode.");
+    } finally { setBusy(false); }
+  }
+
+  async function downloadQrPng() {
+    const svg = document.querySelector(".qp-qr-canvas svg") as SVGSVGElement | null;
+    if (!svg || !qrPreview) return;
+    const clone = svg.cloneNode(true) as SVGSVGElement;
+    clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+    const svgUrl = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(clone)], { type: "image/svg+xml;charset=utf-8" }));
+    const image = new Image();
+    image.onload = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 1200; canvas.height = 1200;
+      const context = canvas.getContext("2d");
+      if (!context) { URL.revokeObjectURL(svgUrl); setError("PNG export is not supported in this browser."); return; }
+      context.fillStyle = "#ffffff";
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob(blob => {
+        URL.revokeObjectURL(svgUrl);
+        if (!blob) { setError("Could not create the QR image."); return; }
+        const pngUrl = URL.createObjectURL(blob);
+        const anchor = document.createElement("a");
+        anchor.href = pngUrl;
+        anchor.download = "quickpay-" + qrPreview.display_name.toLowerCase().replace(/[^a-z0-9]+/g, "-") + "-qr.png";
+        anchor.click();
+        window.setTimeout(() => URL.revokeObjectURL(pngUrl), 1000);
+        setNotice("QR code exported as a high-resolution PNG.");
+      }, "image/png");
+    };
+    image.onerror = () => { URL.revokeObjectURL(svgUrl); setError("Could not render the QR image."); };
+    image.src = svgUrl;
+  }
+
+  function printQr() {
+    const svg = document.querySelector(".qp-qr-canvas svg") as SVGSVGElement | null;
+    if (!svg || !qrPreview) return;
+    const popup = window.open("", "_blank", "width=720,height=820");
+    if (!popup) { setError("Allow pop-ups to print this QR code."); return; }
+    const safeName = qrPreview.display_name.replace(/[&<>"]/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[character] || character));
+    const svgMarkup = new XMLSerializer().serializeToString(svg);
+    popup.document.write(`<!doctype html><html><head><title>QuickPay QR — ${safeName}</title><style>body{font-family:Arial,sans-serif;margin:0;padding:48px;text-align:center;color:#142b31}h1{font-size:28px;margin:0 0 8px}p{color:#60716d;margin:0 0 28px}svg{width:340px;height:340px;max-width:80vw}small{display:block;margin-top:26px;color:#7d8a84;letter-spacing:1.5px;font-size:10px}</style></head><body><h1>${safeName}</h1><p>Scan to open this staff member's QuickPay profile</p>${svgMarkup}<small>QUICKPAY · STAFF PAYMENT PROFILE</small><script>window.onload=()=>window.print()</script></body></html>`);
+    popup.document.close();
   }
 
   async function saveProfile(event: FormEvent) {
@@ -455,6 +585,11 @@ export default function BusinessDashboardPage() {
   const recentPayments = useMemo(() => [...payments]
     .sort((a, b) => new Date(b.paidAt || b.createdAt).getTime() - new Date(a.paidAt || a.createdAt).getTime())
     .slice(0, 5), [payments]);
+  const filteredStaff = useMemo(() => {
+    const query = staffSearch.trim().toLowerCase();
+    if (!query) return staff;
+    return staff.filter(person => `${person.display_name} ${person.username || ""} ${person.email || ""} ${person.job_title || ""} ${person.location_name || ""}`.toLowerCase().includes(query));
+  }, [staff, staffSearch]);
   const primaryLocation = overview?.metrics.locations.find(location => location.is_default) || overview?.metrics.locations[0] || null;
   const setupChecks = [
     { label: "Business identity", done: Boolean(business?.legal_name && business?.business_type && business?.industry) },
@@ -498,6 +633,9 @@ export default function BusinessDashboardPage() {
             <div className="qp-topbar-title"><span>QUICKPAY / WORKSPACE</span><strong>{tabs.find(item=>item.id===tab)?.label || "Overview"}</strong></div>
           </div>
           <div className="qp-topbar-right">
+            <button type="button" className="qp-command-trigger" onClick={() => setCommandOpen(true)} aria-label="Open quick navigation">
+              <Search size={16}/><span>Jump to a section</span><kbd>Ctrl K</kbd>
+            </button>
             {businesses.length>1 && <label className="qp-business-select"><span>Workspace</span><select value={business?.id || ""} onChange={e=>void changeBusiness(e.target.value)}>{businesses.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select><ChevronDown size={14}/></label>}
             <span className="qp-account-pill"><span/> {business?.role || "owner"}</span>
           </div>
@@ -642,19 +780,29 @@ export default function BusinessDashboardPage() {
                   <label>Work email <span>Optional</span><input type="email" value={staffEmail} onChange={e=>setStaffEmail(e.target.value)} maxLength={254} placeholder="name@business.co.uk"/></label>
                   <label>Contact phone <span>Optional</span><input type="tel" value={staffPhone} onChange={e=>setStaffPhone(e.target.value)} maxLength={40} placeholder="+44…"/></label>
                   <label>Temporary staff PIN <b>Required · 6–10 digits</b><input value={staffPin} onChange={e=>setStaffPin(e.target.value)} required inputMode="numeric" minLength={6} maxLength={10} pattern="[0-9]{6,10}" placeholder="Enter a unique PIN"/></label>
+                  <label>Assigned location <span>Optional</span><select value={staffLocationId} onChange={e=>setStaffLocationId(e.target.value)}><option value="">No location assigned</option>{locations.filter(location=>location.active).map(location=><option key={location.id} value={location.id}>{location.name}</option>)}</select></label>
                   <div className="qp-staff-form-foot"><ShieldCheck size={15}/> PINs are stored as a protected hash and are not shown again after creation.</div>
                   <button className="qp-primary-button" type="submit" disabled={busy}><Plus size={17}/> Add staff member</button>
                 </form>}
                 {!isManager && createdStaffAccess && <div className="qp-new-staff-access"><span className="qp-new-staff-icon"><ShieldCheck size={18}/></span><div><strong>{createdStaffAccess.displayName} is ready to sign in</strong><p>Share this Staff ID and the temporary PIN you just created. The PIN is not displayed again.</p><code>{createdStaffAccess.username}</code></div><button type="button" className="qp-secondary-button" onClick={()=>void navigator.clipboard.writeText(createdStaffAccess.username).then(()=>setNotice("Staff ID copied."))}><ArrowUpRight size={14}/> Copy Staff ID</button></div>}
-                {staff.length===0 ? <div className="qp-empty-state"><Users size={25}/><strong>No staff added yet</strong><span>Add your first employee to create their individual QR code.</span></div> :
-                  <div className="qp-staff-grid">{staff.map(person=><article className="qp-staff-card" key={person.id}>
-                    <div className="qp-staff-top"><span className="qp-avatar">{person.display_name.slice(0,1).toUpperCase()}</span><span className={"qp-badge "+(person.active?"ready":"paused")}>{person.active?"Active":"Paused"}</span></div>
-                    <h3>{person.display_name}</h3><p>{person.job_title || "Staff member"} · Added {new Date(person.created_at).toLocaleDateString("en-GB")}</p><div className="qp-staff-login-id"><span>STAFF LOGIN ID</span><strong>{person.username || "Not assigned"}</strong><button type="button" aria-label={`Copy Staff ID for ${person.display_name}`} onClick={()=>{if(person.username)void navigator.clipboard.writeText(person.username).then(()=>setNotice("Staff ID copied."));}}><ArrowUpRight size={13}/></button></div>
-                    <div className="qp-staff-contact">{person.email && <span>{person.email}</span>}{person.phone && <span>{person.phone}</span>}</div>
-                    {person.qr?.active ? <button className="qp-secondary-button" onClick={()=>setQrPreview(person)}><QrCode size={16}/> View individual QR</button> : <span className="qp-muted-label">QR unavailable</span>}
-                    {!isManager && <button className="qp-staff-toggle" disabled={busy} onClick={()=>void toggleStaff(person)}>{person.active?"Pause access":"Reactivate access"}</button>}
-                  </article>)}</div>}
-              </section>}
+                {staff.length===0 ? <div className="qp-empty-state"><Users size={25}/><strong>No staff added yet</strong><span>Add your first employee to create their individual QR code.</span></div> : <>
+                  <div className="qp-staff-toolbar">
+                    <div><span className="qp-eyebrow">STAFF DIRECTORY</span><strong>{staff.length} {staff.length===1?"profile":"profiles"}</strong></div>
+                    <label className="qp-staff-search"><Search size={16}/><input value={staffSearch} onChange={e=>setStaffSearch(e.target.value)} placeholder="Search name, Staff ID or location…" aria-label="Search staff directory"/></label>
+                  </div>
+                  {filteredStaff.length===0 ? <div className="qp-empty-state"><Search size={22}/><strong>No matching staff</strong><span>Try another name, Staff ID or assigned location.</span></div> :
+                    <div className="qp-staff-grid">{filteredStaff.map(person=><article className="qp-staff-card" key={person.id}>
+                      <div className="qp-staff-card-heading"><span className="qp-avatar">{person.display_name.slice(0,1).toUpperCase()}</span><div><h3>{person.display_name}</h3><p>{person.job_title || "Staff member"}</p></div><span className={"qp-badge "+(person.active?"ready":"paused")}>{person.active?"Active":"Paused"}</span></div>
+                      <div className="qp-staff-login-id"><span>STAFF LOGIN ID</span><strong>{person.username || "Not assigned"}</strong><button type="button" aria-label={`Copy Staff ID for ${person.display_name}`} onClick={()=>{if(person.username)void navigator.clipboard.writeText(person.username).then(()=>setNotice("Staff ID copied."));}}><ArrowUpRight size={13}/></button></div>
+                      <div className="qp-staff-meta"><span>{person.email || "No work email"}</span><span>{person.location_name || "No location assigned"}</span><span>Added {new Date(person.created_at).toLocaleDateString("en-GB")}</span></div>
+                      <div className="qp-staff-card-actions">
+                        {person.qr?.active ? <button className="qp-secondary-button" onClick={()=>setQrPreview(person)}><QrCode size={15}/> QR code</button> : <span className="qp-muted-label">QR unavailable</span>}
+                        {!isManager && <button className="qp-icon-button" type="button" onClick={()=>openStaffEditor(person)} aria-label={`Edit ${person.display_name}`} title="Edit staff details"><Pencil size={15}/></button>}
+                        {!isManager && <button className="qp-icon-button" type="button" onClick={()=>void resetStaffPasscode(person)} disabled={busy} aria-label={`Reset passcode for ${person.display_name}`} title="Reset passcode"><KeyRound size={15}/></button>}
+                        {!isManager && <button className="qp-staff-toggle" disabled={busy} onClick={()=>void toggleStaff(person)}>{person.active?"Pause access":"Reactivate"}</button>}
+                      </div>
+                    </article>)}</div>}
+                </>}              </section>}
 
               {tab==="payments" && <section className="qp-panel">
                 <div className="qp-panel-head qp-payments-heading"><div><span className="qp-eyebrow">PAYMENT ACTIVITY</span><h2>Business transactions</h2><p className="qp-panel-copy">Only transactions assigned to this business are shown. Provider confirmations are required before a payment is recorded.</p></div><div className="qp-payments-actions"><span className="qp-badge pending">Read-only ledger</span><button className="qp-secondary-button" type="button" onClick={()=>void downloadPaymentsCsv()} disabled={!payments.length || busy}><ArrowDownToLine size={15}/> Export CSV</button></div></div>
@@ -727,17 +875,53 @@ export default function BusinessDashboardPage() {
         </div>
       </section>
 
+      {staffEditor && <div className="qp-modal-backdrop" role="presentation" onClick={()=>setStaffEditor(null)}><section className="qp-editor-modal" role="dialog" aria-modal="true" aria-labelledby="qp-staff-editor-title" onClick={event=>event.stopPropagation()}>
+        <button className="qp-modal-close" type="button" onClick={()=>setStaffEditor(null)} aria-label="Close"><X size={18}/></button>
+        <span className="qp-eyebrow">TEAM / STAFF PROFILE</span><h2 id="qp-staff-editor-title">Edit {staffEditor.display_name}</h2>
+        <p>Update the employee's contact details and the location they belong to.</p>
+        <form className="qp-editor-form" onSubmit={saveStaffEditor}>
+          <label>Full name<input required minLength={2} maxLength={100} value={staffEditForm.displayName} onChange={event=>setStaffEditForm({...staffEditForm,displayName:event.target.value})}/></label>
+          <label>Work email<input type="email" maxLength={254} value={staffEditForm.email} onChange={event=>setStaffEditForm({...staffEditForm,email:event.target.value})}/></label>
+          <label>Contact phone<input type="tel" maxLength={40} value={staffEditForm.phone} onChange={event=>setStaffEditForm({...staffEditForm,phone:event.target.value})}/></label>
+          <label>Job title<input maxLength={80} value={staffEditForm.jobTitle} onChange={event=>setStaffEditForm({...staffEditForm,jobTitle:event.target.value})}/></label>
+          <label>Assigned location<select value={staffEditForm.locationId} onChange={event=>setStaffEditForm({...staffEditForm,locationId:event.target.value})}><option value="">No location assigned</option>{locations.map(location=><option key={location.id} value={location.id}>{location.name}{location.active?"":" · Paused"}</option>)}</select></label>
+          <div className="qp-editor-actions"><button className="qp-secondary-button" type="button" onClick={()=>setStaffEditor(null)}>Cancel</button><button className="qp-primary-button" type="submit" disabled={busy}>{busy?"Saving…":"Save staff profile"} <ArrowUpRight size={16}/></button></div>
+        </form>
+      </section></div>}
+
+      {resetPasscode && <div className="qp-modal-backdrop" role="presentation" onClick={()=>setResetPasscode(null)}><section className="qp-editor-modal qp-pin-modal" role="dialog" aria-modal="true" aria-labelledby="qp-pin-reset-title" onClick={event=>event.stopPropagation()}>
+        <button className="qp-modal-close" type="button" onClick={()=>setResetPasscode(null)} aria-label="Close"><X size={18}/></button>
+        <span className="qp-eyebrow">ONE-TIME CREDENTIALS</span><h2 id="qp-pin-reset-title">New passcode created</h2>
+        <p>Give these details directly to {resetPasscode.displayName}. The old passcode no longer works. This new passcode will not be displayed again after you close this window.</p>
+        <div className="qp-pin-credential"><small>STAFF ID</small><strong>{resetPasscode.username}</strong></div>
+        <div className="qp-pin-credential"><small>TEMPORARY PASSCODE</small><strong>{resetPasscode.pin}</strong></div>
+        <button className="qp-primary-button qp-copy-credentials" type="button" onClick={()=>void navigator.clipboard.writeText(`Staff ID: ${resetPasscode.username}\nTemporary passcode: ${resetPasscode.pin}`).then(()=>setNotice("New staff credentials copied."))}><ArrowDownToLine size={16}/> Copy credentials</button>
+      </section></div>}
+
       {qrPreview && <div className="qp-modal-backdrop" role="presentation" onClick={()=>setQrPreview(null)}><section className="qp-qr-modal" role="dialog" aria-modal="true" aria-label="Staff QR code" onClick={e=>e.stopPropagation()}>
         <button className="qp-modal-close" onClick={()=>setQrPreview(null)} aria-label="Close"><X size={18}/></button>
         <span className="qp-eyebrow">INDIVIDUAL STAFF QR</span><h2>{qrPreview.display_name}</h2>
-        <div className="qp-qr-canvas"><QRCodeSVG value={typeof window!=="undefined" && qrPreview.qr ? window.location.origin+"/pay/"+qrPreview.qr.public_token : "QuickPay"} size={220} level="H" includeMargin/></div>
+        <div className="qp-qr-canvas"><QRCodeSVG value={typeof window!=="undefined" && qrPreview.qr ? window.location.origin+"/pay/"+qrPreview.qr.public_token : "QuickPay"} size={260} level="H" includeMargin/></div>
         <p>Customers can scan this code to open this staff member's business payment profile.</p>
         {qrPreview.username && <div className="qp-staff-login-id qp-staff-login-id-modal"><span>STAFF LOGIN ID</span><strong>{qrPreview.username}</strong><button type="button" onClick={()=>void navigator.clipboard.writeText(qrPreview.username!).then(()=>setNotice("Staff ID copied."))}><ArrowUpRight size={13}/> Copy ID</button></div>}
         <div className="qp-qr-actions">
           <button className="qp-secondary-button" onClick={()=>{const url=window.location.origin+"/pay/"+qrPreview.qr?.public_token;void navigator.clipboard.writeText(url).then(()=>setNotice("QR link copied."));}}><ArrowDownToLine size={16}/> Copy QR link</button>
-          <button className="qp-secondary-button" onClick={()=>{const svg=document.querySelector(".qp-qr-canvas svg");if(!svg)return;const data=new XMLSerializer().serializeToString(svg);const url=URL.createObjectURL(new Blob([data],{type:"image/svg+xml;charset=utf-8"}));const anchor=document.createElement("a");anchor.href=url;anchor.download="quickpay-"+qrPreview.display_name.toLowerCase().replace(/[^a-z0-9]+/g,"-")+"-qr.svg";anchor.click();URL.revokeObjectURL(url);}}><ArrowDownToLine size={16}/> Download SVG</button>
+          <button className="qp-secondary-button" onClick={()=>void downloadQrPng()}><ArrowDownToLine size={16}/> Download PNG</button>
+          <button className="qp-secondary-button" onClick={()=>{const svg=document.querySelector(".qp-qr-canvas svg");if(!svg)return;const data=new XMLSerializer().serializeToString(svg);const url=URL.createObjectURL(new Blob([data],{type:"image/svg+xml;charset=utf-8"}));const anchor=document.createElement("a");anchor.href=url;anchor.download="quickpay-"+qrPreview.display_name.toLowerCase().replace(/[^a-z0-9]+/g,"-")+"-qr.svg";anchor.click();window.setTimeout(()=>URL.revokeObjectURL(url),1000);}}><ArrowDownToLine size={16}/> SVG</button>
+          <button className="qp-secondary-button" onClick={printQr}><Printer size={16}/> Print QR</button>
         </div>
-        <small>QR profile is active; payments remain unavailable until the provider account is connected and approved.</small>
+        <small>This QR opens the staff profile. Payments remain unavailable until the business provider account is approved and activated.</small>
+      </section></div>}
+
+      {commandOpen && <div className="qp-command-backdrop" role="presentation" onClick={()=>setCommandOpen(false)}><section className="qp-command-palette" role="dialog" aria-modal="true" aria-label="Quick navigation" onClick={event=>event.stopPropagation()}>
+        <div className="qp-command-input"><Search size={19}/><input ref={commandInputRef} value={commandQuery} onChange={event=>setCommandQuery(event.target.value)} placeholder="Where would you like to go?" aria-label="Search workspace sections"/><kbd>ESC</kbd></div>
+        <div className="qp-command-results"><span className="qp-command-caption">WORKSPACE SECTIONS</span>
+          {tabs.filter(item=>`${item.label} ${item.id}`.toLowerCase().includes(commandQuery.trim().toLowerCase())).map(item=><button type="button" key={item.id} onClick={()=>{setTab(item.id);setCommandOpen(false);setQrPreview(null);setMobileNavOpen(false);}}>
+            <span className="qp-command-result-icon"><item.icon size={17}/></span><strong>{item.label}</strong><small>{navGroups.find(group=>group.items.some(nav=>nav.id===item.id))?.label}</small><ArrowUpRight size={15}/>
+          </button>)}
+          {!tabs.some(item=>`${item.label} ${item.id}`.toLowerCase().includes(commandQuery.trim().toLowerCase())) && <p className="qp-command-empty">No matching section. Try payments, team, products or reports.</p>}
+        </div>
+        <footer><span>TYPE TO FILTER</span><span><kbd>ESC</kbd> CLOSE</span><span><kbd>CTRL</kbd><kbd>K</kbd> OPEN</span></footer>
       </section></div>}
     </main>
   );
