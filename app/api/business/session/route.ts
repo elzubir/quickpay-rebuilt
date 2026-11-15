@@ -1,0 +1,35 @@
+import { NextResponse } from "next/server";
+import { supabaseAdmin } from "@/lib/supabase-admin";
+import { getSessionIdFromJwt } from "@/lib/quickpay-devices";
+import { registerBusinessSession } from "@/lib/business-auth";
+
+export const runtime = "nodejs";
+
+export async function POST(request: Request) {
+  const authorization = request.headers.get("authorization")?.trim() || "";
+  const token = authorization.toLowerCase().startsWith("bearer ") ? authorization.slice(7).trim() : "";
+  if (!token) return NextResponse.json({ error: "Sign in again to register this browser." }, { status: 401 });
+
+  try {
+    const db = supabaseAdmin();
+    const { data, error } = await db.auth.getUser(token);
+    if (error || !data.user || !data.user.email_confirmed_at) {
+      return NextResponse.json({ error: "Your owner session is invalid or your email is not confirmed." }, { status: 401 });
+    }
+    if (!getSessionIdFromJwt(token)) return NextResponse.json({ error: "The sign-in session could not be identified." }, { status: 401 });
+    const body = await request.json().catch(() => ({})) as { rememberDevice?: unknown };
+    const remember = body.rememberDevice !== false;
+    const registered = await registerBusinessSession(db, token, data.user, request, remember);
+    if (registered.error || !registered.session) {
+      return NextResponse.json({ error: registered.error || "This browser could not be remembered." }, { status: 503 });
+    }
+    return NextResponse.json({
+      ok: true,
+      rememberDevice: registered.session.remember_device,
+      idleExpiresAt: registered.session.idle_expires_at,
+      absoluteExpiresAt: registered.session.absolute_expires_at
+    });
+  } catch {
+    return NextResponse.json({ error: "Unable to register this browser right now." }, { status: 503 });
+  }
+}
