@@ -30,6 +30,7 @@ create table if not exists public.quickpay_staff_sessions (
   device_label text not null default 'Unknown browser',
   user_agent_hash text,
   remember_device boolean not null default false,
+  pin_updated_at timestamptz,
   created_at timestamptz not null default now(),
   last_seen_at timestamptz not null default now(),
   idle_expires_at timestamptz not null,
