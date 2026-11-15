@@ -184,7 +184,7 @@ export default function StaffPage() {
           <div className="staff-login-owner"><span>Managing the business?</span><a href="/business?mode=login" className="qp-rocket-launch">Business owner sign in <ArrowUpRight size={14}/></a></div>
           <a className="staff-login-back qp-rocket-launch" href="/">Return to QuickPay home</a>
         </section>
-      </div>
+      </div>}
     </div>
   </main>;
 }
