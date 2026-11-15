@@ -297,3 +297,179 @@
   outline: 3px solid #95bd3d !important;
   outline-offset: 3px;
 }
+
+
+/* QuickPay owner sign-in — clean split layout */
+.qpa-auth-shell {
+  min-height: 100svh !important;
+  padding: 0 clamp(16px, 4vw, 54px) !important;
+  background: #f5f8f3 !important;
+  color: #12251b !important;
+  font-family: "Inter", sans-serif !important;
+}
+.qpa-auth-shell .qpa-topbar {
+  width: min(1280px, 100%);
+  height: 72px;
+  margin: 0 auto;
+  border-bottom: 1px solid #dbe5db !important;
+}
+.qpa-auth-shell .qpa-topbar .qp-brand-lockup { color: #08251c !important; }
+.qpa-auth-shell .qpa-topbar .qp-brand-symbol { width: 38px; height: 38px; color: #08251c !important; }
+.qpa-auth-shell .qpa-topbar .qp-brand-word { font: 850 24px "Manrope", sans-serif !important; }
+.qpa-auth-shell .qpa-topbar .qp-brand-word > span { color: #0b704b !important; }
+.qpa-auth-shell .qpa-staff-link,
+.qpa-auth-shell .qpa-home-link { color: #354d3d !important; font: 700 10px "Inter", sans-serif !important; }
+.qpa-auth-shell .qpa-staff-link:hover,
+.qpa-auth-shell .qpa-home-link:hover { color: #075b3c !important; }
+
+.qpa-auth-shell .qpa-layout {
+  width: min(1280px, 100%);
+  grid-template-columns: minmax(0, 1.05fr) minmax(360px, .78fr);
+  gap: clamp(24px, 4vw, 55px);
+  padding: 28px 0 35px;
+}
+.qpa-auth-shell .qpa-story-topline,
+.qpa-auth-shell .qpa-story-foot { display: none !important; }
+.qpa-auth-shell .qpa-story {
+  min-height: 620px;
+  padding: clamp(28px, 4vw, 48px) !important;
+  border: 1px solid #155b3e !important;
+  border-radius: 21px !important;
+  background:
+    radial-gradient(ellipse at 78% 20%, #0d704b 0, transparent 38%),
+    linear-gradient(132deg, #08251c 0%, #0b3a28 66%, #0b4b31 100%) !important;
+  box-shadow: 0 22px 60px #08251c25 !important;
+}
+.qpa-auth-shell .qpa-story-main { grid-template-columns: minmax(0,1fr) minmax(180px,.58fr); gap: 15px; }
+.qpa-auth-shell .qpa-story-copy { max-width: 590px; }
+.qpa-auth-shell .qpa-overline {
+  color: #d8f36a !important;
+  font: 850 9px "Inter", sans-serif !important;
+  letter-spacing: .8px;
+}
+.qpa-auth-shell .qpa-story-copy h1 {
+  margin: 19px 0 17px;
+  color: #f7faf4 !important;
+  font: 850 clamp(41px, 4.4vw, 59px)/1.02 "Manrope", sans-serif !important;
+  letter-spacing: -.06em;
+}
+.qpa-auth-shell .qpa-story-copy h1 em { color: #d8f36a !important; }
+.qpa-auth-shell .qpa-lead {
+  max-width: 480px;
+  color: #c5d8ca !important;
+  font: 400 12px/1.8 "Inter", sans-serif !important;
+}
+.qpa-auth-shell .qpa-story-points { gap: 14px; margin-top: 29px; }
+.qpa-auth-shell .qpa-story-points > div { grid-template-columns: 38px minmax(0,1fr); gap: 0 11px; }
+.qpa-auth-shell .qpa-story-points > div > span {
+  width: 36px; height: 36px;
+  border: 1px solid #528064 !important;
+  border-radius: 10px !important;
+  background: #164b34 !important;
+  color: #d8f36a !important;
+}
+.qpa-auth-shell .qpa-story-points strong { color: #f5f8f2 !important; font: 800 11px "Manrope", sans-serif !important; }
+.qpa-auth-shell .qpa-story-points small { color: #c1d5c6 !important; font: 500 9px/1.5 "Inter", sans-serif !important; }
+.qpa-auth-shell .qpa-flow-stage { opacity: .9; }
+.qpa-auth-shell .qpa-flow-stage > * { max-width: 100%; }
+
+.qpa-auth-shell .qpa-access-card {
+  align-self: center;
+  max-width: 470px;
+  padding: clamp(25px, 3vw, 39px) !important;
+  border: 1px solid #dbe5db !important;
+  border-radius: 20px !important;
+  background: #fff !important;
+  box-shadow: 0 20px 55px #173b250d !important;
+}
+.qpa-auth-shell .qpa-access-icon {
+  width: 42px; height: 42px;
+  border: 1px solid #d5e6d1 !important;
+  border-radius: 12px !important;
+  background: #e8f2e5 !important;
+  color: #0b704b !important;
+}
+.qpa-auth-shell .qpa-secure-label,
+.qpa-auth-shell .qpa-form-kicker {
+  color: #0b704b !important;
+  font: 850 8px "Inter", sans-serif !important;
+  letter-spacing: .65px;
+}
+.qpa-auth-shell .qpa-access-card h2 {
+  margin: 9px 0 8px;
+  color: #12251b !important;
+  font: 850 clamp(25px, 2.6vw, 32px)/1.08 "Manrope", sans-serif !important;
+  letter-spacing: -1px;
+}
+.qpa-auth-shell .qpa-form-description { color: #52675a !important; font: 400 11px/1.7 "Inter", sans-serif !important; }
+.qpa-auth-shell .qpa-field > span { color: #354d3d !important; font: 750 10px "Inter", sans-serif !important; }
+.qpa-auth-shell .qpa-input-wrap {
+  min-height: 46px;
+  border: 1px solid #cbdaca !important;
+  border-radius: 9px !important;
+  background: #fff !important;
+  color: #49624f !important;
+}
+.qpa-auth-shell .qpa-input-wrap > svg { color: #587960 !important; }
+.qpa-auth-shell .qpa-input-wrap input {
+  color: #12251b !important;
+  font: 500 12px "Inter", sans-serif !important;
+}
+.qpa-auth-shell .qpa-input-wrap input::placeholder { color: #6b7d70 !important; opacity: 1; }
+.qpa-auth-shell .qpa-input-wrap:focus-within {
+  border-color: #0b704b !important;
+  box-shadow: 0 0 0 3px #0b704b1b !important;
+}
+.qpa-auth-shell .qpa-submit-button {
+  min-height: 48px;
+  border: 1px solid #0b704b !important;
+  border-radius: 9px !important;
+  background: #0b704b !important;
+  color: #fff !important;
+  font: 800 11px "Inter", sans-serif !important;
+  box-shadow: 0 8px 17px #0b704b20 !important;
+}
+.qpa-auth-shell .qpa-submit-button:hover:not(:disabled) {
+  background: #075b3c !important;
+  border-color: #075b3c !important;
+}
+.qpa-auth-shell .qpa-mode-switch,
+.qpa-auth-shell .qpa-mode-switch span { color: #52675a !important; font: 500 10px "Inter", sans-serif !important; }
+.qpa-auth-shell .qpa-mode-switch button,
+.qpa-auth-shell .qpa-forgot-link,
+.qpa-auth-shell .qpa-resend-button { color: #0b704b !important; font: 800 10px "Inter", sans-serif !important; }
+.qpa-auth-shell .qpa-card-footer {
+  border-top-color: #e2eae1 !important;
+  color: #52675a !important;
+  font: 500 9px/1.55 "Inter", sans-serif !important;
+}
+.qpa-auth-shell .qpa-footer {
+  width: min(1280px, 100%);
+  margin: 0 auto;
+  color: #52675a !important;
+  font: 500 8px "Inter", sans-serif !important;
+}
+.qpa-auth-shell .qpa-footer a { color: #0b704b !important; font-weight: 800; }
+.qpa-auth-shell :focus-visible { outline: 3px solid #98be44 !important; outline-offset: 3px; }
+
+@media (max-width: 900px) {
+  .qpa-auth-shell .qpa-layout { grid-template-columns: 1fr; max-width: 620px; gap: 18px; }
+  .qpa-auth-shell .qpa-story { min-height: 0; }
+  .qpa-auth-shell .qpa-story-main { grid-template-columns: 1fr; }
+  .qpa-auth-shell .qpa-flow-stage { display: none; }
+  .qpa-auth-shell .qpa-access-card { max-width: none; }
+}
+@media (max-width: 560px) {
+  .qpa-auth-shell { padding: 0 14px !important; }
+  .qpa-auth-shell .qpa-topbar { height: 62px; }
+  .qpa-auth-shell .qpa-layout { padding: 19px 0 22px; }
+  .qpa-auth-shell .qpa-story { padding: 24px 21px !important; border-radius: 16px !important; }
+  .qpa-auth-shell .qpa-story-copy h1 { font-size: 38px !important; }
+  .qpa-auth-shell .qpa-story-points { gap: 10px; margin-top: 18px; }
+  .qpa-auth-shell .qpa-story-points strong { font-size: 10px !important; }
+  .qpa-auth-shell .qpa-story-points small { font-size: 8px !important; }
+  .qpa-auth-shell .qpa-access-card { padding: 23px 19px !important; border-radius: 16px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .qpa-auth-shell * { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
