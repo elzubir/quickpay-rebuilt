@@ -56,7 +56,9 @@ export function readJwtSessionId(token: string): string | null {
   try {
     const payload = token.split(".")[1];
     if (!payload) return null;
-    const claims = JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/"))) as { session_id?: unknown };
+    const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64 + "=".repeat((4 - base64.length % 4) % 4);
+    const claims = JSON.parse(atob(padded)) as { session_id?: unknown };
     return typeof claims.session_id === "string" ? claims.session_id : null;
   } catch { return null; }
 }
