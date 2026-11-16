@@ -6,7 +6,9 @@ import { STAFF_SESSION_COOKIE } from "@/lib/staff-auth";
 export const runtime = "nodejs";
 function readCookie(request: Request) {
   const entry = (request.headers.get("cookie") || "").split(";").map(v => v.trim()).find(v => v.startsWith(STAFF_SESSION_COOKIE + "="));
-  return entry ? decodeURIComponent(entry.slice(STAFF_SESSION_COOKIE.length + 1)) : "";
+  if (!entry) return "";
+  try { return decodeURIComponent(entry.slice(STAFF_SESSION_COOKIE.length + 1)); }
+  catch { return ""; }
 }
 export async function POST(request: Request) {
   const secret = readCookie(request);
