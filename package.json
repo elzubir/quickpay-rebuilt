@@ -26,6 +26,7 @@
     "typescript": "^5.7.2"
   },
   "overrides": {
-    "bowser": "2.14.1"
+    "bowser": "2.14.1",
+    "postcss": "8.5.33"
   }
 }
