@@ -58,8 +58,15 @@ export default function StaffPage() {
       try {
         await load();
         if (active) setToken("cookie-session");
-      } catch {
-        if (active) { setToken(""); setData(null); }
+      } catch (error) {
+        if (active) {
+          setToken("");
+          setData(null);
+          const reason = error instanceof Error ? error.message : "";
+          if (/expired|revoked|no longer active|passcode has changed/i.test(reason)) {
+            setMessage("Your previous staff session ended. Sign in again to continue.");
+          }
+        }
       } finally {
         if (active) setCheckingSession(false);
       }
