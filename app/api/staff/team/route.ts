@@ -81,6 +81,9 @@ export async function PATCH(request: Request) {
     } else {
       if (staff.removed_at) return NextResponse.json({ error: "Restore this staff account before changing its access." }, { status: 409 });
       updateData.active = body.active as boolean;
+      // Bump the PIN version as well so any legacy 12-hour bearer token is
+      // invalidated even if an access-state change is later reversed.
+      updateData.pin_updated_at = now;
       action = body.active ? "staff.access_reactivated" : "staff.access_paused";
     }
 
