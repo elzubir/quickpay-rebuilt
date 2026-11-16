@@ -361,7 +361,16 @@ export default function BusinessDashboardPage() {
         setAccountEmail(data.session.user.email || "");
         await refreshBusinesses(data.session.access_token);
       } catch (e) {
-        if (!cancelled) setError(e instanceof Error ? e.message : "Unable to open the dashboard.");
+        const reason = e instanceof Error ? e.message : "Unable to open the dashboard.";
+        if (!cancelled && /expired|revoked|no longer active|sign in again/i.test(reason)) {
+          const { data } = await auth.auth.getSession();
+          const failedSessionId = data.session ? readJwtSessionId(data.session.access_token) : null;
+          if (failedSessionId) forgetBusinessSession(failedSessionId);
+          await auth.auth.signOut({ scope: "local" });
+          if (!cancelled) router.replace("/business?mode=login&reason=expired");
+        } else if (!cancelled) {
+          setError(reason);
+        }
       } finally {
         if (!cancelled) setLoading(false);
       }
