@@ -170,8 +170,8 @@ export default function BusinessDashboardPage() {
   const [city, setCity] = useState("");
   const [postcode, setPostcode] = useState("");
   const [logoUrl, setLogoUrl] = useState("");
-  const [primaryColor, setPrimaryColor] = useState("#0B704B");
-  const [accentColor, setAccentColor] = useState("#D8F36A");
+  const [primaryColor, setPrimaryColor] = useState("#405CF5");
+  const [accentColor, setAccentColor] = useState("#FF805C");
   const [supportEmail, setSupportEmail] = useState("");
   const [supportPhone, setSupportPhone] = useState("");
   const [registrationStatus, setRegistrationStatus] = useState<TaxSettings["registration_status"]>("not_registered");
@@ -300,8 +300,8 @@ export default function BusinessDashboardPage() {
     setCity(primaryLocation?.city || "");
     setPostcode(primaryLocation?.postcode || "");
     setLogoUrl(overviewData.business.logo_url || "");
-    setPrimaryColor(overviewData.business.brand_primary_color || "#0B704B");
-    setAccentColor(overviewData.business.brand_accent_color || "#D8F36A");
+    setPrimaryColor(overviewData.business.brand_primary_color || "#405CF5");
+    setAccentColor(overviewData.business.brand_accent_color || "#FF805C");
     setSupportEmail(overviewData.business.support_email || "");
     setSupportPhone(overviewData.business.support_phone || "");
     setRegistrationStatus(overviewData.tax.registration_status || "not_registered");
