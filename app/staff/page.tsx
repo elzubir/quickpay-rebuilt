@@ -107,7 +107,9 @@ export default function StaffPage() {
     try {
       const r = await fetch("/api/staff/change-pin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ currentPin, newPin: replacementPin }) });
       const d = await r.json(); if (!r.ok) throw Error(d.error || "Unable to change passcode.");
-      setMessage(d.message || "Passcode changed."); setCurrentPin(""); setReplacementPin("");
+      setCurrentPin(""); setReplacementPin("");
+      await logout();
+      setMessage("Your passcode has changed. Sign in again using your new passcode.");
     } catch (e) { setMessage(e instanceof Error ? e.message : "Unable to change passcode."); }
     finally { setBusy(false); }
   }
