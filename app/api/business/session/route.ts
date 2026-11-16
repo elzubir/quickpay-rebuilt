@@ -21,7 +21,9 @@ export async function POST(request: Request) {
     const remember = body.rememberDevice !== false;
     const registered = await registerBusinessSession(db, token, data.user, request, remember);
     if (registered.error || !registered.session) {
-      return NextResponse.json({ error: registered.error || "This browser could not be remembered." }, { status: 503 });
+      const reason = registered.error || "This browser could not be remembered.";
+      const status = /migration|could not register|could not be refreshed|temporarily unavailable/i.test(reason) ? 503 : 401;
+      return NextResponse.json({ error: reason }, { status });
     }
     return NextResponse.json({
       ok: true,
