@@ -4,7 +4,7 @@ import { verifyPinSession } from "@/lib/pin-auth";
 import { NextResponse } from "next/server";
 import { STAFF_IDLE_REMEMBERED_MS, STAFF_IDLE_SHORT_MS } from "@/lib/quickpay-devices";
 export const STAFF_SESSION_COOKIE="quickpay_staff_session";
-function readCookie(request:Request,name:string){const found=(request.headers.get("cookie")||"").split(";").map(v=>v.trim()).find(v=>v.startsWith(name+"="));return found?decodeURIComponent(found.slice(name.length+1)):"";}
+function readCookie(request:Request,name:string){const found=(request.headers.get("cookie")||"").split(";").map(v=>v.trim()).find(v=>v.startsWith(name+"="));if(!found)return "";try{return decodeURIComponent(found.slice(name.length+1));}catch{return "";}}
 export function hashStaffSessionToken(token:string){return createHash("sha256").update(token).digest("hex");}
 export async function getStaffContext(request:Request){
  const cookieToken=readCookie(request,STAFF_SESSION_COOKIE);const bearer=request.headers.get("authorization")?.replace(/^Bearer\s+/i,"")||"";const token=cookieToken||bearer;
