@@ -89,6 +89,13 @@ export async function PATCH(request: Request) {
     const { error: updateError } = await update;
     if (updateError) throw updateError;
 
+    // Revoke all old browser sessions on every access-state change. This prevents
+    // a paused account's old session from becoming valid again after reactivation.
+    const { error: revokeSessionsError } = await c.db.from("quickpay_staff_sessions")
+      .update({ revoked_at: now, revoked_reason: action })
+      .eq("staff_profile_id", staffId).is("revoked_at", null);
+    if (revokeSessionsError) throw revokeSessionsError;
+
     if (c.profile.business_id) {
       const qrActive = body.remove === true ? false : body.restore === true ? true : body.active as boolean;
       const { error: qrError } = await c.db.from("staff_qr_codes")
