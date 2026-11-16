@@ -21,7 +21,13 @@ export async function POST(request: Request) {
       pin_hash: hashPin(newPin), pin_digest: digestPin(newPin), pin_updated_at: new Date().toISOString()
     }).eq("id", ctx.profile.id);
     if (error) throw error;
-    return NextResponse.json({ ok: true, message: "Your passcode has been changed. Sign in again to continue." });
+    const { error: revokeError } = await ctx.db.from("quickpay_staff_sessions")
+      .update({ revoked_at: new Date().toISOString(), revoked_reason: "passcode_changed" })
+      .eq("staff_profile_id", ctx.profile.id).is("revoked_at", null);
+    if (revokeError) console.error("staff_pin_session_revoke_error", revokeError.message);
+    const response = NextResponse.json({ ok: true, message: "Your passcode has been changed. Sign in again to continue." });
+    response.cookies.set({ name: "quickpay_staff_session", value: "", httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 0 });
+    return response;
   } catch (error) {
     console.error("staff_pin_change_error", error instanceof Error ? error.message : "unknown");
     return NextResponse.json({ error: "Unable to change passcode. Please try again." }, { status: 500 });

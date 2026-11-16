@@ -81,6 +81,9 @@ export async function PATCH(request: Request) {
     } else {
       if (staff.removed_at) return NextResponse.json({ error: "Restore this staff account before changing its access." }, { status: 409 });
       updateData.active = body.active as boolean;
+      // Bump the PIN version as well so any legacy 12-hour bearer token is
+      // invalidated even if an access-state change is later reversed.
+      updateData.pin_updated_at = now;
       action = body.active ? "staff.access_reactivated" : "staff.access_paused";
     }
 
@@ -88,6 +91,13 @@ export async function PATCH(request: Request) {
     update = c.profile.business_id ? update.eq("business_id", c.profile.business_id) : update.is("business_id", null);
     const { error: updateError } = await update;
     if (updateError) throw updateError;
+
+    // Revoke all old browser sessions on every access-state change. This prevents
+    // a paused account's old session from becoming valid again after reactivation.
+    const { error: revokeSessionsError } = await c.db.from("quickpay_staff_sessions")
+      .update({ revoked_at: now, revoked_reason: action })
+      .eq("staff_profile_id", staffId).is("revoked_at", null);
+    if (revokeSessionsError) throw revokeSessionsError;
 
     if (c.profile.business_id) {
       const qrActive = body.remove === true ? false : body.restore === true ? true : body.active as boolean;
