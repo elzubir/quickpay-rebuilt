@@ -26,13 +26,81 @@ export async function registerBusinessSession(db:AdminDb,token:string,user:User,
  if(insertError||!created)return {session:null,error:"Could not register this device. Sign in again."};return {session:created as BusinessSession,error:null};
 }
 
-export async function getBusinessUser(request:Request):Promise<BusinessUserResult>{
- const authorization=request.headers.get("authorization")?.trim()??"";const token=authorization.slice(0,7).toLowerCase()==="bearer "?authorization.slice(7).trim():"";
- if(!token)return {ok:false,error:NextResponse.json({error:"Sign in to your business account."},{status:401})};
- try{const db=supabaseAdmin();const {data,error}=await db.auth.getUser(token);if(error||!data.user)return {ok:false,error:NextResponse.json({error:"Your session has expired. Sign in again."},{status:401})};
- if(!data.user.email_confirmed_at)return {ok:false,error:NextResponse.json({error:"Confirm your email address before managing a business."},{status:403})};
- const registered=await registerBusinessSession(db,token,data.user,request,true);if(registered.error||!registered.session){const status=registered.error?.includes("migration")?503:401;return {ok:false,error:NextResponse.json({error:registered.error||"Device session unavailable."},{status})};}
- return {ok:true,db,user:data.user,session:registered.session};}catch{return {ok:false,error:NextResponse.json({error:"Business services are temporarily unavailable."},{status:503})};}
+async function validateRegisteredBusinessSession(
+  db: AdminDb, token: string, user: User, request: Request
+): Promise<{ session: BusinessSession | null; error: string | null }> {
+  const authSessionId = getSessionIdFromJwt(token);
+  if (!authSessionId) return { session: null, error: "Your sign-in session could not be identified. Sign in again." };
+
+  const { data: existing, error: readError } = await db.from("quickpay_business_sessions")
+    .select("id,auth_session_id,user_id,device_label,remember_device,created_at,last_seen_at,idle_expires_at,absolute_expires_at,revoked_at")
+    .eq("auth_session_id", authSessionId).maybeSingle();
+
+  if (readError) return { session: null, error: "The device-session migration must be applied before continuing." };
+  if (!existing || existing.user_id !== user.id) return { session: null, error: "This browser session is not registered. Sign in again." };
+  if (existing.revoked_at) return { session: null, error: "This device session has been revoked. Sign in again." };
+
+  const now = Date.now();
+  if (new Date(existing.absolute_expires_at).getTime() <= now || new Date(existing.idle_expires_at).getTime() <= now) {
+    await db.from("quickpay_business_sessions")
+      .update({ revoked_at: new Date().toISOString(), revoked_reason: "expired" })
+      .eq("id", existing.id).is("revoked_at", null);
+    return { session: null, error: "Your remembered session has expired. Sign in again." };
+  }
+
+  const userAgent = request.headers.get("user-agent") || "";
+  const idleWindow = existing.remember_device ? BUSINESS_IDLE_REMEMBERED_MS : BUSINESS_IDLE_SHORT_MS;
+  const idleExpiry = new Date(Math.min(now + idleWindow, new Date(existing.absolute_expires_at).getTime())).toISOString();
+  const update: Record<string, string> = {
+    last_seen_at: new Date().toISOString(),
+    idle_expires_at: idleExpiry
+  };
+  if (!existing.device_label || existing.device_label === "Unknown browser") {
+    update.device_label = describeDevice(userAgent);
+  }
+
+  const { data: refreshed, error: updateError } = await db.from("quickpay_business_sessions")
+    .update(update)
+    .eq("id", existing.id)
+    .eq("user_id", user.id)
+    .is("revoked_at", null)
+    .select("id,auth_session_id,user_id,device_label,remember_device,created_at,last_seen_at,idle_expires_at,absolute_expires_at,revoked_at")
+    .maybeSingle();
+
+  if (updateError || !refreshed) {
+    return { session: null, error: "Your device session is no longer active. Sign in again." };
+  }
+  return { session: refreshed as BusinessSession, error: null };
+}
+
+export async function getBusinessUser(request: Request): Promise<BusinessUserResult> {
+  const authorization = request.headers.get("authorization")?.trim() ?? "";
+  const token = authorization.slice(0, 7).toLowerCase() === "bearer " ? authorization.slice(7).trim() : "";
+  if (!token) {
+    return { ok: false, error: NextResponse.json({ error: "Sign in to your business account." }, { status: 401 }) };
+  }
+
+  try {
+    const db = supabaseAdmin();
+    const { data, error } = await db.auth.getUser(token);
+    if (error || !data.user) {
+      return { ok: false, error: NextResponse.json({ error: "Your session has expired. Sign in again." }, { status: 401 }) };
+    }
+    if (!data.user.email_confirmed_at) {
+      return { ok: false, error: NextResponse.json({ error: "Confirm your email address before managing a business." }, { status: 403 }) };
+    }
+
+    // An API request may validate a registered browser, but must never silently
+    // create or lengthen a remembered session. Registration happens at sign-in.
+    const registered = await validateRegisteredBusinessSession(db, token, data.user, request);
+    if (registered.error || !registered.session) {
+      const status = registered.error?.includes("migration") ? 503 : 401;
+      return { ok: false, error: NextResponse.json({ error: registered.error || "Device session unavailable." }, { status }) };
+    }
+    return { ok: true, db, user: data.user, session: registered.session };
+  } catch {
+    return { ok: false, error: NextResponse.json({ error: "Business services are temporarily unavailable." }, { status: 503 }) };
+  }
 }
 
 export async function getBusinessContext(request:Request):Promise<BusinessContextResult>{
