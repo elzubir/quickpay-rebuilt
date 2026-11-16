@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, ArrowUpRight, Check, Eye, EyeOff, LockKeyhole, Mail, UserRound, Building2, ShieldCheck, Fingerprint, CircleHelp } from "lucide-react";
 import QuickPayBrand from "@/components/QuickPayBrand";
 import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
-import { allowBusinessSession, readJwtSessionId, rememberBusinessSession } from "@/lib/session-preferences";
+import { allowBusinessSession, isRememberedBusinessSession, readJwtSessionId, rememberBusinessSession } from "@/lib/session-preferences";
 import "./business.css";
 import "./business-access.css";
 import "./business-studio.css";
@@ -60,10 +60,23 @@ export default function BusinessAccessPage() {
           await auth.auth.signOut();
           return;
         }
-        await registerBrowserSession(data.session.access_token, true);
+        await registerBrowserSession(data.session.access_token, isRememberedBusinessSession(sessionId));
         if (active) router.replace("/business/dashboard");
       } catch (e) {
-        if (active) setError(e instanceof Error ? e.message : "Unable to restore your business session.");
+        const reason = e instanceof Error ? e.message : "Unable to restore your business session.";
+        if (active && /expired|revoked|no longer active|sign in again/i.test(reason)) {
+          const auth = getSupabaseBrowserClient();
+          const { data } = await auth.auth.getSession();
+          const sessionId = data.session ? readJwtSessionId(data.session.access_token) : null;
+          if (sessionId) {
+            const { forgetBusinessSession } = await import("@/lib/session-preferences");
+            forgetBusinessSession(sessionId);
+          }
+          await auth.auth.signOut({ scope: "local" });
+          if (active) setMessage("Your previous browser session ended. Sign in to continue.");
+        } else if (active) {
+          setError(reason);
+        }
       }
     };
     void restore();
