@@ -40,6 +40,10 @@ export async function POST(request: Request) {
     updateQuery = ctx.profile.business_id ? updateQuery.eq("business_id", ctx.profile.business_id) : updateQuery.is("business_id", null);
     const { error: updateError } = await updateQuery;
     if (updateError) throw updateError;
+    const { error: revokeError } = await ctx.db.from("quickpay_staff_sessions")
+      .update({ revoked_at: new Date().toISOString(), revoked_reason: "passcode_reset" })
+      .eq("staff_profile_id", staffId).is("revoked_at", null);
+    if (revokeError) console.error("staff_reset_session_revoke_error", revokeError.message);
 
     return NextResponse.json({ ok: true, displayName: staff.display_name, username: staff.username, pin,
       message: "Passcode reset. Copy it now and give it directly to the staff member; all previous staff sessions have been invalidated." });
