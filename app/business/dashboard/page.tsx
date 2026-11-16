@@ -21,6 +21,7 @@ import "./premium.css";
 import "./home-v3.css";
 import "./polish.css";
 import "./studio.css";
+import "./workspace-v4.css";
 
 type Business = {
   id: string; name: string; legal_name?: string | null; business_type?: string; industry?: string | null;
@@ -918,6 +919,19 @@ export default function BusinessDashboardPage() {
                       <span className="qph-status-role">{business.role}</span>
                     </div>
                     <QuickPayFlowIllustration compact variant="dark"/>
+                  </div>
+                </section>
+
+                <section className="qpx-quick-actions" aria-label="Quick workspace actions">
+                  <div className="qpx-quick-actions-heading">
+                    <div><span className="qpx-kicker">YOUR WORKSPACE</span><h3>Jump back into work</h3></div>
+                    <span>Common tasks</span>
+                  </div>
+                  <div className="qpx-action-grid">
+                    <button type="button" onClick={()=>navigateTab("payments")}><span className="qpx-action-icon qpx-icon-blue"><Receipt size={18}/></span><span><strong>Transactions</strong><small>Review payments and refunds</small></span><ArrowUpRight size={15}/></button>
+                    <button type="button" onClick={()=>navigateTab("team")}><span className="qpx-action-icon qpx-icon-coral"><Users size={18}/></span><span><strong>Manage your team</strong><small>Add staff and control access</small></span><ArrowUpRight size={15}/></button>
+                    <button type="button" onClick={()=>navigateTab("products")}><span className="qpx-action-icon qpx-icon-violet"><Package size={18}/></span><span><strong>Product catalogue</strong><small>Organise products and services</small></span><ArrowUpRight size={15}/></button>
+                    <button type="button" onClick={()=>navigateTab("invoices")}><span className="qpx-action-icon qpx-icon-amber"><FileText size={18}/></span><span><strong>Invoice drafts</strong><small>Prepare customer invoices</small></span><ArrowUpRight size={15}/></button>
                   </div>
                 </section>
 
