@@ -270,7 +270,7 @@ export default function StaffPage() {
               <button type="button" className="staff-reveal-passcode" aria-label={showPasscode?"Hide passcode":"Show passcode"} onClick={()=>setShowPasscode(v=>!v)}>{showPasscode?<EyeOff size={16}/>:<Eye size={16}/>}</button>
             </div>
             <div className="staff-passcode-hint"><span/> Your passcode is numeric and is never displayed after account setup.</div>
-            <label className="staff-remember-device"><input type="checkbox" checked={rememberDevice} onChange={e=>setRememberDevice(e.target.checked)}/><span><b>Remember this device</b><small>Keep this device signed in for up to 30 days. Leave it off on shared or public computers.</small></span></label>
+            <label className="staff-remember-device"><input type="checkbox" checked={rememberDevice} onChange={e=>setRememberDevice(e.target.checked)}/><span><b>Remember this device</b><small>Up to 30 days, with sign-out after 14 inactive days. Leave it off on shared or public computers.</small></span></label>
             <button className="pay-button" disabled={busy || identifier.trim().length<3 || pin.length<6}><LockKeyhole size={16}/>{busy ? "Verifying access…" : "Sign in to QuickPay"} <ArrowRight size={16}/></button>
           </form>
           {message && <div className="staff-message" role="alert">{message}</div>}
