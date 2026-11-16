@@ -35,7 +35,14 @@ export async function middleware(request: NextRequest) {
 
   // Validate/refresh the cookie-backed Supabase session before rendering.
   // API routes still verify their bearer tokens and the server-side device registry.
-  await supabase.auth.getClaims();
+  try {
+    await supabase.auth.getClaims();
+  } catch (error) {
+    // Do not make public pages unavailable during a transient Auth outage.
+    // Protected dashboard APIs still validate the user and device session.
+    console.error("quickpay_auth_refresh_error", error instanceof Error ? error.message : "unknown");
+    response.headers.set("Cache-Control", "private, no-store, max-age=0");
+  }
   return response;
 }
 
