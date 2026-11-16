@@ -26,7 +26,15 @@ export async function getStaffContext(request:Request){
   if(sessionRecord&&(sessionRecord.business_id??null)!==(profile.business_id??null))return {error:NextResponse.json({error:"This session does not belong to this staff workspace."},{status:403})} as const;
   const expectedVersion=sessionRecord?sessionRecord.pin_updated_at:legacyPinUpdatedAt;
   if((profile.pin_updated_at??null)!==(expectedVersion??null)){if(sessionRecord)await db.from("quickpay_staff_sessions").update({revoked_at:new Date().toISOString(),revoked_reason:"passcode_changed"}).eq("id",sessionRecord.id);return {error:NextResponse.json({error:"Your passcode has changed. Sign in again."},{status:401})} as const;}
-  if(sessionRecord){const now=Date.now();const idleExpiry=new Date(Math.min(now+(sessionRecord.remember_device?STAFF_IDLE_REMEMBERED_MS:STAFF_IDLE_SHORT_MS),new Date(sessionRecord.absolute_expires_at).getTime())).toISOString();const {error:updateError}=await db.from("quickpay_staff_sessions").update({last_seen_at:new Date().toISOString(),idle_expires_at:idleExpiry}).eq("id",sessionRecord.id).is("revoked_at",null);if(updateError)return {error:NextResponse.json({error:"Your session could not be refreshed. Sign in again."},{status:503})} as const;}
+  if(sessionRecord){
+   const now=Date.now();
+   const idleExpiry=new Date(Math.min(now+(sessionRecord.remember_device?STAFF_IDLE_REMEMBERED_MS:STAFF_IDLE_SHORT_MS),new Date(sessionRecord.absolute_expires_at).getTime())).toISOString();
+   const {data:refreshed,error:updateError}=await db.from("quickpay_staff_sessions")
+     .update({last_seen_at:new Date().toISOString(),idle_expires_at:idleExpiry})
+     .eq("id",sessionRecord.id).is("revoked_at",null).select("id").maybeSingle();
+   if(updateError)return {error:NextResponse.json({error:"Your session could not be refreshed. Sign in again."},{status:503})} as const;
+   if(!refreshed)return {error:NextResponse.json({error:"This device session has been revoked. Sign in again."},{status:401})} as const;
+  }
   return {db,user:{id:profile.id,email:profile.email},profile,session:sessionRecord} as const;
  }catch{return {error:NextResponse.json({error:"Staff portal is not configured."},{status:503})} as const;}
 }
