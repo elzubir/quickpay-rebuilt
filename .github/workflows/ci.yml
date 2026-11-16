@@ -18,16 +18,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
+          package-manager-cache: false
       - name: Install dependencies
         run: npm install
       - name: Dependency security audit
-        run: |
-          npm audit --json > npm-audit.json || true
-          node -e "const a=require('./npm-audit.json'); const vs=Object.entries(a.vulnerabilities||{}); for (const [name,v] of vs) console.log(JSON.stringify({name,severity:v.severity,isDirect:v.isDirect,range:v.range,via:v.via,fixAvailable:v.fixAvailable})); if (vs.length) console.log('AUDIT_TOTAL',vs.length);"
+        run: npm audit --audit-level=low
       - name: Type-check
         run: npm run typecheck
       - name: Build Next.js application
