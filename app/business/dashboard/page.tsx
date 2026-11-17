@@ -22,6 +22,7 @@ import "./home-v3.css";
 import "./polish.css";
 import "./studio.css";
 import "./workspace-v4.css";
+import "./developer-link.css";
 
 type Business = {
   id: string; name: string; legal_name?: string | null; business_type?: string; industry?: string | null;
@@ -828,6 +829,7 @@ export default function BusinessDashboardPage() {
           </div>)}
         </nav>
         <div className="qp-sidebar-bottom">
+          {accountEmail.trim().toLowerCase()==="elzubirkuk@gmail.com"&&<a className="qp-dev-tools-link" href="/developer"><ShieldCheck size={15}/> Website editor <ArrowUpRight size={14}/></a>}
           <button type="button" className="qp-help-box" onClick={()=>navigateTab("account")}><span className="qp-help-icon"><ShieldCheck size={17}/></span><div><strong>Security</strong><span>Account access and protection.</span></div><ArrowUpRight size={14}/></button>
           <button className="qp-signout" onClick={signOut}><LogOut size={16}/> Sign out</button>
           
