@@ -15,13 +15,30 @@ const defaults = {
   secondaryCta: "Explore the workspace",
   footerDescription: "Tools for the people and records behind every payment.",
   announcement: "",
+  journeyHeadingLine1: "One journey.",
+  journeyHeadingLine2: "Three clear parts.",
+  journeyDescription: "The tools around a payment should help a business understand who served the customer, which route they used and where the record belongs.",
+  workspaceHeadingLine1: "Less hunting.",
+  workspaceHeadingLine2: "More control.",
+  workspaceDescription: "Instead of scattering everyday admin across separate tools, QuickPay brings the main jobs into a single business view.",
+  tapHeadingLine1: "Contactless is",
+  tapHeadingLine2: "the next step.",
+  tapDescription: "Tap to Pay is planned for a dedicated QuickPay mobile app, so an eligible phone can become the contactless acceptance device. It is not available in this web workspace yet.",
+  finalHeadingLine1: "A better organised",
+  finalHeadingLine2: "way to run payments.",
+  finalDescription: "Build the business workspace first. Payment acceptance features should only be switched on once their provider setup and full payment flow are ready.",
+  journeySteps: [
+    { title: "Set up the business", description: "Keep business details, branches and people under one owner-controlled workspace." },
+    { title: "Prepare each route", description: "Give team members individual QR profiles. Mobile contactless acceptance is still being built." },
+    { title: "Review the record", description: "See business activity with staff attribution and the relevant operational context." }
+  ],
   sections: [
     { id: "people", title: "Know who has access.", description: "Manage staff access and connect each profile to its assigned QR destination.", enabled: true },
     { id: "records", title: "Keep activity together.", description: "Review transactions, refunds and operational changes in context.", enabled: true },
     { id: "tools", title: "Organise the details.", description: "Keep products, payment links, locations and reports within reach.", enabled: true }
   ]
 };
-const textFields = ["brandName","heroEyebrow","heroTitleLine1","heroTitleLine2","heroDescription","primaryCta","secondaryCta","footerDescription","announcement"] as const;
+const textFields = ["brandName","heroEyebrow","heroTitleLine1","heroTitleLine2","heroDescription","primaryCta","secondaryCta","footerDescription","announcement","journeyHeadingLine1","journeyHeadingLine2","journeyDescription","workspaceHeadingLine1","workspaceHeadingLine2","workspaceDescription","tapHeadingLine1","tapHeadingLine2","tapDescription","finalHeadingLine1","finalHeadingLine2","finalDescription"] as const;
 function cleanText(value: unknown, max: number) { return typeof value === "string" ? value.trim().slice(0, max) : ""; }
 function validate(input: unknown) {
   if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("Invalid website content.");
@@ -40,6 +57,10 @@ function validate(input: unknown) {
     const value = cleanText(body[key], 7);
     if (!/^#[0-9a-fA-F]{6}$/.test(value)) throw new Error("Enter valid six-digit hex colours.");
     result[key] = value;
+  }
+  if ("journeySteps" in body) {
+    if (!Array.isArray(body.journeySteps) || body.journeySteps.length > 6) throw new Error("Add no more than six journey steps.");
+    result.journeySteps = body.journeySteps.map((item, index) => { if (!item || typeof item !== "object") throw new Error("A journey step is invalid."); const step = item as Record<string, unknown>; return { title: cleanText(step.title, 120), description: cleanText(step.description, 500) }; });
   }
   if ("sections" in body) {
     if (!Array.isArray(body.sections) || body.sections.length > 8) throw new Error("Add no more than eight homepage sections.");
