@@ -904,34 +904,22 @@ export default function BusinessDashboardPage() {
               {tab==="overview" && <div className="qph-home">
                 <section className="qph-welcome">
                   <div className="qph-welcome-copy">
-                    <span className="qph-overline"><i/> YOUR BUSINESS, IN ONE PLACE</span>
-                    <h2>Good to see you, {business.name}.</h2>
-                    <p>A live workspace for your transactions, people and day-to-day operations.</p>
+                    <h2>{business.name}</h2>
+                    <p>Business overview</p>
                     <div className="qph-welcome-actions">
-                      <button className="qph-primary-action" type="button" onClick={()=>navigateTab("team")}><Plus size={16}/> Add a team member</button>
-                      <button className="qph-secondary-action" type="button" onClick={()=>navigateTab("payments")}>View transactions <ArrowUpRight size={15}/></button>
+                      <button className="qph-primary-action" type="button" onClick={()=>navigateTab("payments")}><Receipt size={16}/> View transactions</button>
+                      {!isManager && <button className="qph-secondary-action" type="button" onClick={()=>navigateTab("team")}><Users size={15}/> Manage team</button>}
                     </div>
-                  </div>
-                  <div className="qph-welcome-aside">
-                    <div className="qph-welcome-status">
-                      <span className={business.status==="active"?"qph-live-dot":"qph-setup-dot"}/>
-                      <div><small>WORKSPACE STATUS</small><strong>{business.status==="active"?"Active":"Setup in progress"}</strong></div>
-                      <span className="qph-status-role">{business.role}</span>
-                    </div>
-                    <QuickPayFlowIllustration compact variant="dark"/>
                   </div>
                 </section>
 
-                <section className="qpx-quick-actions" aria-label="Quick workspace actions">
-                  <div className="qpx-quick-actions-heading">
-                    <div><span className="qpx-kicker">YOUR WORKSPACE</span><h3>Jump back into work</h3></div>
-                    <span>Common tasks</span>
-                  </div>
+                <section className="qpx-quick-actions" aria-label="Workspace shortcuts">
+                  <div className="qpx-quick-actions-heading"><h3>Shortcuts</h3></div>
                   <div className="qpx-action-grid">
-                    <button type="button" onClick={()=>navigateTab("payments")}><span className="qpx-action-icon qpx-icon-blue"><Receipt size={18}/></span><span><strong>Transactions</strong><small>Review payments and refunds</small></span><ArrowUpRight size={15}/></button>
-                    <button type="button" onClick={()=>navigateTab("team")}><span className="qpx-action-icon qpx-icon-coral"><Users size={18}/></span><span><strong>Manage your team</strong><small>Add staff and control access</small></span><ArrowUpRight size={15}/></button>
-                    <button type="button" onClick={()=>navigateTab("products")}><span className="qpx-action-icon qpx-icon-violet"><Package size={18}/></span><span><strong>Product catalogue</strong><small>Organise products and services</small></span><ArrowUpRight size={15}/></button>
-                    <button type="button" onClick={()=>navigateTab("invoices")}><span className="qpx-action-icon qpx-icon-amber"><FileText size={18}/></span><span><strong>Invoice drafts</strong><small>Prepare customer invoices</small></span><ArrowUpRight size={15}/></button>
+                    <button type="button" onClick={()=>navigateTab("payments")}><span className="qpx-action-icon"><Receipt size={18}/></span><span><strong>Transactions</strong><small>Payments and refunds</small></span><ArrowUpRight size={15}/></button>
+                    {!isManager && <button type="button" onClick={()=>navigateTab("team")}><span className="qpx-action-icon"><Users size={18}/></span><span><strong>Team</strong><small>Staff and permissions</small></span><ArrowUpRight size={15}/></button>}
+                    <button type="button" onClick={()=>navigateTab("products")}><span className="qpx-action-icon"><Package size={18}/></span><span><strong>Products</strong><small>Catalogue</small></span><ArrowUpRight size={15}/></button>
+                    {!isManager && <button type="button" onClick={()=>navigateTab("settings")}><span className="qpx-action-icon"><Settings2 size={18}/></span><span><strong>Business settings</strong><small>Profile and branding</small></span><ArrowUpRight size={15}/></button>}
                   </div>
                 </section>
 
