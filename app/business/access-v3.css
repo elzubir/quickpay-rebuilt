@@ -46,3 +46,33 @@
 @media(max-width:760px){.qpa-v3{padding-inline:16px}.qpa-v3-header{height:67px}.qpa-v3-header-actions>span{display:none}.qpa-v3-layout{min-height:auto;grid-template-columns:1fr;gap:28px;padding:27px 0 35px}.qpa-v3-story{min-height:0;padding:25px 22px;border-radius:15px}.qpa-v3-story h1{font-size:44px;margin:20px 0 12px}.qpa-v3-story-lead{font-size:11px}.qpa-v3-visual{margin-top:25px;padding:13px}.qpa-v3-visual-grid{grid-template-columns:1fr .92fr}.qpa-v3-visual-main,.qpa-v3-visual-side{min-height:148px;padding:12px}.qpa-v3-visual-main>strong{font-size:17px}.qpa-v3-story-footer{gap:12px;margin-top:18px}.qpa-v3-story-footer span{font-size:7px}.qpa-v3-form-panel{max-width:none;padding:0 4px}.qpa-v3-form-meta{margin-bottom:20px}.qpa-v3-form-heading h2{font-size:36px}.qpa-v3-footer{height:48px}}
 @media(max-width:390px){.qpa-v3-story{padding:21px 17px}.qpa-v3-story h1{font-size:39px}.qpa-v3-visual-footer{font-size:6px}.qpa-v3-visual-people b{font-size:6px}.qpa-v3-form-tools{flex-direction:column;align-items:flex-start}.qpa-v3-forgot{align-self:flex-end}.qpa-v3-password-rules{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.qpa-v3 *,.qpa-v3 *:before,.qpa-v3 *:after{animation:none!important;transition:none!important}.qpa-v3-story-glow{display:none}}
+
+/* QuickPay access — professional, low-noise form treatment */
+.qpa-v3{--v3-ink:#172b27;--v3-muted:#667772;--v3-blue:#176b58;--v3-coral:#176b58;background:#f5f7f5!important;color:#172b27!important}
+.qpa-v3-header{border-color:#e1e8e3!important}
+.qpa-v3-header .qp-brand-symbol,.qpa-v3-header .qp-brand-word{color:#176b58!important}
+.qpa-v3-header-actions{color:#718078!important}
+.qpa-v3-header-actions a{color:#176b58!important}
+.qpa-v3-layout{grid-template-columns:minmax(0,1fr) minmax(390px,.8fr)!important;gap:clamp(30px,5vw,70px)!important}
+.qpa-v3-story{min-height:560px!important;border-radius:12px!important;background:#183b32!important;box-shadow:none!important}
+.qpa-v3-story:before{opacity:.13!important}
+.qpa-v3-story-glow{display:none!important}
+.qpa-v3-kicker{color:#c3d7cc!important}
+.qpa-v3-kicker i{background:#80b59b!important;box-shadow:none!important}
+.qpa-v3-story h1{font-size:clamp(40px,4.5vw,58px)!important;letter-spacing:-.055em!important}
+.qpa-v3-story h1 em{color:#b9d7c7!important}
+.qpa-v3-story-lead{color:#d0ddd5!important;font-size:13px!important}
+.qpa-v3-visual{border-radius:9px!important;background:#ffffff0c!important;box-shadow:none!important;animation:none!important}
+.qpa-v3-form-panel{align-self:center!important}
+.qpa-v3-form-panel,.qpa-v3-form{color:#172b27!important}
+.qpa-v3-form-heading h2{font-size:27px!important;letter-spacing:-.8px!important}
+.qpa-v3-form-heading p,.qpa-v3-security-note,.qpa-v3-help{color:#6b7a73!important}
+.qpa-v3-input{border-radius:7px!important;border-color:#dce5df!important}
+.qpa-v3-input:focus-within{border-color:#176b58!important;box-shadow:0 0 0 3px #176b5817!important}
+.qpa-v3-submit{border-radius:7px!important;background:#176b58!important;box-shadow:none!important}
+.qpa-v3-submit:hover{background:#105343!important}
+.qpa-v3-form-icon{background:#eaf3ef!important;color:#176b58!important}
+.qpa-v3-encrypted{border-color:#e1e8e3!important;background:#fff!important}
+.qpa-v3-footer{color:#87938d!important}
+@media(max-width:760px){.qpa-v3-layout{grid-template-columns:1fr!important}.qpa-v3-story{min-height:300px!important}.qpa-v3-visual{display:none!important}}
+@media(prefers-reduced-motion:reduce){.qpa-v3 *{animation:none!important;transition:none!important}}
