@@ -1,4 +1,5 @@
 import {ArrowRight,ArrowUpRight,Activity,Building2,Check,CreditCard,LockKeyhole,MapPin,QrCode,Receipt,Smartphone,Users,WalletCards} from "lucide-react";
+import QuickPayBrand from "@/components/QuickPayBrand";
 import type { CSSProperties } from "react";
 import { getPublicSiteContent } from "@/lib/public-site-content";
 import "./home-editor.css";
