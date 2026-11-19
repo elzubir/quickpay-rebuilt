@@ -159,15 +159,27 @@ export async function PATCH(request: Request) {
       await audit(context, body.active ? "payment_link.activated" : "payment_link.paused", "payment_link", id);
     } else if (type === "location" && (typeof body.active === "boolean" || body.makeDefault === true)) {
       if (body.makeDefault === true) {
-        const { error: clearError } = await context.db.from("business_locations").update({ is_default: false, updated_at: now }).eq("business_id", context.business.id);
-        if (clearError) throw clearError;
+        if (body.active === false) return NextResponse.json({ error: "A default location must remain active." }, { status: 400 });
+        const { error } = await context.db.rpc("quickpay_set_default_business_location", {
+          p_business_id: context.business.id,
+          p_location_id: id,
+          p_actor_user_id: context.user.id
+        });
+        if (error) throw error;
+      } else if (typeof body.active === "boolean") {
+        const { data: location, error: lookupError } = await context.db.from("business_locations")
+          .select("id,is_default").eq("id", id).eq("business_id", context.business.id).maybeSingle();
+        if (lookupError) throw lookupError;
+        if (!location) throw new Error("Location not found.");
+        if (body.active === false && location.is_default) {
+          return NextResponse.json({ error: "Choose another default location before pausing this one." }, { status: 409 });
+        }
+        const { data, error } = await context.db.from("business_locations")
+          .update({ active: body.active, updated_at: now })
+          .eq("id", id).eq("business_id", context.business.id).select("id").maybeSingle();
+        if (error || !data) throw error || new Error("Location not found.");
+        await audit(context, body.active ? "location.activated" : "location.paused", "location", id);
       }
-      const update: Record<string, unknown> = { updated_at: now };
-      if (typeof body.active === "boolean") update.active = body.active;
-      if (body.makeDefault === true) update.is_default = true;
-      const { data, error } = await context.db.from("business_locations").update(update).eq("id", id).eq("business_id", context.business.id).select("id").maybeSingle();
-      if (error || !data) throw error || new Error("Location not found.");
-      await audit(context, body.makeDefault === true ? "location.default_changed" : body.active ? "location.activated" : "location.paused", "location", id);
     } else {
       return NextResponse.json({ error: "Unsupported business resource update." }, { status: 400 });
     }
