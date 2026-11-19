@@ -12,10 +12,11 @@ function money(value: unknown) {
   return Number.isSafeInteger(amount) && amount >= 0 ? amount : null;
 }
 async function audit(context: Extract<Awaited<ReturnType<typeof getBusinessContext>>, { ok: true }>, action: string, targetType: string, targetId: string | null, details: Record<string, unknown> = {}) {
-  await context.db.from("business_audit_logs").insert({
+  const { error } = await context.db.from("business_audit_logs").insert({
     business_id: context.business.id, actor_user_id: context.user.id,
     action, target_type: targetType, target_id: targetId, details
   });
+  if (error) throw error;
 }
 
 export async function GET(request: Request) {
@@ -99,7 +100,7 @@ export async function POST(request: Request) {
       const subtotal = money(body.subtotalPence);
       const tax = money(body.taxPence);
       const total = money(body.totalPence);
-      if (customerName.length < 2 || subtotal === null || tax === null || total === null || total < subtotal || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
+      if (customerName.length < 2 || subtotal === null || tax === null || total === null || total !== subtotal + tax || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
         return NextResponse.json({ error: "Enter valid customer details and invoice amounts." }, { status: 400 });
       }
       const invoiceNumber = `QP-${new Date().getFullYear()}-${randomBytes(3).toString("hex").toUpperCase()}`;

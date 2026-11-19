@@ -11,7 +11,7 @@ export async function POST(request: Request) {
     const body = await request.json() as { currentPin?: unknown; newPin?: unknown };
     const currentPin = typeof body.currentPin === "string" ? body.currentPin.trim() : "";
     const newPin = typeof body.newPin === "string" ? body.newPin.trim() : "";
-    if (!/^\\d{6,10}$/.test(newPin)) return NextResponse.json({ error: "New passcodes must contain 6–10 digits." }, { status: 400 });
+    if (!/^\d{6,10}$/.test(newPin)) return NextResponse.json({ error: "New passcodes must contain 6–10 digits." }, { status: 400 });
     const { data: own, error: ownError } = await ctx.db.from("staff_profiles").select("pin_hash").eq("id", ctx.profile.id).single();
     if (ownError || !verifyPin(currentPin, own?.pin_hash)) return NextResponse.json({ error: "Current passcode is incorrect." }, { status: 401 });
     const { data: existing, error: readError } = await ctx.db.from("staff_profiles").select("id").eq("pin_digest", digestPin(newPin)).neq("id", ctx.profile.id).maybeSingle();

@@ -177,6 +177,7 @@ export async function PATCH(request: Request) {
     if (body.active !== undefined) {
       if (typeof body.active !== "boolean") return NextResponse.json({ error: "Invalid staff access status." }, { status: 400 });
       update.active = body.active;
+      update.pin_updated_at = new Date().toISOString();
       hasChanges = true;
     }
     if (body.displayName !== undefined) {
@@ -228,6 +229,14 @@ export async function PATCH(request: Request) {
     const { error: updateError } = await context.db.from("staff_profiles").update(update)
       .eq("id", staffId).eq("business_id", context.business.id);
     if (updateError) throw updateError;
+
+    const mustRevokeSessions = typeof body.active === "boolean" || body.remove === true || body.restore === true || body.resetPin === true;
+    if (mustRevokeSessions) {
+      const { error: sessionRevokeError } = await context.db.from("quickpay_staff_sessions")
+        .update({ revoked_at: new Date().toISOString(), revoked_reason: body.remove === true ? "staff_removed" : body.restore === true ? "staff_restored" : body.resetPin === true ? "passcode_reset" : "staff_access_changed" })
+        .eq("staff_profile_id", staffId).is("revoked_at", null);
+      if (sessionRevokeError) throw sessionRevokeError;
+    }
 
     if (typeof body.active === "boolean" || body.remove === true || body.restore === true) {
       const qrActive = body.remove === true ? false : body.restore === true ? true : body.active as boolean;
