@@ -7,6 +7,8 @@ export async function POST(request: Request) {
   try {
     const b = await request.json() as { amount?: unknown; reference?: unknown; staffId?: unknown; customerEmail?: unknown; donationAmount?: unknown };
     const amount = typeof b.amount === "string" || typeof b.amount === "number" ? Number(b.amount) : NaN;
+    const idempotencyKey = request.headers.get("idempotency-key")?.trim() || "";
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(idempotencyKey)) return NextResponse.json({ error: "Refresh the checkout and try again." }, { status: 400 });
     if (!Number.isFinite(amount) || amount < 0.5 || amount > 10000 || Math.round(amount * 100) !== amount * 100) return NextResponse.json({ error: "Enter a service payment between £0.50 and £10,000." }, { status: 400 });
     const donationAmount = b.donationAmount === undefined ? 0 : Number(b.donationAmount);
     if (![0, 1, 2, 5, 10, 20].includes(donationAmount)) return NextResponse.json({ error: "Choose one of the available optional fundraiser contributions." }, { status: 400 });
@@ -15,6 +17,7 @@ export async function POST(request: Request) {
     const reference = typeof b.reference === "string" ? b.reference.trim().slice(0, 120) : "";
     const customerEmail = typeof b.customerEmail === "string" ? b.customerEmail.trim().toLowerCase().slice(0, 254) : "";
     if (customerEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)) return NextResponse.json({ error: "Enter a valid email address or leave it blank." }, { status: 400 });
+    if (donationPence > 0 && !customerEmail) return NextResponse.json({ error: "Enter an email address to receive the fundraiser contribution receipt." }, { status: 400 });
     const staffId = typeof b.staffId === "string" && b.staffId.trim() ? b.staffId.trim() : null;
     if (staffId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(staffId)) return NextResponse.json({ error: "The staff code is invalid." }, { status: 400 });
     const secret = process.env.STRIPE_SECRET_KEY;
@@ -47,7 +50,7 @@ export async function POST(request: Request) {
       automatic_tax: { enabled: true },
       submit_type: "auto",
       line_items: lineItems
-    });
+    }, { idempotencyKey });
     if (!session.url) throw new Error("Stripe did not return a hosted Checkout URL.");
     return NextResponse.json({ url: session.url });
   } catch (e) {

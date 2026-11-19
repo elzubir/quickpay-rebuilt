@@ -8,6 +8,8 @@ export async function POST(request: Request) {
     const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
     if (!Number.isFinite(amount) || amount < 1 || amount > 1000 || Math.round(amount * 100) !== amount * 100) return NextResponse.json({ error: "Choose an amount between £1 and £1,000." }, { status: 400 });
     if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return NextResponse.json({ error: "Enter a valid email address." }, { status: 400 });
+    const idempotencyKey = request.headers.get("idempotency-key")?.trim() || "";
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(idempotencyKey)) return NextResponse.json({ error: "Refresh the form and try checkout again." }, { status: 400 });
     if (!process.env.STRIPE_SECRET_KEY) return NextResponse.json({ error: "Checkout is not configured yet." }, { status: 503 });
     const base = process.env.NEXT_PUBLIC_APP_URL?.startsWith("https://") ? process.env.NEXT_PUBLIC_APP_URL.replace(/\/+$/, "") : "https://quickpay-rebuilt.vercel.app";
     const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
@@ -20,7 +22,7 @@ export async function POST(request: Request) {
       metadata: { fundraiser: "barcelona_espanyol_2027", supporter_name: (body.name || "").trim().slice(0, 80), supporter_email: email, supporter_message: (body.message || "").trim().slice(0, 300), anonymous: String(body.anonymous === true) },
       payment_intent_data: { metadata: { fundraiser: "barcelona_espanyol_2027" } },
       line_items: [{ price_data: { currency: "gbp", unit_amount: Math.round(amount * 100), product_data: { name: "Barcelona football training fundraiser", description: "Voluntary contribution towards the £10,000 Barcelona training-trip goal." } }, quantity: 1 }]
-    });
+    }, { idempotencyKey });
     if (!session.url) throw new Error("No checkout URL returned.");
     return NextResponse.json({ url: session.url });
   } catch (error) {
