@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
-import { getBusinessContext } from "@/lib/business-auth";
+import { getBusinessContext, hasBusinessPermission } from "@/lib/business-auth";
 
 export const runtime = "nodejs";
 
@@ -22,6 +22,7 @@ async function audit(context: Extract<Awaited<ReturnType<typeof getBusinessConte
 export async function GET(request: Request) {
   const context = await getBusinessContext(request);
   if (!context.ok) return context.error;
+  if (!hasBusinessPermission(context, "operations.view")) return NextResponse.json({ error: "You do not have permission to view business operations." }, { status: 403 });
   const [products, links, invoices, locations, activity, customers] = await Promise.all([
     context.db.from("business_products").select("id,name,description,category,sku,price_pence,currency,tax_behavior,track_inventory,stock_quantity,active,created_at,updated_at").eq("business_id", context.business.id).order("created_at", { ascending: false }).limit(250),
     context.db.from("business_payment_links").select("id,title,description,amount_mode,amount_pence,minimum_amount_pence,maximum_amount_pence,currency,public_token,allow_tips,expires_at,active,created_at").eq("business_id", context.business.id).order("created_at", { ascending: false }).limit(250),
@@ -48,9 +49,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const context = await getBusinessContext(request);
   if (!context.ok) return context.error;
-  if (!["owner", "admin"].includes(context.membership.role)) {
-    return NextResponse.json({ error: "Only a business owner or administrator can create business resources." }, { status: 403 });
-  }
+  if (!hasBusinessPermission(context, "operations.manage")) return NextResponse.json({ error: "You do not have permission to create business resources." }, { status: 403 });
   try {
     const body = await request.json() as Record<string, unknown>;
     const type = clean(body.type, 30);
@@ -142,7 +141,7 @@ export async function POST(request: Request) {
 export async function PATCH(request: Request) {
   const context = await getBusinessContext(request);
   if (!context.ok) return context.error;
-  if (!["owner", "admin"].includes(context.membership.role)) return NextResponse.json({ error: "Only an owner or administrator can update business resources." }, { status: 403 });
+  if (!hasBusinessPermission(context, "operations.manage")) return NextResponse.json({ error: "You do not have permission to update business resources." }, { status: 403 });
   try {
     const body = await request.json() as { type?: unknown; id?: unknown; active?: unknown; makeDefault?: unknown };
     const type = clean(body.type, 30);
@@ -193,7 +192,7 @@ export async function PATCH(request: Request) {
 export async function DELETE(request: Request) {
   const context = await getBusinessContext(request);
   if (!context.ok) return context.error;
-  if (!["owner", "admin"].includes(context.membership.role)) return NextResponse.json({ error: "Only an owner or administrator can remove business resources." }, { status: 403 });
+  if (!hasBusinessPermission(context, "operations.manage")) return NextResponse.json({ error: "You do not have permission to remove business resources." }, { status: 403 });
   try {
     const url = new URL(request.url);
     const type = clean(url.searchParams.get("type"), 30);

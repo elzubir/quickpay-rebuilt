@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getBusinessContext } from "@/lib/business-auth";
+import { getBusinessContext, hasBusinessPermission } from "@/lib/business-auth";
 
 export const runtime = "nodejs";
 const businessTypes = ["sole_trader", "limited_company", "partnership", "llp", "charity", "other"];
@@ -10,6 +10,7 @@ function clean(value: unknown, max = 160) {
 export async function GET(request: Request) {
   const context = await getBusinessContext(request);
   if (!context.ok) return context.error;
+  if (!hasBusinessPermission(context, "overview.view")) return NextResponse.json({ error: "You do not have permission to view the business overview." }, { status: 403 });
   const [taxResult, providerResult, staffResult, qrResult, paymentResult, locationResult] = await Promise.all([
     context.db.from("business_tax_settings").select("tax_country_code,registration_status,registration_id_last4,tax_behavior,vat_scheme,automatic_tax_enabled").eq("business_id", context.business.id).maybeSingle(),
     context.db.from("business_provider_accounts").select("provider,connection_status,details_submitted,charges_enabled,payouts_enabled,tax_enabled,livemode").eq("business_id", context.business.id),
@@ -35,7 +36,7 @@ export async function GET(request: Request) {
 export async function PATCH(request: Request) {
   const context = await getBusinessContext(request);
   if (!context.ok) return context.error;
-  if (!["owner", "admin"].includes(context.membership.role)) {
+  if (!hasBusinessPermission(context, "business.settings")) {
     return NextResponse.json({ error: "Only a business owner or administrator can change business details." }, { status: 403 });
   }
   try {

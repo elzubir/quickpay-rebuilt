@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getBusinessContext } from "@/lib/business-auth";
+import { getBusinessContext, hasBusinessPermission } from "@/lib/business-auth";
 
 export const runtime = "nodejs";
 const schemes = ["standard", "flat_rate", "cash_accounting", "annual_accounting"];
@@ -7,6 +7,7 @@ const schemes = ["standard", "flat_rate", "cash_accounting", "annual_accounting"
 export async function GET(request: Request) {
   const context = await getBusinessContext(request);
   if (!context.ok) return context.error;
+  if (!hasBusinessPermission(context, "tax.view")) return NextResponse.json({ error: "You do not have permission to view tax settings." }, { status: 403 });
   const { data, error } = await context.db.from("business_tax_settings")
     .select("tax_country_code,registration_status,registration_id_last4,tax_behavior,vat_scheme,automatic_tax_enabled")
     .eq("business_id", context.business.id).maybeSingle();

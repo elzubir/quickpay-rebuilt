@@ -1,6 +1,6 @@
 import { randomBytes, randomInt, randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
-import { getBusinessContext } from "@/lib/business-auth";
+import { getBusinessContext, hasBusinessPermission } from "@/lib/business-auth";
 import { digestPin, hashPin } from "@/lib/pin-auth";
 
 export const runtime = "nodejs";
@@ -22,6 +22,7 @@ async function generateUniquePin(context: Extract<Awaited<ReturnType<typeof getB
 export async function GET(request: Request) {
   const context = await getBusinessContext(request);
   if (!context.ok) return context.error;
+  if (!hasBusinessPermission(context, "team.view")) return NextResponse.json({ error: "You do not have permission to view the staff directory." }, { status: 403 });
   const [staffResult, qrResult, locationResult] = await Promise.all([
     context.db.from("staff_profiles")
       .select("id,username,display_name,email,phone,job_title,active,created_at,business_location_id,removed_at")
@@ -46,9 +47,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const context = await getBusinessContext(request);
   if (!context.ok) return context.error;
-  if (!["owner", "admin"].includes(context.membership.role)) {
-    return NextResponse.json({ error: "Only a business owner or administrator can add staff." }, { status: 403 });
-  }
+  if (!hasBusinessPermission(context, "team.manage")) return NextResponse.json({ error: "You do not have permission to add staff." }, { status: 403 });
   try {
     const body = await request.json() as { displayName?: unknown; pin?: unknown; email?: unknown; phone?: unknown; jobTitle?: unknown; locationId?: unknown };
     const displayName = clean(body.displayName, 100);
@@ -114,9 +113,7 @@ export async function POST(request: Request) {
 export async function PATCH(request: Request) {
   const context = await getBusinessContext(request);
   if (!context.ok) return context.error;
-  if (!["owner", "admin"].includes(context.membership.role)) {
-    return NextResponse.json({ error: "Only a business owner or administrator can update staff." }, { status: 403 });
-  }
+  if (!hasBusinessPermission(context, "team.manage")) return NextResponse.json({ error: "You do not have permission to update staff." }, { status: 403 });
   try {
     const body = await request.json() as {
       staffId?: unknown; active?: unknown; displayName?: unknown; email?: unknown; phone?: unknown;

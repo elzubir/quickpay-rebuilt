@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getBusinessContext } from "@/lib/business-auth";
+import { getBusinessContext, hasBusinessPermission } from "@/lib/business-auth";
 
 export const runtime = "nodejs";
 
@@ -10,6 +10,7 @@ function csvCell(value: unknown) {
 export async function GET(request: Request) {
   const context = await getBusinessContext(request);
   if (!context.ok) return context.error;
+  if (!hasBusinessPermission(context, "payments.export")) return NextResponse.json({ error: "You do not have permission to export payments." }, { status: 403 });
   const url = new URL(request.url);
   const status = url.searchParams.get("status") || "all";
   const range = url.searchParams.get("range") || "all";
