@@ -45,11 +45,12 @@ export async function POST(request: Request) {
         await ctx.db.auth.admin.deleteUser(created.user.id);
         throw qrError;
       }
-      await ctx.db.from("business_audit_logs").insert({
+      const { error: auditError } = await ctx.db.from("business_audit_logs").insert({
         business_id: ctx.profile.business_id, actor_user_id: ctx.profile.id,
         action: "staff.created", target_type: "staff", target_id: created.user.id,
         details: { username: staffLoginId, source: "staff_owner_console" }
       });
+      if (auditError) throw auditError;
     }
     return NextResponse.json({
       ok: true, username: staffLoginId, displayName, publicToken,

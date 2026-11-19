@@ -21,6 +21,8 @@ export async function POST(request: Request) {
     if (message.length < 3) return NextResponse.json({error:"Write at least three characters."},{status:400});
     const { data,error } = await auth.db.from("quickpay_developer_feedback").insert({message,category,page_path:pagePath,created_by:auth.user.id,created_by_email:auth.user.email}).select("id,page_path,category,message,status,created_by_email,created_at").single();
     if(error) throw error;
+    const { error: auditError } = await auth.db.from("quickpay_developer_audit").insert({actor_user_id:auth.user.id,action:"feedback_created",target:data.id,details:{category,pagePath}});
+    if (auditError) throw auditError;
     return NextResponse.json({feedback:data});
   } catch {
     return NextResponse.json({error:"Could not save your feedback."},{status:500});
@@ -37,7 +39,8 @@ export async function PATCH(request: Request) {
     if (!id || !["open","reviewing","resolved"].includes(status)) return NextResponse.json({error:"Invalid feedback update."},{status:400});
     const {data,error}=await auth.db.from("quickpay_developer_feedback").update({status,admin_note:note,updated_at:new Date().toISOString()}).eq("id",id).select("id,status,admin_note").single();
     if(error) throw error;
-    await auth.db.from("quickpay_developer_audit").insert({actor_user_id:auth.user.id,action:"feedback_updated",target:id,details:{status}});
+    const { error: auditError } = await auth.db.from("quickpay_developer_audit").insert({actor_user_id:auth.user.id,action:"feedback_updated",target:id,details:{status}});
+    if (auditError) throw auditError;
     return NextResponse.json({feedback:data});
   } catch {
     return NextResponse.json({error:"Could not update feedback."},{status:500});
