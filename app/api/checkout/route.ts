@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { supabaseAdmin } from "@/lib/supabase-admin";
+import { checkPublicRateLimit } from "@/lib/public-rate-limit";
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
@@ -18,12 +19,14 @@ export async function POST(request: Request) {
     const customerEmail = typeof b.customerEmail === "string" ? b.customerEmail.trim().toLowerCase().slice(0, 254) : "";
     if (customerEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)) return NextResponse.json({ error: "Enter a valid email address or leave it blank." }, { status: 400 });
     if (donationPence > 0 && !customerEmail) return NextResponse.json({ error: "Enter an email address to receive the fundraiser contribution receipt." }, { status: 400 });
+    const db = supabaseAdmin();
+    const allowed = await checkPublicRateLimit(db, request, "legacy_checkout", 8, 60);
+    if (!allowed) return NextResponse.json({ error: "Too many checkout attempts. Please wait a minute and try again." }, { status: 429 });
     const staffId = typeof b.staffId === "string" && b.staffId.trim() ? b.staffId.trim() : null;
     if (staffId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(staffId)) return NextResponse.json({ error: "The staff code is invalid." }, { status: 400 });
     const secret = process.env.STRIPE_SECRET_KEY;
     if (!secret) return NextResponse.json({ error: "Payments are not configured yet. Please contact the business." }, { status: 503 });
     if (staffId) {
-      const db = supabaseAdmin();
       const { data, error } = await db.from("staff_profiles").select("id,active,role,business_id").eq("id", staffId).maybeSingle();
       if (error || !data || data.active !== true || data.role !== "staff" || data.business_id !== null) return NextResponse.json({ error: "That staff code does not belong to the legacy QuickPay checkout. Use the business payment QR code instead." }, { status: 400 });
     }

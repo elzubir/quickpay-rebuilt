@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
+import { supabaseAdmin } from "@/lib/supabase-admin";
+import { checkPublicRateLimit } from "@/lib/public-rate-limit";
 export const runtime = "nodejs";
 export async function POST(request: Request) {
   try {
@@ -10,6 +12,9 @@ export async function POST(request: Request) {
     if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return NextResponse.json({ error: "Enter a valid email address." }, { status: 400 });
     const idempotencyKey = request.headers.get("idempotency-key")?.trim() || "";
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(idempotencyKey)) return NextResponse.json({ error: "Refresh the form and try checkout again." }, { status: 400 });
+    const db = supabaseAdmin();
+    const allowed = await checkPublicRateLimit(db, request, "fundraising_checkout", 8, 60);
+    if (!allowed) return NextResponse.json({ error: "Too many checkout attempts. Please wait a minute and try again." }, { status: 429 });
     if (!process.env.STRIPE_SECRET_KEY) return NextResponse.json({ error: "Checkout is not configured yet." }, { status: 503 });
     const base = process.env.NEXT_PUBLIC_APP_URL?.startsWith("https://") ? process.env.NEXT_PUBLIC_APP_URL.replace(/\/+$/, "") : "https://quickpay-rebuilt.vercel.app";
     const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);

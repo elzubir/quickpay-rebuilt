@@ -88,7 +88,8 @@ export async function PUT(request: Request) {
     const now = new Date().toISOString();
     const { error } = await auth.db.from("quickpay_site_content").upsert({ content_key: "public_site", content, updated_by: auth.user.id, updated_at: now }, { onConflict: "content_key" });
     if (error) throw error;
-    await auth.db.from("quickpay_developer_audit").insert({ actor_user_id: auth.user.id, action: "site_content_updated", target: "public_site", details: { fields: Object.keys(content) } });
+    const { error: auditError } = await auth.db.from("quickpay_developer_audit").insert({ actor_user_id: auth.user.id, action: "site_content_updated", target: "public_site", details: { fields: Object.keys(content) } });
+    if (auditError) throw auditError;
     return NextResponse.json({ ok: true, content, updatedAt: now });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Could not save website settings." }, { status: 400 });
