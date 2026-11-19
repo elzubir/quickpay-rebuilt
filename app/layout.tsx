@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import "./globals.css";
 import "./quickpay-experience.css";
 import "./quickpay-transition.css";
 import "./quickpay-brand-system.css";
+import "./quickpay-redesign.css";
 import QuickPayTransition from "@/components/QuickPayTransition";
 import PrivacyConsent from "@/components/PrivacyConsent";
 
@@ -20,6 +22,9 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en-GB">
+      <head>
+        <Script src="/api/client-config" strategy="beforeInteractive" />
+      </head>
       <body>
         <QuickPayTransition />
         <PrivacyConsent />
