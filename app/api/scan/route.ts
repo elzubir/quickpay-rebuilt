@@ -1,12 +1,15 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
+import { checkPublicRateLimit } from "@/lib/public-rate-limit";
 
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
   try {
-    const body = await request.json() as { staffId?: unknown; token?: unknown };
     const db = supabaseAdmin();
+    const allowed = await checkPublicRateLimit(db, request, "qr_scan", 30, 60);
+    if (!allowed) return NextResponse.json({ ok: true });
+    const body = await request.json() as { staffId?: unknown; token?: unknown };
 
     // Business QR scans are recorded only after the visitor's browser explicitly
     // posts the event; the public profile GET remains read-only.
@@ -39,7 +42,8 @@ export async function POST(request: Request) {
       if (error) throw error;
     }
     return NextResponse.json({ ok: true });
-  } catch {
-    return NextResponse.json({ ok: true });
+  } catch (error) {
+    console.error("qr_scan_error", error instanceof Error ? error.message : "unknown");
+    return NextResponse.json({ error: "Scan tracking is temporarily unavailable." }, { status: 503 });
   }
 }
