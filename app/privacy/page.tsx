@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import QuickPayPublicNav from "@/components/QuickPayPublicNav";
+import "./privacy-redesign.css";
 
 export const metadata: Metadata = {
   title: "Privacy | QuickPay",

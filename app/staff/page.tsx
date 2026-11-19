@@ -8,6 +8,7 @@ import "./staff-polish.css";
 import "./staff-access.css";
 import "./staff-studio.css";
 import "./staff-studio-v3.css";
+import "./staff-redesign.css";
 import QuickPayBrand from "@/components/QuickPayBrand";
 import RememberedDevices from "@/components/RememberedDevices";
 

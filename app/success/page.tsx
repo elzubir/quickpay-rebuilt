@@ -1,4 +1,5 @@
 import Link from "next/link";
 import { CheckCircle2, ArrowLeft, ShieldCheck } from "lucide-react";
 import "../secondary.css";
+import "./success-redesign.css";
 export default async function SuccessPage({searchParams}:{searchParams:Promise<{session_id?:string}>}){const params=await searchParams;return <main className="success-shell"><div className="success-card"><div className="success-icon"><CheckCircle2 size={34}/></div><div className="eyebrow">CHECKOUT COMPLETE</div><h1>Thank you for your payment.</h1><p>Your checkout has finished. Your payment will appear in the business records once the payment provider confirms it.</p><div className="success-note"><ShieldCheck size={18}/><span>This page alone is not a receipt or proof of payment. The business ledger is updated from a verified payment notification.</span></div><Link href="/" className="back-link"><ArrowLeft size={16}/> Return to QuickPay</Link>{params.session_id?<small className="session-note">Reference: {params.session_id.slice(0,18)}…</small>:null}</div></main>}
