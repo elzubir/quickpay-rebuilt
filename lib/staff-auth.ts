@@ -23,6 +23,13 @@ export async function getStaffContext(request:Request){
   }
   const {data:profile,error}=await db.from("staff_profiles").select("id,username,email,display_name,role,active,business_id,pin_updated_at").eq("id",profileId).maybeSingle();
   if(error||!profile||profile.active!==true)return {error:NextResponse.json({error:"This account is inactive or no longer exists."},{status:403})} as const;
+  // A suspended business must not remain accessible through an already-issued
+  // staff cookie. QR pages are separately blocked; enforce the same rule here.
+  if(profile.business_id){
+   const {data:business,error:businessError}=await db.from("businesses").select("status").eq("id",profile.business_id).maybeSingle();
+   if(businessError)return {error:NextResponse.json({error:"The business access status could not be checked. Try again shortly."},{status:503})} as const;
+   if(!business||business.status==="suspended")return {error:NextResponse.json({error:"This business workspace is currently unavailable."},{status:403})} as const;
+  }
   if(sessionRecord&&(sessionRecord.business_id??null)!==(profile.business_id??null))return {error:NextResponse.json({error:"This session does not belong to this staff workspace."},{status:403})} as const;
   const expectedVersion=sessionRecord?sessionRecord.pin_updated_at:legacyPinUpdatedAt;
   if((profile.pin_updated_at??null)!==(expectedVersion??null)){if(sessionRecord)await db.from("quickpay_staff_sessions").update({revoked_at:new Date().toISOString(),revoked_reason:"passcode_changed"}).eq("id",sessionRecord.id);return {error:NextResponse.json({error:"Your passcode has changed. Sign in again."},{status:401})} as const;}

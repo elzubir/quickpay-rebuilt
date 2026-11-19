@@ -898,3 +898,113 @@ body {
   .qpa-v3.qpa-v3 .qpa-v3-story { border-radius: 18px; }
   .qpa-v3.qpa-v3 .qpa-v3-form-panel { border-radius: 18px; }
 }
+
+
+/* Public payment link and password recovery routes. */
+.qp-public-link.qp-public-pay {
+  background:
+    radial-gradient(ellipse at 82% 8%, rgba(207,247,106,.2), transparent 25rem),
+    var(--qp-canvas);
+  color: var(--qp-ink);
+}
+.qp-public-link .qp-public-pay-card {
+  border: 1px solid var(--qp-line);
+  border-radius: 24px;
+  background: rgba(255,255,255,.96);
+  box-shadow: var(--qp-shadow-card);
+  animation: qpRiseIn .55s both cubic-bezier(.2,.8,.2,1);
+}
+.qp-public-link .qp-public-pay-logo {
+  border: 1px solid #e0eadf;
+  border-radius: 15px;
+  background: #eff6ea;
+}
+.qp-public-link .qp-public-pay-card h1 {
+  color: var(--qp-night);
+  font-family: "Space Grotesk", sans-serif;
+  letter-spacing: -.06em;
+}
+.qp-public-link .qp-eyebrow { color: var(--qp-green); }
+.qp-public-link .qp-public-pay-state {
+  border: 1px solid #e2eadc;
+  border-radius: 13px;
+  background: #f3f8ef;
+  text-align: left;
+}
+.qp-public-link .qp-public-pay-state strong { color: #355c45; }
+.qp-public-link .qp-public-pay-state p { color: #60756b; line-height: 1.7; }
+.qp-public-link .qp-public-link-amount input {
+  min-height: 48px;
+  width: 100%;
+  margin-top: 8px;
+  padding: 0 13px;
+  border: 1px solid #dce6df;
+  border-radius: 11px;
+  background: #fff;
+  color: var(--qp-night);
+  font: 600 16px "DM Sans", sans-serif;
+}
+.qp-public-link .qp-public-link-amount input:focus {
+  outline: 0;
+  border-color: #569b7e;
+  box-shadow: 0 0 0 4px rgba(23,107,88,.10);
+}
+.qp-public-link .qp-public-pay-footer { color: #71847a; }
+.qp-public-link .qp-public-pay-footer svg { color: var(--qp-green); }
+.qp-public-link .qp-public-link-back { color: var(--qp-green); }
+
+.qpa-reset-shell {
+  background:
+    radial-gradient(ellipse at 80% 5%, rgba(207,247,106,.18), transparent 26rem),
+    var(--qp-canvas);
+  color: var(--qp-ink);
+}
+.qpa-reset-card {
+  border: 1px solid var(--qp-line);
+  border-radius: 24px;
+  background: rgba(255,255,255,.96);
+  box-shadow: var(--qp-shadow-card);
+  animation: qpRiseIn .5s both cubic-bezier(.2,.8,.2,1);
+}
+.qpa-reset-card h1 {
+  color: var(--qp-night);
+  font-family: "Space Grotesk", sans-serif;
+  letter-spacing: -.06em;
+}
+.qpa-reset-card .qpa-submit-button {
+  border-color: var(--qp-lime);
+  border-radius: 12px;
+  background: var(--qp-lime);
+  color: var(--qp-night);
+}
+.qpa-reset-card .qpa-reset-back { color: var(--qp-green); }
+
+.qp-public-pay.qp-public-pay {
+  background:
+    radial-gradient(ellipse at 82% 8%, rgba(207,247,106,.18), transparent 25rem),
+    var(--qp-canvas);
+  color: var(--qp-ink);
+}
+.qp-public-pay .qp-public-pay-card {
+  border-color: var(--qp-line);
+  border-radius: 23px;
+  box-shadow: var(--qp-shadow-card);
+}
+.qp-public-pay .qp-public-pay-logo {
+  border-color: #e0eadf;
+  border-radius: 15px;
+  background: #eff6ea;
+}
+.qp-public-pay .qp-public-pay-card h1 { color: var(--qp-night); }
+.qp-public-pay .qp-public-pay-state {
+  border-color: #e8dfd5;
+  border-radius: 12px;
+  background: #fbf5ef;
+}
+.qp-public-pay .qp-public-pay-state strong { color: #8b573d; }
+.qp-public-pay .qp-public-pay-state p { color: #6f655d; }
+.qp-public-pay .qp-public-pay-footer svg { color: var(--qp-green); }
+@media (prefers-reduced-motion: reduce) {
+  .qp-public-link .qp-public-pay-card,
+  .qpa-reset-card { animation: none !important; }
+}

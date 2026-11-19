@@ -34,16 +34,20 @@ export async function POST(request: Request) {
     }
     if (!pin) return NextResponse.json({ error: "Could not generate a unique passcode. Please try again." }, { status: 503 });
 
+    // Revoke first: if the registry is unavailable, do not rotate the PIN and
+    // risk leaving a newly-issued credential behind without terminating sessions.
+    const revokedAt = new Date().toISOString();
+    const { error: revokeError } = await ctx.db.from("quickpay_staff_sessions")
+      .update({ revoked_at: revokedAt, revoked_reason: "passcode_reset" })
+      .eq("staff_profile_id", staffId).is("revoked_at", null);
+    if (revokeError) throw revokeError;
+
     let updateQuery = ctx.db.from("staff_profiles").update({
-      pin_hash: hashPin(pin), pin_digest: digest, pin_updated_at: new Date().toISOString()
+      pin_hash: hashPin(pin), pin_digest: digest, pin_updated_at: revokedAt
     }).eq("id", staffId);
     updateQuery = ctx.profile.business_id ? updateQuery.eq("business_id", ctx.profile.business_id) : updateQuery.is("business_id", null);
-    const { error: updateError } = await updateQuery;
-    if (updateError) throw updateError;
-    const { error: revokeError } = await ctx.db.from("quickpay_staff_sessions")
-      .update({ revoked_at: new Date().toISOString(), revoked_reason: "passcode_reset" })
-      .eq("staff_profile_id", staffId).is("revoked_at", null);
-    if (revokeError) console.error("staff_reset_session_revoke_error", revokeError.message);
+    const { data: updated, error: updateError } = await updateQuery.select("id").maybeSingle();
+    if (updateError || !updated) throw updateError || new Error("Staff account no longer exists.");
 
     return NextResponse.json({ ok: true, displayName: staff.display_name, username: staff.username, pin,
       message: "Passcode reset. Copy it now and give it directly to the staff member; all previous staff sessions have been invalidated." });

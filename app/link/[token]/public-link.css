@@ -1,0 +1,16 @@
+.qp-public-link .qp-public-pay-card{max-width:520px;padding:clamp(28px,5vw,44px);text-align:left}
+.qp-public-link .qp-public-pay-logo{margin:0 0 22px}
+.qp-public-link .qp-public-pay-card>.qp-eyebrow{display:block;margin-bottom:12px;font-size:9px;font-weight:850;letter-spacing:.16em}
+.qp-public-link .qp-public-pay-card h1{margin:0 0 10px;font-size:clamp(29px,5vw,40px);line-height:1.05}
+.qp-public-link .qp-public-pay-staff{margin:0 0 16px;font-size:12px;font-weight:700}
+.qp-public-link .qp-public-pay-card>p:not(.qp-public-pay-staff){margin:0 0 20px;color:#71827d;font-size:12px;line-height:1.75}
+.qp-public-link .qp-public-link-amount{margin:24px 0}
+.qp-public-link .qp-public-link-amount>strong{display:block;color:#0b2028;font:750 34px "Space Grotesk",sans-serif;letter-spacing:-.05em}
+.qp-public-link .qp-public-link-amount label{display:grid;gap:7px;color:#40584f;font-size:11px;font-weight:750}
+.qp-public-link .qp-public-pay-state{margin:20px 0;padding:15px}
+.qp-public-link .qp-public-pay-state strong{display:block;margin-bottom:6px;font-size:12px;font-weight:800}
+.qp-public-link .qp-public-pay-state p{margin:0;font-size:11px}
+.qp-public-link .qp-secondary-button{min-height:42px;display:inline-flex;align-items:center;justify-content:center;padding:0 15px;border:1px solid #dce6df;border-radius:10px;color:#176b58;font-size:11px;font-weight:800}
+.qp-public-link .qp-public-pay-footer{display:flex;gap:8px;align-items:center;margin-top:28px;padding-top:17px;border-top:1px solid #e1e9e2;font-size:9px}
+.qp-public-link .qp-public-link-back{display:inline-flex;align-items:center;gap:6px;margin-top:18px;font-size:10px;font-weight:800}
+@media(max-width:480px){.qp-public-link .qp-public-pay-card{padding:25px 20px;border-radius:18px}}

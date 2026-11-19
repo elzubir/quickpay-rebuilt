@@ -4,7 +4,10 @@ import { getBusinessContext, hasBusinessPermission } from "@/lib/business-auth";
 export const runtime = "nodejs";
 
 function csvCell(value: unknown) {
-  return '"' + String(value ?? "").replace(/"/g, '""') + '"';
+  let text = String(value ?? "");
+  // Prevent spreadsheet formula execution for user-controlled CSV cells.
+  if (/^[\s\u0000-\u001f]*[=+\-@]/.test(text)) text = "'" + text;
+  return '"' + text.replace(/"/g, '""') + '"';
 }
 
 export async function GET(request: Request) {
@@ -23,12 +26,17 @@ export async function GET(request: Request) {
     const rows: Record<string, any>[] = [];
     const batchSize = 1000;
     const hardLimit = 50000;
+    const cutoff = range === "all" ? null : Date.now() - (range === "7d" ? 7 : 30) * 24 * 60 * 60 * 1000;
+    const cutoffIso = cutoff ? new Date(cutoff).toISOString() : null;
     for (let offset = 0; offset < hardLimit; offset += batchSize) {
       let query = context.db.from("payment_transactions")
         .select("id,amount_pence,subtotal_pence,tax_amount_pence,total_amount_pence,refunded_pence,currency,status,reference,staff_id,customer_email,paid_at,created_at")
         .eq("business_id", context.business.id)
         .order("created_at", { ascending: false });
       if (status !== "all") query = query.eq("status", status);
+      // Match the UI's paidAt || createdAt date rule in SQL, so a short export
+      // does not scan 50,000 older ledger rows before applying its date range.
+      if (cutoffIso) query = query.or(`paid_at.gte.${cutoffIso},and(paid_at.is.null,created_at.gte.${cutoffIso})`);
       const { data, error } = await query.range(offset, offset + batchSize - 1);
       if (error) throw error;
       rows.push(...(data || []));
@@ -44,10 +52,7 @@ export async function GET(request: Request) {
       : { data: [], error: null };
     if (staffError) throw staffError;
     const staffNames = new Map((staffRows || []).map(person => [person.id, person.display_name]));
-    const cutoff = range === "all" ? null : Date.now() - (range === "7d" ? 7 : 30) * 24 * 60 * 60 * 1000;
     const filtered = rows.filter(row => {
-      const stamp = row.paid_at || row.created_at;
-      if (cutoff && (!stamp || new Date(stamp).getTime() < cutoff)) return false;
       if (search) {
         const staffName = row.staff_id ? staffNames.get(row.staff_id) || "Former staff member" : "Not attributed";
         const haystack = [row.reference, row.customer_email, staffName].filter(Boolean).join(" ").toLowerCase();
