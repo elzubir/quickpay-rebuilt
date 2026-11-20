@@ -35,6 +35,10 @@ export async function POST(request: Request) {
     if (displayName.length < 2) return NextResponse.json({ error: "Enter the staff member's name." }, { status: 400 });
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return NextResponse.json({ error: "Enter a valid email address. Phone invitations are not enabled yet." }, { status: 400 });
     if (email === (context.user.email || "").toLowerCase()) return NextResponse.json({ error: "You are already signed in to this business account." }, { status: 409 });
+    const { data: legacyProfile, error: legacyProfileError } = await context.db.from("staff_profiles")
+      .select("id").ilike("email", email).maybeSingle();
+    if (legacyProfileError) throw legacyProfileError;
+    if (legacyProfile) return NextResponse.json({ error: "This email is already attached to a legacy Staff ID profile. It needs migration before it can be invited with the new sign-in." }, { status: 409 });
 
     const { data: existing, error: existingError } = await context.db.from("business_invitations")
       .select("id").eq("business_id", context.business.id).eq("status", "pending").ilike("invited_email", email).maybeSingle();
