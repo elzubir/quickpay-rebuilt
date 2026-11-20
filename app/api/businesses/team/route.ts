@@ -23,6 +23,16 @@ export async function GET(request: Request) {
   const context = await getBusinessContext(request);
   if (!context.ok) return context.error;
   if (!hasBusinessPermission(context, "team.view")) return NextResponse.json({ error: "You do not have permission to view the staff directory." }, { status: 403 });
+  if (context.membership.role === "collector") {
+    const [selfResult, selfQrResult] = await Promise.all([
+      context.db.from("staff_profiles").select("id,username,display_name,email,phone,job_title,active,created_at,business_location_id,removed_at")
+        .eq("business_id", context.business.id).eq("id", context.user.id).maybeSingle(),
+      context.db.from("staff_qr_codes").select("staff_id,public_token,active,created_at")
+        .eq("business_id", context.business.id).eq("staff_id", context.user.id).maybeSingle()
+    ]);
+    if (selfResult.error || selfQrResult.error) return NextResponse.json({ error: "Unable to load your staff profile." }, { status: 500 });
+    return NextResponse.json({ staff: selfResult.data ? [{ ...selfResult.data, location_name: null, qr: selfQrResult.data || null }] : [] });
+  }
   const [staffResult, qrResult, locationResult] = await Promise.all([
     context.db.from("staff_profiles")
       .select("id,username,display_name,email,phone,job_title,active,created_at,business_location_id,removed_at")
@@ -44,71 +54,8 @@ export async function GET(request: Request) {
   });
 }
 
-export async function POST(request: Request) {
-  const context = await getBusinessContext(request);
-  if (!context.ok) return context.error;
-  if (!hasBusinessPermission(context, "team.manage")) return NextResponse.json({ error: "You do not have permission to add staff." }, { status: 403 });
-  try {
-    const body = await request.json() as { displayName?: unknown; pin?: unknown; email?: unknown; phone?: unknown; jobTitle?: unknown; locationId?: unknown };
-    const displayName = clean(body.displayName, 100);
-    const email = clean(body.email, 254).toLowerCase();
-    const phone = clean(body.phone, 40);
-    const jobTitle = clean(body.jobTitle, 80);
-    const pin = typeof body.pin === "string" ? body.pin.trim() : "";
-    const locationId = typeof body.locationId === "string" ? body.locationId.trim() : "";
-    if (displayName.length < 2) return NextResponse.json({ error: "Enter the staff member's full name." }, { status: 400 });
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return NextResponse.json({ error: "Enter a valid staff email address or leave it blank." }, { status: 400 });
-    if (!/^\d{6,10}$/.test(pin)) return NextResponse.json({ error: "Staff passcodes must contain 6–10 digits." }, { status: 400 });
-    if (email) {
-      const { data, error } = await context.db.from("staff_profiles").select("id").ilike("email", email).maybeSingle();
-      if (error) throw error;
-      if (data) return NextResponse.json({ error: "That staff email address is already in use." }, { status: 409 });
-    }
-    if (locationId) {
-      const { data, error } = await context.db.from("business_locations").select("id").eq("id", locationId).eq("business_id", context.business.id).eq("active", true).maybeSingle();
-      if (error) throw error;
-      if (!data) return NextResponse.json({ error: "Choose an active location in this business." }, { status: 400 });
-    }
-    const pinDigest = digestPin(pin);
-    const { data: existing, error: existingError } = await context.db.from("staff_profiles").select("id").eq("pin_digest", pinDigest).maybeSingle();
-    if (existingError) throw existingError;
-    if (existing) return NextResponse.json({ error: "That passcode is already in use. Choose another one." }, { status: 409 });
-
-    const authEmail = `pin-${randomBytes(16).toString("hex")}@accounts.quickpay.invalid`;
-    const staffLoginId = `staff-${randomUUID().replace(/-/g, "").slice(0, 10)}`;
-    const { data: created, error: createError } = await context.db.auth.admin.createUser({
-      email: authEmail, email_confirm: true, password: randomUUID() + randomUUID(),
-      user_metadata: { full_name: displayName, quickpay_business_staff: true, job_title: jobTitle }
-    });
-    if (createError || !created.user) throw createError || new Error("Staff login could not be created.");
-    const staffId = created.user.id;
-    const publicToken = randomBytes(32).toString("hex");
-    const { data: staffResult, error: staffRecordError } = await context.db.rpc("quickpay_create_business_staff", {
-      p_business_id: context.business.id,
-      p_staff_user_id: staffId,
-      p_actor_user_id: context.user.id,
-      p_username: staffLoginId,
-      p_email: email || null,
-      p_display_name: displayName,
-      p_phone: phone || null,
-      p_job_title: jobTitle || null,
-      p_location_id: locationId || null,
-      p_pin_hash: hashPin(pin),
-      p_pin_digest: pinDigest,
-      p_public_token: publicToken
-    });
-    if (staffRecordError || !staffResult) {
-      const { error: cleanupError } = await context.db.auth.admin.deleteUser(staffId);
-      if (cleanupError) {
-        console.error("business_staff_auth_cleanup_error", cleanupError.message);
-      }
-      throw staffRecordError || new Error("Staff records were not returned.");
-    }
-    return NextResponse.json(staffResult, { status: 201 });
-  } catch (error) {
-    console.error("business_staff_create_error", error instanceof Error ? error.message : "unknown");
-    return NextResponse.json({ error: "Could not create this staff account. Check the business database setup and try again." }, { status: 500 });
-  }
+export async function POST() {
+  return NextResponse.json({ error: "Staff ID and PIN creation has been retired. Send an email invitation instead." }, { status: 410 });
 }
 
 export async function PATCH(request: Request) {
@@ -122,6 +69,13 @@ export async function PATCH(request: Request) {
     };
     const staffId = typeof body.staffId === "string" ? body.staffId.trim() : "";
     if (!staffId) return NextResponse.json({ error: "Choose a staff member." }, { status: 400 });
+    if (body.resetPin === true) return NextResponse.json({ error: "PIN resets have been retired. Staff sign in with their verified QuickPay account." }, { status: 410 });
+    if (body.restore === true) {
+      const { data: existingMembership, error: membershipLookupError } = await context.db.from("business_members")
+        .select("role").eq("business_id", context.business.id).eq("user_id", staffId).maybeSingle();
+      if (membershipLookupError) throw membershipLookupError;
+      if (existingMembership?.role !== "collector") return NextResponse.json({ error: "This is a legacy PIN-only profile and cannot be restored with the new sign-in. Send a fresh invitation to a new email address." }, { status: 409 });
+    }
 
     const { data: member, error: lookupError } = await context.db.from("staff_profiles")
       .select("id,username,display_name,role,removed_at").eq("id", staffId)
@@ -162,13 +116,11 @@ export async function PATCH(request: Request) {
     let temporaryPin: string | null = null;
     if (body.restore === true) {
       if (!member.removed_at) return NextResponse.json({ error: "This staff member is not removed." }, { status: 409 });
-      const generated = await generateUniquePin(context);
-      temporaryPin = generated.pin;
       update.active = true;
       update.removed_at = null;
       update.removed_by = null;
-      update.pin_hash = hashPin(generated.pin);
-      update.pin_digest = generated.digest;
+      update.pin_hash = null;
+      update.pin_digest = null;
       update.pin_updated_at = new Date().toISOString();
       hasChanges = true;
     }
@@ -228,6 +180,19 @@ export async function PATCH(request: Request) {
       body.restore === true ? "staff.restored" :
       body.resetPin === true ? "staff.passcode_reset" : "staff.updated";
 
+    const shouldDeactivate = body.remove === true || body.active === false;
+    const shouldActivate = body.restore === true || body.active === true;
+    if (shouldDeactivate) {
+      const { error: membershipError } = await context.db.from("business_members")
+        .update({ active: false, updated_at: new Date().toISOString() })
+        .eq("business_id", context.business.id).eq("user_id", staffId);
+      if (membershipError) throw membershipError;
+      const { error: sessionError } = await context.db.from("quickpay_business_sessions")
+        .update({ revoked_at: new Date().toISOString(), revoked_reason: "business_access_removed" })
+        .eq("business_id", context.business.id).eq("user_id", staffId).is("revoked_at", null);
+      if (sessionError) throw sessionError;
+    }
+
     const { data: updatedStaff, error: updateError } = await context.db.rpc("quickpay_update_business_staff", {
       p_business_id: context.business.id,
       p_staff_id: staffId,
@@ -236,6 +201,13 @@ export async function PATCH(request: Request) {
       p_action: action
     });
     if (updateError || !updatedStaff) throw updateError || new Error("Staff update returned no result.");
+
+    if (shouldActivate) {
+      const { error: membershipError } = await context.db.from("business_members")
+        .update({ active: true, updated_at: new Date().toISOString() })
+        .eq("business_id", context.business.id).eq("user_id", staffId);
+      if (membershipError) throw membershipError;
+    }
 
     return NextResponse.json({
       ok: true,

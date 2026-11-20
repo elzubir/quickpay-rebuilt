@@ -11,11 +11,11 @@ export async function GET(request: Request) {
   const page = Math.max(1, Math.floor(Number(url.searchParams.get("page")) || 1));
   const pageSize = Math.max(1, Math.min(100, Math.floor(Number(url.searchParams.get("pageSize")) || 100)));
   const from = (page - 1) * pageSize;
-  const { data: rows, error, count } = await context.db.from("payment_transactions")
+  let paymentQuery = context.db.from("payment_transactions")
     .select("id,stripe_session_id,stripe_payment_intent_id,amount_pence,subtotal_pence,tax_amount_pence,total_amount_pence,refunded_pence,currency,status,reference,staff_id,customer_email,paid_at,created_at", { count: "exact" })
-    .eq("business_id", context.business.id)
-    .order("created_at", { ascending: false })
-    .range(from, from + pageSize - 1);
+    .eq("business_id", context.business.id);
+  if (context.membership.role === "collector") paymentQuery = paymentQuery.eq("staff_id", context.user.id);
+  const { data: rows, error, count } = await paymentQuery.order("created_at", { ascending: false }).range(from, from + pageSize - 1);
   if (error) return NextResponse.json({ error: "Unable to load business payments." }, { status: 500 });
 
   const staffIds = [...new Set((rows || []).map(row => row.staff_id).filter((id): id is string => Boolean(id)))];
@@ -41,7 +41,9 @@ export async function GET(request: Request) {
     createdAt: row.created_at
   }));
 
-  const { data: summaryRows, error: summaryError } = await context.db.rpc("quickpay_business_financial_summary", { p_business_id: context.business.id });
+  const { data: summaryRows, error: summaryError } = context.membership.role === "collector"
+    ? await context.db.rpc("quickpay_staff_financial_summary", { p_business_id: context.business.id, p_staff_id: context.user.id })
+    : await context.db.rpc("quickpay_business_financial_summary", { p_business_id: context.business.id });
   const summary = Array.isArray(summaryRows) ? summaryRows[0] : summaryRows;
   if (summaryError) return NextResponse.json({ error: "Unable to calculate business totals. Check the latest operations migration." }, { status: 500 });
   return NextResponse.json({
