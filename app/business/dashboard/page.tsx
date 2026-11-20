@@ -548,10 +548,8 @@ export default function BusinessDashboardPage() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not restore this staff member.");
-      if (!data.temporaryPin) throw new Error("Staff access was restored, but QuickPay did not return the new temporary passcode. Reset it before sharing access.");
-      setResetPasscode({ displayName: data.displayName, username: data.username, pin: data.temporaryPin });
       await loadBusiness(session.access_token, business.id);
-      setNotice("Staff access restored with a new temporary passcode. Copy it now; it will not be shown again.");
+      setNotice("Staff access restored. They can sign in with their verified QuickPay account.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not restore this staff member.");
     } finally { setBusy(false); }
@@ -1116,6 +1114,7 @@ export default function BusinessDashboardPage() {
                         {!isManager && !person.removed_at && <button className="qp-icon-button" type="button" onClick={()=>openStaffEditor(person)} aria-label={`Edit ${person.display_name}`} title="Edit staff details"><Pencil size={15}/></button>}
                         {!isManager && !person.removed_at && <button className="qp-staff-toggle" disabled={busy} onClick={()=>void toggleStaff(person)}>{person.active?"Pause access":"Reactivate"}</button>}
                         {!isManager && !person.removed_at && <button className="qp-staff-remove" type="button" disabled={busy} onClick={()=>setRemovedStaffCandidate(person)}><Trash2 size={14}/> Remove</button>}
+                        {!isManager && person.removed_at && <button className="qp-secondary-button" type="button" disabled={busy} onClick={()=>void restoreStaffMember(person)}>Restore access</button>}
                       </div>
                     </article>)}</div>}
                 </>}
@@ -1277,7 +1276,6 @@ export default function BusinessDashboardPage() {
         <span className="qp-eyebrow">INDIVIDUAL STAFF QR</span><h2>{qrPreview.display_name}</h2>
         <div className="qp-qr-canvas"><QRCodeSVG value={typeof window!=="undefined" && qrPreview.qr ? window.location.origin+"/pay/"+qrPreview.qr.public_token : "QuickPay"} size={260} level="H" includeMargin/></div>
         <p>Customers can scan this code to open this staff member's business payment profile.</p>
-        {qrPreview.username && <div className="qp-staff-login-id qp-staff-login-id-modal"><span>STAFF LOGIN ID</span><strong>{qrPreview.username}</strong><button type="button" onClick={()=>void navigator.clipboard.writeText(qrPreview.username!).then(()=>setNotice("Staff ID copied."))}><ArrowUpRight size={13}/> Copy ID</button></div>}
         <div className="qp-qr-actions">
           <button className="qp-secondary-button" onClick={()=>{const url=window.location.origin+"/pay/"+qrPreview.qr?.public_token;void navigator.clipboard.writeText(url).then(()=>setNotice("QR link copied."));}}><ArrowDownToLine size={16}/> Copy QR link</button>
           <button className="qp-secondary-button" onClick={()=>void downloadQrPng()}><ArrowDownToLine size={16}/> Download PNG</button>
