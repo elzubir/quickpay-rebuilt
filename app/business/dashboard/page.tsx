@@ -906,12 +906,12 @@ export default function BusinessDashboardPage() {
                 </section>
 
                 <section className="qpx-quick-actions" aria-label="Workspace shortcuts">
-                  <div className="qpx-quick-actions-heading"><h3>Shortcuts</h3></div>
+                  <div className="qpx-quick-actions-heading"><div><h3>Quick actions</h3><p>Start collecting, share a menu or review a payment.</p></div></div>
                   <div className="qpx-action-grid">
-                    <button type="button" onClick={()=>navigateTab("payments")}><span className="qpx-action-icon"><Receipt size={18}/></span><span><strong>Transactions</strong><small>Payments and refunds</small></span><ArrowUpRight size={15}/></button>
-                    {!isManager && <button type="button" onClick={()=>navigateTab("team")}><span className="qpx-action-icon"><Users size={18}/></span><span><strong>Team</strong><small>Staff and permissions</small></span><ArrowUpRight size={15}/></button>}
-                    <button type="button" onClick={()=>navigateTab("products")}><span className="qpx-action-icon"><Package size={18}/></span><span><strong>Products</strong><small>Catalogue</small></span><ArrowUpRight size={15}/></button>
-                    {!isManager && <button type="button" onClick={()=>navigateTab("settings")}><span className="qpx-action-icon"><Settings2 size={18}/></span><span><strong>Business settings</strong><small>Profile and branding</small></span><ArrowUpRight size={15}/></button>}
+                    <button type="button" onClick={()=>navigateTab("links")}><span className="qpx-action-icon"><Link2 size={18}/></span><span><strong>Create payment link</strong><small>Share a payment request</small></span><ArrowUpRight size={15}/></button>
+                    <button type="button" onClick={()=>navigateTab("qr")}><span className="qpx-action-icon"><QrCode size={18}/></span><span><strong>QR codes</strong><small>Open your payment QR codes</small></span><ArrowUpRight size={15}/></button>
+                    <button type="button" onClick={()=>navigateTab("products")}><span className="qpx-action-icon"><Package size={18}/></span><span><strong>Menu & items</strong><small>Prices, descriptions and availability</small></span><ArrowUpRight size={15}/></button>
+                    {!isManager && <button type="button" onClick={()=>navigateTab("team")}><span className="qpx-action-icon"><Users size={18}/></span><span><strong>Team access</strong><small>People can use their own phones</small></span><ArrowUpRight size={15}/></button>}
                   </div>
                 </section>
 
