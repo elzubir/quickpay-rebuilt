@@ -119,7 +119,7 @@ as $function$
 declare
   v_updated integer;
 begin
-  if p_status not in ('processed', 'failed', 'ignored') then
+  if p_status is null or p_status not in ('processed', 'failed', 'ignored') then
     raise exception 'Invalid webhook completion status';
   end if;
 
