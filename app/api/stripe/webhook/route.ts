@@ -23,52 +23,44 @@ export async function POST(request: Request) {
   }
 
   const db = supabaseAdmin();
-  const receivedAt = new Date().toISOString();
+  let leaseToken: string | null = null;
   try {
-    // Record every verified delivery before touching the ledger. A unique event
-    // ID makes retries observable; payment writes below are themselves idempotent.
-    const { error: insertError } = await db.from("quickpay_stripe_webhook_events").insert({
-      stripe_event_id: event.id,
-      event_type: event.type,
-      connected_account_id: event.account || null,
-      livemode: event.livemode,
-      processing_status: "processing",
-      attempt_count: 1,
-      received_at: receivedAt
+    // Claim the event in one database statement. The unique event ID plus a
+    // lease prevents two concurrent Stripe deliveries from running the ledger
+    // mutations at the same time. A failed or abandoned lease can be reclaimed.
+    const { data: claimRows, error: claimError } = await db.rpc("quickpay_claim_stripe_webhook_event", {
+      p_stripe_event_id: event.id,
+      p_event_type: event.type,
+      p_connected_account_id: event.account || null,
+      p_livemode: event.livemode,
+      p_lease_seconds: 120
     });
-    if (insertError && insertError.code !== "23505") throw insertError;
+    if (claimError) throw claimError;
+    const claim = Array.isArray(claimRows) ? claimRows[0] : null;
+    if (!claim) throw new Error("Webhook event claim returned no result.");
 
-    const { data: eventRecord, error: eventReadError } = await db
-      .from("quickpay_stripe_webhook_events")
-      .select("processing_status,attempt_count")
-      .eq("stripe_event_id", event.id)
-      .maybeSingle();
-    if (eventReadError || !eventRecord) throw eventReadError || new Error("Webhook event record could not be loaded.");
-
-    if (eventRecord.processing_status === "processed" || eventRecord.processing_status === "ignored") {
-      return NextResponse.json({ received: true, duplicate: true });
+    if (claim.claimed !== true) {
+      if (claim.terminal === true) {
+        return NextResponse.json({ received: true, duplicate: true });
+      }
+      // Return a 5xx so Stripe retries after the other delivery finishes or its
+      // lease expires. A 2xx here could permanently acknowledge abandoned work.
+      return NextResponse.json({ error: "This webhook event is already being processed." }, { status: 500 });
     }
 
-    if (insertError?.code === "23505") {
-      const { error: retryUpdateError } = await db.from("quickpay_stripe_webhook_events")
-        .update({
-          processing_status: "processing",
-          attempt_count: Number(eventRecord.attempt_count || 0) + 1,
-          last_error: null
-        })
-        .eq("stripe_event_id", event.id);
-      if (retryUpdateError) throw retryUpdateError;
-    }
+    leaseToken = typeof claim.lease_token === "string" ? claim.lease_token : null;
+    if (!leaseToken) throw new Error("Webhook event claim did not provide a processing lease.");
 
     // This endpoint is deliberately the legacy platform-account webhook only.
     // Never treat a connected-account event as a platform payment.
     if (event.account) {
-      const { error } = await db.from("quickpay_stripe_webhook_events").update({
-        processing_status: "ignored",
-        processed_at: new Date().toISOString(),
-        last_error: "Connected-account event requires the dedicated Connect webhook flow."
-      }).eq("stripe_event_id", event.id);
-      if (error) throw error;
+      const { data: finished, error } = await db.rpc("quickpay_finish_stripe_webhook_event", {
+        p_stripe_event_id: event.id,
+        p_lease_token: leaseToken,
+        p_status: "ignored",
+        p_error: "Connected-account event requires the dedicated Connect webhook flow."
+      });
+      if (error || finished !== true) throw error || new Error("Could not finish the ignored webhook event.");
       return NextResponse.json({ received: true, ignored: true });
     }
 
@@ -204,20 +196,26 @@ export async function POST(request: Request) {
       }
     }
 
-    const { error: completeError } = await db.from("quickpay_stripe_webhook_events").update({
-      processing_status: "processed",
-      processed_at: new Date().toISOString(),
-      last_error: null
-    }).eq("stripe_event_id", event.id);
-    if (completeError) throw completeError;
+    const { data: finished, error: finishError } = await db.rpc("quickpay_finish_stripe_webhook_event", {
+      p_stripe_event_id: event.id,
+      p_lease_token: leaseToken,
+      p_status: "processed",
+      p_error: null
+    });
+    if (finishError || finished !== true) throw finishError || new Error("Webhook processing lease was lost before completion.");
 
     return NextResponse.json({ received: true });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown webhook processing error";
-    await db.from("quickpay_stripe_webhook_events").update({
-      processing_status: "failed",
-      last_error: message.slice(0, 500)
-    }).eq("stripe_event_id", event.id);
+    if (leaseToken) {
+      const { error: failureRecordError } = await db.rpc("quickpay_finish_stripe_webhook_event", {
+        p_stripe_event_id: event.id,
+        p_lease_token: leaseToken,
+        p_status: "failed",
+        p_error: message.slice(0, 500)
+      });
+      if (failureRecordError) console.error("webhook_failure_record_error", failureRecordError.message);
+    }
     console.error("webhook_ledger_error", message);
     return NextResponse.json({ error: "Ledger update failed; provider will retry." }, { status: 500 });
   }
