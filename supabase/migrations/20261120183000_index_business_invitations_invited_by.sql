@@ -1,0 +1,1 @@
+create index if not exists business_invitations_invited_by_idx on public.business_invitations(invited_by);
