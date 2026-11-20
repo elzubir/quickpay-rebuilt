@@ -59,6 +59,7 @@ export async function PATCH(request: Request) {
     };
     const staffId = typeof body.staffId === "string" ? body.staffId.trim() : "";
     if (!staffId) return NextResponse.json({ error: "Choose a staff member." }, { status: 400 });
+    if (body.restore === true || body.resetPin === true) return NextResponse.json({ error: "PIN reset and restoration have been retired. Invite the person again using their verified email account." }, { status: 410 });
 
     const { data: member, error: lookupError } = await context.db.from("staff_profiles")
       .select("id,username,display_name,role,removed_at").eq("id", staffId)
@@ -173,6 +174,20 @@ export async function PATCH(request: Request) {
       p_action: action
     });
     if (updateError || !updatedStaff) throw updateError || new Error("Staff update returned no result.");
+
+    if (body.remove === true || typeof body.active === "boolean") {
+      const memberActive = body.remove === true ? false : body.active === true;
+      const { error: membershipError } = await context.db.from("business_members")
+        .update({ active: memberActive, updated_at: new Date().toISOString() })
+        .eq("business_id", context.business.id).eq("user_id", staffId);
+      if (membershipError) throw membershipError;
+      if (!memberActive) {
+        const { error: sessionError } = await context.db.from("quickpay_business_sessions")
+          .update({ revoked_at: new Date().toISOString(), revoked_reason: "business_access_removed" })
+          .eq("business_id", context.business.id).eq("user_id", staffId).is("revoked_at", null);
+        if (sessionError) throw sessionError;
+      }
+    }
 
     return NextResponse.json({
       ok: true,
