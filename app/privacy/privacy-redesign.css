@@ -1,0 +1,18 @@
+.qpx-privacy-page.qpx-privacy-page{background:#f4f6f1!important;color:#142a2c!important}
+.qpx-privacy-page .qpx-privacy-hero{background:radial-gradient(ellipse at 82% 12%,#cff76a29,transparent 34rem),linear-gradient(145deg,#0b2028,#10343a 72%,#174a3d)!important;color:#f4f7ed!important}
+.qpx-privacy-page .qpx-privacy-hero h1{color:#f4f7ed!important;font-family:"Space Grotesk",sans-serif!important;letter-spacing:-.075em!important}
+.qpx-privacy-page .qpx-privacy-hero h1 em{color:#cff76a!important}
+.qpx-privacy-page .qpx-privacy-kicker,.qpx-privacy-page .qpx-privacy-updated{color:#b9d5c8!important}
+.qpx-privacy-page .qpx-privacy-content{width:min(1200px,calc(100% - 40px))!important;gap:clamp(24px,5vw,64px)!important}
+.qpx-privacy-page .qpx-privacy-toc{border:1px solid #e1e9e2!important;border-radius:16px!important;background:#fff!important;box-shadow:0 10px 32px #102f2b0f!important}
+.qpx-privacy-page .qpx-privacy-toc a{color:#536d61!important}
+.qpx-privacy-page .qpx-privacy-toc a:hover{color:#176b58!important}
+.qpx-privacy-page .qpx-privacy-article{border:1px solid #e1e9e2!important;border-radius:20px!important;background:#fff!important;box-shadow:0 10px 32px #102f2b0f!important}
+.qpx-privacy-page .qpx-privacy-notice{border:1px solid #ead8a9!important;border-radius:13px!important;background:#fff8e8!important;color:#65522e!important}
+.qpx-privacy-page .qpx-privacy-notice strong{color:#785a20!important}
+.qpx-privacy-page .qpx-privacy-section h2{color:#0b2028!important;font-family:"Space Grotesk",sans-serif!important;letter-spacing:-.035em!important}
+.qpx-privacy-page .qpx-privacy-section p,.qpx-privacy-page .qpx-privacy-section li{color:#536b60!important;line-height:1.8!important}
+.qpx-privacy-page .qpx-privacy-section a{color:#176b58!important}
+.qpx-privacy-page .qpx-privacy-callout{border-color:#dce9dc!important;border-radius:13px!important;background:#f3f8ef!important}
+.qpx-privacy-page .qpx-privacy-footer{border-color:#e1e9e2!important;color:#71827d!important}
+@media(max-width:760px){.qpx-privacy-page .qpx-privacy-content{width:calc(100% - 28px)!important}.qpx-privacy-page .qpx-privacy-article{padding:22px!important}}

@@ -6,6 +6,7 @@ import { ArrowRight, Eye, EyeOff, LockKeyhole, ShieldCheck } from "lucide-react"
 import QuickPayBrand from "@/components/QuickPayBrand";
 import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
 import "../business-access.css";
+import "../business-redesign.css";
 
 export default function ResetBusinessPasswordPage() {
   const router = useRouter();

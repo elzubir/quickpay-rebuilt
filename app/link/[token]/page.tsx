@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { ArrowLeft, CreditCard, Link2, LockKeyhole, ShieldCheck, Store } from "lucide-react";
 import "../../business/business.css";
+import "./public-link.css";
 
 type PublicLink = {
   link: { title: string; description: string | null; amount_mode: "fixed" | "customer_choice"; amount_pence: number | null; minimum_amount_pence: number | null; maximum_amount_pence: number | null; currency: string; allow_tips: boolean };

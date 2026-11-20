@@ -6,7 +6,7 @@ import { BUSINESS_ABSOLUTE_REMEMBERED_MS, BUSINESS_ABSOLUTE_SHORT_MS, BUSINESS_I
 type AdminDb = ReturnType<typeof supabaseAdmin>;
 export type BusinessSession = { id:string; auth_session_id:string; user_id:string; device_label:string; remember_device:boolean; created_at:string; last_seen_at:string; idle_expires_at:string; absolute_expires_at:string; revoked_at:string|null };
 type BusinessUserResult = {ok:true;db:AdminDb;user:User;session:BusinessSession}|{ok:false;error:NextResponse};
-type BusinessContextResult = {ok:false;error:NextResponse}|{ok:true;db:AdminDb;user:User;session:BusinessSession;membership:{business_id:string;role:string;active:boolean};business:{id:string;name:string;legal_name:string|null;business_type:string;industry:string|null;website_url:string|null;company_number:string|null;slug:string;status:string;logo_url:string|null;brand_primary_color:string;brand_accent_color:string;support_email:string|null;support_phone:string|null;country_code:string;currency:string}};
+type BusinessContextResult = {ok:false;error:NextResponse}|{ok:true;db:AdminDb;user:User;session:BusinessSession;membership:{business_id:string;role:string;active:boolean;permissions:Record<string, unknown>|null};business:{id:string;name:string;legal_name:string|null;business_type:string;industry:string|null;website_url:string|null;company_number:string|null;slug:string;status:string;logo_url:string|null;brand_primary_color:string;brand_accent_color:string;support_email:string|null;support_phone:string|null;country_code:string;currency:string}};
 function expiry(remember:boolean){const now=Date.now();return {idle:new Date(now+(remember?BUSINESS_IDLE_REMEMBERED_MS:BUSINESS_IDLE_SHORT_MS)).toISOString(),absolute:new Date(now+(remember?BUSINESS_ABSOLUTE_REMEMBERED_MS:BUSINESS_ABSOLUTE_SHORT_MS)).toISOString()};}
 
 export async function registerBusinessSession(db:AdminDb,token:string,user:User,request:Request,rememberDevice:boolean):Promise<{session:BusinessSession|null;error:string|null}>{
@@ -103,9 +103,15 @@ export async function getBusinessUser(request: Request): Promise<BusinessUserRes
   }
 }
 
+export function hasBusinessPermission(context: { membership: { role: string; permissions?: unknown } }, permission: string): boolean {
+ if (context.membership.role === "owner" || context.membership.role === "admin") return true;
+ const permissions = context.membership.permissions;
+ return context.membership.role === "manager" && !!permissions && typeof permissions === "object" && (permissions as Record<string, unknown>)[permission] === true;
+}
+
 export async function getBusinessContext(request:Request):Promise<BusinessContextResult>{
  const auth=await getBusinessUser(request);if(!auth.ok)return {ok:false,error:auth.error};const requestedBusinessId=request.headers.get("x-business-id")?.trim();
- let query=auth.db.from("business_members").select("business_id,role,active").eq("user_id",auth.user.id).eq("active",true);if(requestedBusinessId)query=query.eq("business_id",requestedBusinessId);
+ let query=auth.db.from("business_members").select("business_id,role,active,permissions").eq("user_id",auth.user.id).eq("active",true);if(requestedBusinessId)query=query.eq("business_id",requestedBusinessId);
  const {data:memberships,error}=await query.limit(2);if(error)return {ok:false,error:NextResponse.json({error:"Could not verify your business access."},{status:500})};
  if(!memberships?.length)return {ok:false,error:NextResponse.json({error:"You do not have access to this business."},{status:403})};
  if(!requestedBusinessId&&memberships.length>1)return {ok:false,error:NextResponse.json({error:"Choose a business before continuing.",requiresBusinessSelection:true},{status:409})};

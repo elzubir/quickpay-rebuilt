@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
-import { getBusinessContext } from "@/lib/business-auth";
+import { getBusinessContext, hasBusinessPermission } from "@/lib/business-auth";
 
 export const runtime = "nodejs";
 
@@ -12,15 +12,17 @@ function money(value: unknown) {
   return Number.isSafeInteger(amount) && amount >= 0 ? amount : null;
 }
 async function audit(context: Extract<Awaited<ReturnType<typeof getBusinessContext>>, { ok: true }>, action: string, targetType: string, targetId: string | null, details: Record<string, unknown> = {}) {
-  await context.db.from("business_audit_logs").insert({
+  const { error } = await context.db.from("business_audit_logs").insert({
     business_id: context.business.id, actor_user_id: context.user.id,
     action, target_type: targetType, target_id: targetId, details
   });
+  if (error) throw error;
 }
 
 export async function GET(request: Request) {
   const context = await getBusinessContext(request);
   if (!context.ok) return context.error;
+  if (!hasBusinessPermission(context, "operations.view")) return NextResponse.json({ error: "You do not have permission to view business operations." }, { status: 403 });
   const [products, links, invoices, locations, activity, customers] = await Promise.all([
     context.db.from("business_products").select("id,name,description,category,sku,price_pence,currency,tax_behavior,track_inventory,stock_quantity,active,created_at,updated_at").eq("business_id", context.business.id).order("created_at", { ascending: false }).limit(250),
     context.db.from("business_payment_links").select("id,title,description,amount_mode,amount_pence,minimum_amount_pence,maximum_amount_pence,currency,public_token,allow_tips,expires_at,active,created_at").eq("business_id", context.business.id).order("created_at", { ascending: false }).limit(250),
@@ -47,9 +49,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const context = await getBusinessContext(request);
   if (!context.ok) return context.error;
-  if (!["owner", "admin"].includes(context.membership.role)) {
-    return NextResponse.json({ error: "Only a business owner or administrator can create business resources." }, { status: 403 });
-  }
+  if (!hasBusinessPermission(context, "operations.manage")) return NextResponse.json({ error: "You do not have permission to create business resources." }, { status: 403 });
   try {
     const body = await request.json() as Record<string, unknown>;
     const type = clean(body.type, 30);
@@ -99,7 +99,7 @@ export async function POST(request: Request) {
       const subtotal = money(body.subtotalPence);
       const tax = money(body.taxPence);
       const total = money(body.totalPence);
-      if (customerName.length < 2 || subtotal === null || tax === null || total === null || total < subtotal || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
+      if (customerName.length < 2 || subtotal === null || tax === null || total === null || total !== subtotal + tax || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
         return NextResponse.json({ error: "Enter valid customer details and invoice amounts." }, { status: 400 });
       }
       const invoiceNumber = `QP-${new Date().getFullYear()}-${randomBytes(3).toString("hex").toUpperCase()}`;
@@ -141,7 +141,7 @@ export async function POST(request: Request) {
 export async function PATCH(request: Request) {
   const context = await getBusinessContext(request);
   if (!context.ok) return context.error;
-  if (!["owner", "admin"].includes(context.membership.role)) return NextResponse.json({ error: "Only an owner or administrator can update business resources." }, { status: 403 });
+  if (!hasBusinessPermission(context, "operations.manage")) return NextResponse.json({ error: "You do not have permission to update business resources." }, { status: 403 });
   try {
     const body = await request.json() as { type?: unknown; id?: unknown; active?: unknown; makeDefault?: unknown };
     const type = clean(body.type, 30);
@@ -158,15 +158,27 @@ export async function PATCH(request: Request) {
       await audit(context, body.active ? "payment_link.activated" : "payment_link.paused", "payment_link", id);
     } else if (type === "location" && (typeof body.active === "boolean" || body.makeDefault === true)) {
       if (body.makeDefault === true) {
-        const { error: clearError } = await context.db.from("business_locations").update({ is_default: false, updated_at: now }).eq("business_id", context.business.id);
-        if (clearError) throw clearError;
+        if (body.active === false) return NextResponse.json({ error: "A default location must remain active." }, { status: 400 });
+        const { error } = await context.db.rpc("quickpay_set_default_business_location", {
+          p_business_id: context.business.id,
+          p_location_id: id,
+          p_actor_user_id: context.user.id
+        });
+        if (error) throw error;
+      } else if (typeof body.active === "boolean") {
+        const { data: location, error: lookupError } = await context.db.from("business_locations")
+          .select("id,is_default").eq("id", id).eq("business_id", context.business.id).maybeSingle();
+        if (lookupError) throw lookupError;
+        if (!location) throw new Error("Location not found.");
+        if (body.active === false && location.is_default) {
+          return NextResponse.json({ error: "Choose another default location before pausing this one." }, { status: 409 });
+        }
+        const { data, error } = await context.db.from("business_locations")
+          .update({ active: body.active, updated_at: now })
+          .eq("id", id).eq("business_id", context.business.id).select("id").maybeSingle();
+        if (error || !data) throw error || new Error("Location not found.");
+        await audit(context, body.active ? "location.activated" : "location.paused", "location", id);
       }
-      const update: Record<string, unknown> = { updated_at: now };
-      if (typeof body.active === "boolean") update.active = body.active;
-      if (body.makeDefault === true) update.is_default = true;
-      const { data, error } = await context.db.from("business_locations").update(update).eq("id", id).eq("business_id", context.business.id).select("id").maybeSingle();
-      if (error || !data) throw error || new Error("Location not found.");
-      await audit(context, body.makeDefault === true ? "location.default_changed" : body.active ? "location.activated" : "location.paused", "location", id);
     } else {
       return NextResponse.json({ error: "Unsupported business resource update." }, { status: 400 });
     }
@@ -180,7 +192,7 @@ export async function PATCH(request: Request) {
 export async function DELETE(request: Request) {
   const context = await getBusinessContext(request);
   if (!context.ok) return context.error;
-  if (!["owner", "admin"].includes(context.membership.role)) return NextResponse.json({ error: "Only an owner or administrator can remove business resources." }, { status: 403 });
+  if (!hasBusinessPermission(context, "operations.manage")) return NextResponse.json({ error: "You do not have permission to remove business resources." }, { status: 403 });
   try {
     const url = new URL(request.url);
     const type = clean(url.searchParams.get("type"), 30);

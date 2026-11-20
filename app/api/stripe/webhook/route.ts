@@ -60,7 +60,7 @@ export async function POST(request: Request) {
             stripe_session_id: session.id,
             stripe_payment_intent_id: paymentIntentId,
             amount_pence: basePence,
-            currency: (session.currency || "gbp").toUpperCase(),
+            currency: (session.currency || "gbp").toLowerCase(),
             status: "paid",
             staff_id: metadata.staff_id || null,
             reference: metadata.reference || null,

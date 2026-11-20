@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
-import { getBusinessContext } from "@/lib/business-auth";
+import { getBusinessContext, hasBusinessPermission } from "@/lib/business-auth";
 
 export const runtime = "nodejs";
 
 export async function GET(request: Request) {
   const context = await getBusinessContext(request);
   if (!context.ok) return context.error;
+  if (!hasBusinessPermission(context, "payments.view")) return NextResponse.json({ error: "You do not have permission to view payments." }, { status: 403 });
   const url = new URL(request.url);
   const page = Math.max(1, Math.floor(Number(url.searchParams.get("page")) || 1));
   const pageSize = Math.max(1, Math.min(100, Math.floor(Number(url.searchParams.get("pageSize")) || 100)));

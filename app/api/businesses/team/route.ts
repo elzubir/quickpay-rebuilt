@@ -1,6 +1,6 @@
 import { randomBytes, randomInt, randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
-import { getBusinessContext } from "@/lib/business-auth";
+import { getBusinessContext, hasBusinessPermission } from "@/lib/business-auth";
 import { digestPin, hashPin } from "@/lib/pin-auth";
 
 export const runtime = "nodejs";
@@ -22,6 +22,7 @@ async function generateUniquePin(context: Extract<Awaited<ReturnType<typeof getB
 export async function GET(request: Request) {
   const context = await getBusinessContext(request);
   if (!context.ok) return context.error;
+  if (!hasBusinessPermission(context, "team.view")) return NextResponse.json({ error: "You do not have permission to view the staff directory." }, { status: 403 });
   const [staffResult, qrResult, locationResult] = await Promise.all([
     context.db.from("staff_profiles")
       .select("id,username,display_name,email,phone,job_title,active,created_at,business_location_id,removed_at")
@@ -46,9 +47,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const context = await getBusinessContext(request);
   if (!context.ok) return context.error;
-  if (!["owner", "admin"].includes(context.membership.role)) {
-    return NextResponse.json({ error: "Only a business owner or administrator can add staff." }, { status: 403 });
-  }
+  if (!hasBusinessPermission(context, "team.manage")) return NextResponse.json({ error: "You do not have permission to add staff." }, { status: 403 });
   try {
     const body = await request.json() as { displayName?: unknown; pin?: unknown; email?: unknown; phone?: unknown; jobTitle?: unknown; locationId?: unknown };
     const displayName = clean(body.displayName, 100);
@@ -114,9 +113,7 @@ export async function POST(request: Request) {
 export async function PATCH(request: Request) {
   const context = await getBusinessContext(request);
   if (!context.ok) return context.error;
-  if (!["owner", "admin"].includes(context.membership.role)) {
-    return NextResponse.json({ error: "Only a business owner or administrator can update staff." }, { status: 403 });
-  }
+  if (!hasBusinessPermission(context, "team.manage")) return NextResponse.json({ error: "You do not have permission to update staff." }, { status: 403 });
   try {
     const body = await request.json() as {
       staffId?: unknown; active?: unknown; displayName?: unknown; email?: unknown; phone?: unknown;
@@ -177,6 +174,7 @@ export async function PATCH(request: Request) {
     if (body.active !== undefined) {
       if (typeof body.active !== "boolean") return NextResponse.json({ error: "Invalid staff access status." }, { status: 400 });
       update.active = body.active;
+      update.pin_updated_at = new Date().toISOString();
       hasChanges = true;
     }
     if (body.displayName !== undefined) {
@@ -228,6 +226,14 @@ export async function PATCH(request: Request) {
     const { error: updateError } = await context.db.from("staff_profiles").update(update)
       .eq("id", staffId).eq("business_id", context.business.id);
     if (updateError) throw updateError;
+
+    const mustRevokeSessions = typeof body.active === "boolean" || body.remove === true || body.restore === true || body.resetPin === true;
+    if (mustRevokeSessions) {
+      const { error: sessionRevokeError } = await context.db.from("quickpay_staff_sessions")
+        .update({ revoked_at: new Date().toISOString(), revoked_reason: body.remove === true ? "staff_removed" : body.restore === true ? "staff_restored" : body.resetPin === true ? "passcode_reset" : "staff_access_changed" })
+        .eq("staff_profile_id", staffId).is("revoked_at", null);
+      if (sessionRevokeError) throw sessionRevokeError;
+    }
 
     if (typeof body.active === "boolean" || body.remove === true || body.restore === true) {
       const qrActive = body.remove === true ? false : body.restore === true ? true : body.active as boolean;

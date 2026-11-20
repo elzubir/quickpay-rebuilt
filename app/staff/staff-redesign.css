@@ -1,0 +1,31 @@
+/* Staff portal — unified access screen and management workspace */
+.staff-login-shell.staff-login-shell{background:var(--qp-canvas)!important;color:var(--qp-ink)!important}
+.staff-login-shell.staff-login-shell .qp-staff-nav{background:#f8faf5eb!important;border-color:var(--qp-line)!important}
+.staff-login-shell.staff-login-shell .qp-staff-nav .qp-brand-lockup,.staff-login-shell.staff-login-shell .qp-staff-nav .qp-brand-word{color:var(--qp-night)!important}
+.staff-login-shell.staff-login-shell .qp-staff-nav .qp-brand-symbol,.staff-login-shell.staff-login-shell .qp-staff-nav .qp-brand-word>span{color:var(--qp-green)!important}
+.staff-login-shell.staff-login-shell .staff-login-layout{grid-template-columns:minmax(0,1.02fr) minmax(365px,.78fr)!important;min-height:650px!important}
+.staff-login-shell.staff-login-shell .staff-login-visual{min-height:650px!important;border-radius:23px!important;background:radial-gradient(ellipse at 82% 10%,#cff76a24,transparent 38%),linear-gradient(145deg,#0b2028,#123c3a 78%,#1b4d3a)!important;box-shadow:0 30px 75px #0b20282e!important}
+.staff-login-shell.staff-login-shell .staff-login-visual:after{display:block!important;background:radial-gradient(ellipse,#cff76a2e,#91e4d00f 48%,transparent 72%)!important;animation:qpGlowDrift 18s ease-in-out infinite alternate!important}
+.staff-login-shell.staff-login-shell .staff-login-visual-copy h2{color:#f5f8f1!important;font-family:"Space Grotesk",sans-serif!important;letter-spacing:-.075em!important}
+.staff-login-shell.staff-login-shell .staff-login-visual-copy h2 em{color:var(--qp-lime)!important}
+.staff-login-shell.staff-login-shell .staff-login-visual-copy>p{color:#c5d8cf!important}
+.staff-login-shell.staff-login-shell .staff-login-overline{color:var(--qp-lime)!important}
+.staff-login-shell.staff-login-shell .staff-login-benefits strong{color:#f0f6ef!important}
+.staff-login-shell.staff-login-shell .staff-login-benefits small{color:#b7c9c0!important}
+.staff-login-shell.staff-login-shell .staff-login-form{padding:clamp(30px,4.5vw,57px)!important;background:#fff!important}
+.staff-login-shell.staff-login-shell .staff-login-form-heading h1,.staff-login-shell.staff-login-shell .staff-login-form-heading h2{color:var(--qp-night)!important;font-family:"Space Grotesk",sans-serif!important;letter-spacing:-.07em!important}
+.staff-login-shell.staff-login-shell .staff-login-form-heading p,.staff-login-shell.staff-login-shell .staff-login-help{color:#71847a!important}
+.staff-login-shell.staff-login-shell .staff-login-input{border-color:#dce6df!important;border-radius:12px!important;background:#fff!important}
+.staff-login-shell.staff-login-shell .staff-login-input:focus-within{border-color:#569b7e!important;box-shadow:0 0 0 4px #176b581c!important}
+.staff-login-shell.staff-login-shell .staff-login-form button[type=submit]{border:1px solid var(--qp-lime)!important;border-radius:12px!important;background:var(--qp-lime)!important;color:var(--qp-night)!important;box-shadow:0 11px 25px #8fb14e30!important}
+.staff-login-shell.staff-login-shell .staff-login-form button[type=submit]:hover{background:#ddff91!important;transform:translateY(-2px)!important}
+.staff-login-shell.staff-login-shell :focus-visible{outline:3px solid #176b5838!important;outline-offset:3px!important}
+.staff-shell.staff-shell .dashboard,.staff-shell.staff-shell .metric,.staff-shell.staff-shell .staff-qr-panel,.staff-shell.staff-shell .transaction-list,.staff-shell.staff-shell .staff-created-access{border:1px solid var(--qp-line)!important;border-radius:17px!important;background:#fff!important;box-shadow:var(--qp-shadow-soft)!important}
+.staff-shell.staff-shell .metric{transition:transform .2s ease,box-shadow .2s ease!important}
+.staff-shell.staff-shell .metric:hover{transform:translateY(-3px)!important;box-shadow:var(--qp-shadow-card)!important}
+.staff-shell.staff-shell .transaction{border-color:#e8eee8!important;border-radius:12px!important}
+.staff-shell.staff-shell .pay-button{border-radius:11px!important;background:var(--qp-green)!important;transition:transform .2s,background .2s!important}
+.staff-shell.staff-shell .pay-button:hover:not(:disabled){transform:translateY(-2px)!important;background:var(--qp-green-dark)!important}
+@media(max-width:850px){.staff-login-shell.staff-login-shell .staff-login-layout{grid-template-columns:1fr!important}.staff-login-shell.staff-login-shell .staff-login-visual{min-height:0!important}.staff-login-shell.staff-login-shell .staff-login-form{width:min(100%,660px)!important;margin-inline:auto!important}}
+@media(max-width:680px){.staff-login-shell.staff-login-shell .staff-login-visual{min-height:280px!important;padding:25px!important}.staff-login-shell.staff-login-shell .staff-login-visual-copy{padding:22px 0!important}.staff-login-shell.staff-login-shell .staff-login-visual-copy h2{font-size:35px!important}.staff-login-shell.staff-login-shell .staff-login-form{padding:25px 20px!important}.staff-shell.staff-shell{padding-inline:16px!important}}
+@media(prefers-reduced-motion:reduce){.staff-login-shell.staff-login-shell *,.staff-shell.staff-shell *{animation:none!important;transition:none!important}}

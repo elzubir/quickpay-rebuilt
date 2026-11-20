@@ -4,6 +4,7 @@ import type { CSSProperties } from "react";
 import { getPublicSiteContent } from "@/lib/public-site-content";
 import "./home-editor.css";
 import "./home.css";
+import "./quickpay-home-redesign.css";
 const qrPattern="1111111001001011111111001011010100101110111010010101001000111111101000101111111001101010010110101011000100110110101001110001110001100101011010011101111001011011111111111011000100110110001001111111101100100010010001000111111101110101010010011111111";
 function QrArtwork(){return <div className="qps-qr-art" aria-hidden="true">{qrPattern.slice(0,49).split("").map((cell,index)=><i className={cell==="1"?"is-on":""} key={index}/>)}<span/></div>}
 function SectionIndex({number,label}:{number:string;label:string}){return <div className="qps-section-index"><span>{number}</span><b>{label}</b></div>}
