@@ -224,42 +224,23 @@ export async function PATCH(request: Request) {
     }
     if (!hasChanges) return NextResponse.json({ error: "There are no staff changes to save." }, { status: 400 });
 
-    const { error: updateError } = await context.db.from("staff_profiles").update(update)
-      .eq("id", staffId).eq("business_id", context.business.id);
-    if (updateError) throw updateError;
-
-    const mustRevokeSessions = typeof body.active === "boolean" || body.remove === true || body.restore === true || body.resetPin === true;
-    if (mustRevokeSessions) {
-      const { error: sessionRevokeError } = await context.db.from("quickpay_staff_sessions")
-        .update({ revoked_at: new Date().toISOString(), revoked_reason: body.remove === true ? "staff_removed" : body.restore === true ? "staff_restored" : body.resetPin === true ? "passcode_reset" : "staff_access_changed" })
-        .eq("staff_profile_id", staffId).is("revoked_at", null);
-      if (sessionRevokeError) throw sessionRevokeError;
-    }
-
-    if (typeof body.active === "boolean" || body.remove === true || body.restore === true) {
-      const qrActive = body.remove === true ? false : body.restore === true ? true : body.active as boolean;
-      const { error: qrUpdateError } = await context.db.from("staff_qr_codes")
-        .update({ active: qrActive, updated_at: new Date().toISOString() })
-        .eq("staff_id", staffId).eq("business_id", context.business.id);
-      if (qrUpdateError) throw qrUpdateError;
-    }
     const action = body.remove === true ? "staff.removed" :
       body.restore === true ? "staff.restored" :
       body.resetPin === true ? "staff.passcode_reset" : "staff.updated";
-    const { error: auditError } = await context.db.from("business_audit_logs").insert({
-      business_id: context.business.id,
-      actor_user_id: context.user.id,
-      action,
-      target_type: "staff",
-      target_id: staffId,
-      details: { fields: Object.keys(body).filter(key => key !== "staffId" && key !== "resetPin"), passcodeReset: body.resetPin === true }
+
+    const { data: updatedStaff, error: updateError } = await context.db.rpc("quickpay_update_business_staff", {
+      p_business_id: context.business.id,
+      p_staff_id: staffId,
+      p_actor_user_id: context.user.id,
+      p_patch: update,
+      p_action: action
     });
-    if (auditError) throw auditError;
+    if (updateError || !updatedStaff) throw updateError || new Error("Staff update returned no result.");
 
     return NextResponse.json({
       ok: true,
-      displayName: member.display_name,
-      username: member.username,
+      displayName: updatedStaff.display_name || member.display_name,
+      username: updatedStaff.username || member.username,
       ...(temporaryPin ? { temporaryPin } : {})
     });
   } catch (error) {
