@@ -30,7 +30,7 @@ This is an engineering progress report, not a certification that QuickPay is pro
 
 - Financial and dashboard summary functions now treat `partially_refunded` as a settled transaction.
 - Net values are calculated after refunds; gross and refund values remain separately available.
-- Removed the default argument from the UUID form of `quickpay_payment_summary`. The previous default made it ambiguous with the zero-argument overload.
+- Replaced the staff summary overload with a uniquely named `quickpay_staff_payment_summary(uuid)` RPC. The database now exposes separate, unambiguous platform and staff summary functions.
 - Owner staff detail metrics now use database aggregates rather than deriving lifetime totals from only the latest 100 rows.
 - The business payment UI and CSV export now support a partially-refunded status filter.
 
@@ -39,25 +39,27 @@ This is an engineering progress report, not a certification that QuickPay is pro
 - Added three rollback-only SQL regression scripts for webhook claims, partial-refund reporting and monotonic refund projection.
 - Corrected the database setup documentation: the repository's `supabase/schema.sql` exists, but it is only a partial snapshot and is not a verified blank-project bootstrap.
 - Documented the current migration-history gap and the lack of a dependency lockfile.
+- Removed the implicit hard-coded developer email fallback. Developer/editor access now requires an explicit `QUICKPAY_DEVELOPER_EMAILS` allowlist in the private environment.
 
 ## Supabase migrations applied and verified
 
-The following four forward migrations were applied to the linked Supabase project. The exact filenames are present in this branch and match the versions recorded in the Supabase migration ledger:
+The following five forward migrations were applied to the linked Supabase project. The exact filenames are present in this branch and match the versions recorded in the Supabase migration ledger:
 
 1. `20261120150945_20261120152000_webhook_atomic_claims`
 2. `20261120151333_quickpay_partial_refund_reporting`
 3. `20261120151437_quickpay_fix_payment_summary_overload`
 4. `20261120152412_quickpay_atomic_refund_projection`
+5. `20261120153004_quickpay_unique_staff_summary_rpc`
 
-The hosted migration ledger currently contains 20 migrations in total. No existing migration was re-applied during this work.
+The hosted migration ledger currently contains 21 migrations in total. No existing migration was re-applied during this work.
 
 ## Verification completed
 
 - Atomic webhook claim test logic passed against Supabase inside a transaction that was rolled back. It checked first claim, duplicate blocking, terminal event handling, failed-event retry, lease expiry recovery and rejection of stale lease tokens.
 - Partial-refund reporting regression logic passed against Supabase inside a rolled-back transaction. A synthetic £10 transaction with a £2.50 refund was counted as settled and reported as £7.50 net.
 - Atomic refund projection regression logic passed against Supabase inside a rolled-back transaction. It checked service-first allocation, direct fundraiser refunds and stale cumulative snapshots not reducing previously recorded refunds.
-- The two summary RPC call shapes (`quickpay_payment_summary()` and `quickpay_payment_summary(null::uuid)`) both executed successfully after removing the ambiguous default.
-- The three new privileged RPC functions are `SECURITY INVOKER`, have an empty search path, are executable by `service_role`, and are not executable by `anon` or `authenticated`.
+- The platform summary (`quickpay_payment_summary()`) and the staff summary (`quickpay_staff_payment_summary(null::uuid)`) both executed successfully under distinct RPC names.
+- The webhook claim, webhook completion and refund-projection RPCs are `SECURITY INVOKER`, have an empty search path, are executable by `service_role`, and are not executable by `anon` or `authenticated`. The staff financial summary is `SECURITY DEFINER`, has an empty search path and is likewise restricted to `service_role`.
 - Existing GitHub Actions for the preceding merged PR #12 had passed dependency installation, dependency audit, unit tests, type-check and Next.js production build. The current hardening branch still needs its own CI run; do not infer its build status from PR #12.
 
 The SQL regression scripts are stored under `tests/`. Run them only against an isolated development/test database using a privileged database role; each script wraps synthetic writes in a transaction and rolls back.
@@ -87,7 +89,7 @@ The SQL regression scripts are stored under `tests/`. Run them only against an i
 - Stripe Connect onboarding, connected-account checkout, payout reconciliation and a dedicated connected-account webhook are not implemented.
 - Business QR profiles and payment links are not yet payable through the multi-business Connect flow. Payment links are drafts; the public business QR journey reports that payment is not ready.
 - A deliberate Connect charge model must be selected and reviewed, including responsibility for fees, refunds, disputes and negative balances.
-- There is a tax/accounting edge to resolve in the legacy Checkout flow: Checkout has automatic tax enabled, while the current metadata validation compares configured service/donation amounts directly to `amount_total`. A tax-inclusive provider total may differ from those metadata amounts. Tax allocation, ledger fields and refund responsibility must be agreed and tested before this legacy flow is enabled for tax-bearing live transactions. Do not treat the current implementation as tax-ready.
+- The legacy Checkout automatic-tax option has been explicitly disabled because the current ledger and refund projection do not yet allocate a tax component. Re-enable it only after tax amounts, tax behavior, ledger records, refund allocation and receipts are implemented and tested together.
 - No complete Stripe test-mode end-to-end suite currently exercises merchant onboarding, checkout, webhook delivery, refunds and disputes.
 
 ### Dependency and operations
