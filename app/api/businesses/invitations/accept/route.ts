@@ -30,8 +30,13 @@ export async function POST(request: Request) {
     const { data: existingMembership, error: membershipReadError } = await db.from("business_members")
       .select("role,active").eq("business_id", invite.business_id).eq("user_id", user.id).maybeSingle();
     if (membershipReadError) throw membershipReadError;
-    if (existingMembership && ["owner", "admin"].includes(existingMembership.role)) {
-      return NextResponse.json({ error: "This account already has administrator access to the business." }, { status: 409 });
+    if (existingMembership && existingMembership.role !== "collector") {
+      return NextResponse.json({ error: "This account already has a different role in this business. Ask the owner to manage its existing access." }, { status: 409 });
+    }
+    const { data: existingProfile, error: profileReadError } = await db.from("staff_profiles").select("id,business_id").eq("id", user.id).maybeSingle();
+    if (profileReadError) throw profileReadError;
+    if (existingProfile && existingProfile.business_id && existingProfile.business_id !== invite.business_id) {
+      return NextResponse.json({ error: "This first version supports one staff business per QuickPay account. Contact the business owner for help." }, { status: 409 });
     }
 
     const { error: memberError } = await db.from("business_members").upsert({
