@@ -28,23 +28,37 @@ export async function GET(request: Request, { params }: { params: Promise<{ staf
       transactionQuery = transactionQuery.is("business_id", null);
       scanQuery = scanQuery.is("business_id", null);
     }
-    const [{ data: staff, error: staffError }, { data: transactions, error: txError }, { count: scanCount, error: scanError }] = await Promise.all([
+    const summaryQuery = ctx.db.rpc("quickpay_staff_dashboard_summary", {
+      p_business_id: ctx.profile.business_id,
+      p_staff_id: staffId,
+      p_include_staff: false
+    });
+    const [{ data: staff, error: staffError }, { data: transactions, error: txError }, { count: scanCount, error: scanError }, { data: summaryData, error: summaryError }] = await Promise.all([
       staffQuery.maybeSingle(),
       transactionQuery.order("created_at", { ascending: false }).limit(100),
-      scanQuery
+      scanQuery,
+      summaryQuery
     ]);
 
-    if (staffError || txError || scanError) throw staffError || txError || scanError;
+    if (staffError || txError || scanError || summaryError) {
+      throw staffError || txError || scanError || summaryError;
+    }
     if (!staff) return NextResponse.json({ error: "Staff account not found." }, { status: 404 });
 
     const rows = transactions || [];
-    const paid = rows.filter(t => ["paid", "partially_refunded", "refunded"].includes(t.status));
-    const netPence = (t: { amount_pence: number; refunded_pence: number | null }) =>
-      Math.max(0, Number(t.amount_pence || 0) - Number(t.refunded_pence || 0));
     const customers = [...new Set(rows.map(t => t.customer_email?.trim().toLowerCase()).filter((email): email is string => Boolean(email)))];
+    const summary = summaryData as {
+      metrics?: { paidCount?: number; paidTotalPence?: number; customerCount?: number };
+    } | null;
 
     return NextResponse.json({
-      staff: { ...staff, scanCount: scanCount || 0, paidCount: paid.length, netPence: paid.reduce((sum, t) => sum + netPence(t), 0), customerCount: customers.length },
+      staff: {
+        ...staff,
+        scanCount: scanCount || 0,
+        paidCount: Number(summary?.metrics?.paidCount || 0),
+        netPence: Number(summary?.metrics?.paidTotalPence || 0),
+        customerCount: Number(summary?.metrics?.customerCount || 0)
+      },
       customers,
       transactions: rows.map(t => ({
         id: t.id, amountPence: Number(t.amount_pence || 0), refundedPence: Number(t.refunded_pence || 0),
