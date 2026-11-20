@@ -17,13 +17,15 @@ The source of truth is this GitHub repository, and **Vercel is the hosting and d
 
 ## Database setup
 
-For a new Supabase project, apply `supabase/schema.sql`.
+The linked QuickPay Supabase project is the current reference environment. Its recorded migration history includes the original staff/payment schema and later compatibility migrations. The repository currently does **not** contain a complete blank-project bootstrap: `supabase/schema.sql` is not present, and several historical migrations recorded in the live database are not in the repository. Do not use this repository alone to provision a brand-new Supabase project yet.
 
-For the existing QuickPay database, apply migrations in order. The multi-business foundation migration is:
+For the existing linked project, apply only new forward migrations after reviewing their matching migration-history version. The multi-business foundation migration is:
 
 `supabase/migrations/20261114164344_multi_business_foundation.sql`
 
 It creates business workspaces, memberships, locations, payment-provider account records, tax settings and unique staff QR codes. It adds tenant and tax columns to the existing staff, QR-scan and payment-ledger tables without deleting existing records.
+
+**Outstanding foundation task:** export and commit a reviewed baseline schema plus the missing historical migration files, then verify that a clean empty database can be provisioned from the repository alone.
 
 ## Payment and tax activation status
 
@@ -43,7 +45,7 @@ The root page and `/fundraise` remain the pre-existing QuickPay checkout and ind
 
 - `NEXT_PUBLIC_APP_URL`
 - `NEXT_PUBLIC_SUPABASE_URL`
-- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (preferred) or `NEXT_PUBLIC_SUPABASE_ANON_KEY` (legacy fallback)
 - `SUPABASE_SERVICE_ROLE_KEY` — server only
 - `STRIPE_SECRET_KEY` — legacy checkout only; keep test mode until verified
 - `STRIPE_WEBHOOK_SECRET` — legacy checkout only
@@ -54,7 +56,7 @@ Never expose a Supabase service-role key or Stripe secret in browser code or a `
 
 1. Copy `.env.example` to `.env.local` and fill in the Supabase values.
 2. Run `npm install`, then `npm run dev`.
-3. Run `npm run typecheck` and `npm run build` before merging.
+3. Run `npm run test:unit`, `npm run typecheck` and `npm run build` before merging.
 
 Before live payments, complete provider onboarding, webhook reconciliation, partial-refund handling, rate limiting, abuse controls, monitoring, audit logging, accessibility/security review and the appropriate legal/compliance review.
 
