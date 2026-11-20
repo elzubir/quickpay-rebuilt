@@ -17,7 +17,7 @@ export async function POST(request: Request) {
     }
     const { data: invite, error: inviteError } = await db.from("business_invitations")
       .select("id,business_id,auth_user_id,invited_email,display_name,job_title,phone,permissions,status,expires_at")
-      .eq("auth_user_id", user.id).eq("status", "pending").maybeSingle();
+      .eq("auth_user_id", user.id).in("status", ["pending", "accepted"]).maybeSingle();
     if (inviteError) throw inviteError;
     if (!invite || invite.invited_email.toLowerCase() !== user.email.toLowerCase()) {
       return NextResponse.json({ error: "No active invitation was found for this QuickPay account." }, { status: 404 });
@@ -30,6 +30,12 @@ export async function POST(request: Request) {
     const { data: existingMembership, error: membershipReadError } = await db.from("business_members")
       .select("role,active").eq("business_id", invite.business_id).eq("user_id", user.id).maybeSingle();
     if (membershipReadError) throw membershipReadError;
+    if (invite.status === "accepted") {
+      if (existingMembership?.role === "collector" && existingMembership.active) {
+        return NextResponse.json({ ok: true, businessId: invite.business_id });
+      }
+      return NextResponse.json({ error: "This invitation has already been accepted, but your business access is no longer active. Ask the owner to restore it." }, { status: 409 });
+    }
     if (existingMembership && existingMembership.role !== "collector") {
       return NextResponse.json({ error: "This account already has a different role in this business. Ask the owner to manage its existing access." }, { status: 409 });
     }
