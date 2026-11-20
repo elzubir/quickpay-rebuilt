@@ -61,34 +61,26 @@ export async function POST(request: Request) {
     }
 
     const slug = `${slugPart(name)}-${randomBytes(3).toString("hex")}`;
-    const { data: business, error: businessError } = await auth.db.from("businesses").insert({
-      owner_user_id: auth.user.id, name, legal_name: legalName, business_type: businessType,
-      industry, company_number: companyNumber || null, website_url: websiteUrl || null,
-      support_email: supportEmail, support_phone: supportPhone || null,
-      slug, status: "setup", country_code: "GB", currency: "GBP"
-    }).select("id,name,legal_name,business_type,industry,website_url,company_number,slug,status,brand_primary_color,brand_accent_color,support_email,support_phone,country_code,currency").single();
-    if (businessError || !business) throw businessError || new Error("Business could not be created.");
-
-    const { error: memberError } = await auth.db.from("business_members").insert({
-      business_id: business.id, user_id: auth.user.id, role: "owner", active: true
+    const { data: business, error: businessError } = await auth.db.rpc("quickpay_create_business_workspace", {
+      p_owner_user_id: auth.user.id,
+      p_name: name,
+      p_legal_name: legalName,
+      p_business_type: businessType,
+      p_industry: industry,
+      p_company_number: companyNumber || null,
+      p_website_url: websiteUrl || null,
+      p_support_email: supportEmail,
+      p_support_phone: supportPhone || null,
+      p_slug: slug,
+      p_address_line_1: addressLine1 || null,
+      p_address_line_2: addressLine2 || null,
+      p_city: city || null,
+      p_postcode: postcode || null
     });
-    if (memberError) {
-      await auth.db.from("businesses").delete().eq("id", business.id);
-      throw memberError;
+    if (businessError || !business) {
+      throw businessError || new Error("Business workspace was not returned.");
     }
-    const [taxResult, locationResult] = await Promise.all([
-      auth.db.from("business_tax_settings").insert({ business_id: business.id, tax_country_code: "GB" }),
-      auth.db.from("business_locations").insert({
-        business_id: business.id, name: "Main location", address_line_1: addressLine1 || null,
-        address_line_2: addressLine2 || null, city: city || null, postcode: postcode || null,
-        country_code: "GB", is_default: true
-      })
-    ]);
-    if (taxResult.error || locationResult.error) {
-      await auth.db.from("businesses").delete().eq("id", business.id);
-      throw taxResult.error || locationResult.error;
-    }
-    return NextResponse.json({ business: { ...business, role: "owner" } }, { status: 201 });
+    return NextResponse.json({ business }, { status: 201 });
   } catch (error) {
     console.error("business_create_error", error instanceof Error ? error.message : "unknown");
     return NextResponse.json({ error: "Could not create the business workspace. Please check the details and try again." }, { status: 500 });
