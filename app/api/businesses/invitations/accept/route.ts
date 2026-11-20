@@ -33,8 +33,11 @@ export async function POST(request: Request) {
     if (existingMembership && existingMembership.role !== "collector") {
       return NextResponse.json({ error: "This account already has a different role in this business. Ask the owner to manage its existing access." }, { status: 409 });
     }
-    const { data: existingProfile, error: profileReadError } = await db.from("staff_profiles").select("id,business_id").eq("id", user.id).maybeSingle();
+    const { data: existingProfile, error: profileReadError } = await db.from("staff_profiles").select("id,business_id,role").eq("id", user.id).maybeSingle();
     if (profileReadError) throw profileReadError;
+    if (existingProfile && existingProfile.role !== "staff") {
+      return NextResponse.json({ error: "This QuickPay account already has a different account type and cannot be converted into staff access." }, { status: 409 });
+    }
     if (existingProfile && existingProfile.business_id && existingProfile.business_id !== invite.business_id) {
       return NextResponse.json({ error: "This first version supports one staff business per QuickPay account. Contact the business owner for help." }, { status: 409 });
     }
