@@ -19,7 +19,7 @@ The source of truth is this GitHub repository, and **Vercel is the hosting and d
 
 The repository contains `supabase/schema.sql`, but it is a **partial historical snapshot, not a verified blank-project bootstrap**. The linked Supabase project currently has 22 public tables; the snapshot only defines 15 and omits later developer-audit/content/feedback, device-session, rate-limit and Stripe webhook tables, along with some later-added columns and function definitions. Its header now explicitly warns against using it alone to provision a new project.
 
-The live Supabase migration history currently contains 21 recorded migrations. Four historical migrations present in the live project are not currently tracked in the repository:
+The live Supabase migration history currently contains 22 recorded migrations. Four historical migrations present in the live project are not currently tracked in the repository:
 
 - `20261024211949_quickpay_staff_payment_schema`
 - `20261026150857_pin_only_staff_auth_compat`
@@ -89,13 +89,14 @@ Do not enable live merchant payments until an eligible platform legal entity and
 
 ## Database regression tests
 
-Three rollback-only SQL integration tests are included:
+Four rollback-only SQL integration tests are included:
 
 - `tests/webhook-claim-rpc.sql` checks initial claims, simultaneous duplicate blocking, stale lease rejection, failed-event retry, terminal acknowledgements and recovery of expired leases.
 - `tests/payment-summary-partial-refund.sql` checks that a £10 payment with a £2.50 refund remains a settled transaction and contributes £7.50 net to the relevant summaries.
 - `tests/refund-projection-monotonic.sql` checks service-first allocation, direct fundraiser refunds, and that stale cumulative refund snapshots cannot reduce either ledger.
+- `tests/atomic-business-onboarding.sql` verifies that a workspace, owner membership, tax profile, default location and audit entry are created as one transaction.
 
-Run these only against a development/test database with a privileged database role. All three scripts wrap synthetic writes in a transaction and roll them back. The matching logic has also been exercised against the linked database during this hardening pass.
+Run these only against a development/test database with a privileged database role. All four scripts wrap synthetic writes in a transaction and roll them back. The matching logic has also been exercised against the linked database during this hardening pass.
 
 ## Legacy checkout tax safety
 
@@ -104,3 +105,7 @@ The legacy service checkout currently has Stripe automatic tax explicitly disabl
 ## Dependency reproducibility
 
 The repository currently has no npm lockfile. CI therefore uses `npm install` rather than `npm ci`; transitive dependency resolution is not yet fully reproducible. Commit a reviewed `package-lock.json` before treating dependency installation as fully deterministic. Do not generate a placeholder lockfile.
+
+## Atomic business onboarding
+
+Business workspace creation now runs through `quickpay_create_business_workspace`, which creates the business, owner membership, default UK tax settings, main location and audit event in one database transaction. This prevents a partially provisioned workspace if any dependent insert fails. The API authenticates the owner first and the database function is executable only by `service_role`.
