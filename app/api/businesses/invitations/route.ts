@@ -108,8 +108,13 @@ export async function DELETE(request: Request) {
     if (error) throw error;
     if (!data) return NextResponse.json({ error: "This invitation is no longer pending." }, { status: 404 });
     if (data.auth_user_id) {
-      await context.db.from("business_members").update({ active: false, updated_at: new Date().toISOString() })
+      const { error: memberError } = await context.db.from("business_members").update({ active: false, updated_at: new Date().toISOString() })
         .eq("business_id", context.business.id).eq("user_id", data.auth_user_id);
+      if (memberError) throw memberError;
+      const { error: sessionError } = await context.db.from("quickpay_business_sessions")
+        .update({ revoked_at: new Date().toISOString(), revoked_reason: "invitation_revoked" })
+        .eq("business_id", context.business.id).eq("user_id", data.auth_user_id).is("revoked_at", null);
+      if (sessionError) throw sessionError;
     }
     await context.db.from("business_audit_logs").insert({
       business_id: context.business.id, actor_user_id: context.user.id,
