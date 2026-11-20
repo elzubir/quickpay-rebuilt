@@ -174,7 +174,6 @@ export default function BusinessDashboardPage() {
   const [paymentStatusFilter, setPaymentStatusFilter] = useState("all");
   const [paymentRange, setPaymentRange] = useState("all");
   const [qrPreview, setQrPreview] = useState<StaffMember | null>(null);
-  const [staffLocationId, setStaffLocationId] = useState("");
   const [staffSearch, setStaffSearch] = useState("");
   const [staffStatusFilter, setStaffStatusFilter] = useState<"all"|"active"|"paused"|"removed">("all");
   const [staffEditor, setStaffEditor] = useState<StaffMember | null>(null);
@@ -1092,7 +1091,6 @@ export default function BusinessDashboardPage() {
                   <label>Job title / team <span>Optional</span><input value={staffJobTitle} onChange={e=>setStaffJobTitle(e.target.value)} maxLength={80} placeholder="e.g. Store assistant"/></label>
                   <label>Work email <b>Required</b><input type="email" value={staffEmail} onChange={e=>setStaffEmail(e.target.value)} required maxLength={254} placeholder="name@business.co.uk"/></label>
                   <label>Contact phone <span>Optional</span><input type="tel" value={staffPhone} onChange={e=>setStaffPhone(e.target.value)} maxLength={40} placeholder="+44…"/></label>
-                  <label>Assigned location <span>Optional</span><select value={staffLocationId} onChange={e=>setStaffLocationId(e.target.value)}><option value="">No location assigned</option>{locations.filter(location=>location.active).map(location=><option key={location.id} value={location.id}>{location.name}</option>)}</select></label>
                   <div className="qp-staff-form-foot"><ShieldCheck size={15}/> QuickPay sends a one-time invitation link. No shared PIN or Staff ID is created.</div>
                   <button className="qp-primary-button" type="submit" disabled={busy}><Plus size={17}/> Add staff member</button>
                 </form>}
