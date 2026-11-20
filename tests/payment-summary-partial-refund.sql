@@ -14,7 +14,7 @@ declare
   after_metrics jsonb;
 begin
   select * into before_global from public.quickpay_payment_summary();
-  select * into before_staff from public.quickpay_payment_summary(null::uuid);
+  select * into before_staff from public.quickpay_staff_payment_summary(null::uuid);
   before_metrics := public.quickpay_staff_dashboard_summary(null::uuid, null::uuid, false)->'metrics';
 
   insert into public.payment_transactions (
@@ -28,7 +28,7 @@ begin
   );
 
   select * into after_global from public.quickpay_payment_summary();
-  select * into after_staff from public.quickpay_payment_summary(null::uuid);
+  select * into after_staff from public.quickpay_staff_payment_summary(null::uuid);
   after_metrics := public.quickpay_staff_dashboard_summary(null::uuid, null::uuid, false)->'metrics';
 
   if after_global.paid_count <> before_global.paid_count + 1
