@@ -101,21 +101,23 @@ export async function DELETE(request: Request) {
     const body = await request.json() as { invitationId?: unknown };
     const id = typeof body.invitationId === "string" ? body.invitationId : "";
     if (!/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: "Choose a valid invitation." }, { status: 400 });
-    const { data, error } = await context.db.from("business_invitations")
-      .update({ status: "revoked", revoked_at: new Date().toISOString(), updated_at: new Date().toISOString() })
-      .eq("id", id).eq("business_id", context.business.id).eq("status", "pending")
-      .select("id,auth_user_id").maybeSingle();
-    if (error) throw error;
-    if (!data) return NextResponse.json({ error: "This invitation is no longer pending." }, { status: 404 });
-    if (data.auth_user_id) {
+    const { data: pending, error: lookupError } = await context.db.from("business_invitations")
+      .select("id,auth_user_id").eq("id", id).eq("business_id", context.business.id).eq("status", "pending").maybeSingle();
+    if (lookupError) throw lookupError;
+    if (!pending) return NextResponse.json({ error: "This invitation is no longer pending." }, { status: 404 });
+    if (pending.auth_user_id) {
       const { error: memberError } = await context.db.from("business_members").update({ active: false, updated_at: new Date().toISOString() })
-        .eq("business_id", context.business.id).eq("user_id", data.auth_user_id);
+        .eq("business_id", context.business.id).eq("user_id", pending.auth_user_id);
       if (memberError) throw memberError;
       const { error: sessionError } = await context.db.from("quickpay_business_sessions")
         .update({ revoked_at: new Date().toISOString(), revoked_reason: "invitation_revoked" })
-        .eq("business_id", context.business.id).eq("user_id", data.auth_user_id).is("revoked_at", null);
+        .eq("business_id", context.business.id).eq("user_id", pending.auth_user_id).is("revoked_at", null);
       if (sessionError) throw sessionError;
     }
+    const { error: revokeError } = await context.db.from("business_invitations")
+      .update({ status: "revoked", revoked_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+      .eq("id", id).eq("business_id", context.business.id).eq("status", "pending");
+    if (revokeError) throw revokeError;
     await context.db.from("business_audit_logs").insert({
       business_id: context.business.id, actor_user_id: context.user.id,
       action: "staff.invitation_revoked", target_type: "business_invitation", target_id: id, details: {}
