@@ -24,6 +24,7 @@ import "./studio.css";
 import "./workspace-v4.css";
 import "./developer-link.css";
 import "./dashboard-redesign.css";
+import "./payment-first.css";
 
 type Business = {
   id: string; name: string; legal_name?: string | null; business_type?: string; industry?: string | null;
@@ -900,7 +901,7 @@ export default function BusinessDashboardPage() {
                     <p>Business overview</p>
                     <div className="qph-welcome-actions">
                       <button className="qph-primary-action" type="button" onClick={()=>navigateTab("payments")}><Receipt size={16}/> View transactions</button>
-                      {!isManager && <button className="qph-secondary-action" type="button" onClick={()=>navigateTab("team")}><Users size={15}/> Manage team</button>}
+                      {!isManager && <button className="qph-secondary-action" type="button" onClick={()=>navigateTab("products")}><Package size={15}/> Manage menu</button>}
                     </div>
                   </div>
                 </section>
