@@ -4,7 +4,7 @@ import { getBusinessContext, hasBusinessPermission } from "@/lib/business-auth";
 export const runtime = "nodejs";
 
 function clean(value: unknown, max: number) {
-  return typeof value === "string" ? value.trim().replace(/\\s+/g, " ").slice(0, max) : "";
+  return typeof value === "string" ? value.trim().replace(/\s+/g, " ").slice(0, max) : "";
 }
 
 export async function GET(request: Request) {
@@ -33,7 +33,7 @@ export async function POST(request: Request) {
     const jobTitle = clean(body.jobTitle, 80);
     const phone = clean(body.phone, 40);
     if (displayName.length < 2) return NextResponse.json({ error: "Enter the staff member's name." }, { status: 400 });
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return NextResponse.json({ error: "Enter a valid email address. Phone invitations are not enabled yet." }, { status: 400 });
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return NextResponse.json({ error: "Enter a valid email address. Phone invitations are not enabled yet." }, { status: 400 });
     if (email === (context.user.email || "").toLowerCase()) return NextResponse.json({ error: "You are already signed in to this business account." }, { status: 409 });
 
     const { data: existing, error: existingError } = await context.db.from("business_invitations")
