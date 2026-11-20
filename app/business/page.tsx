@@ -168,8 +168,7 @@ export default function BusinessAccessPage() {
       <header className="qpa-v3-header">
         <QuickPayBrand href="/" />
         <div className="qpa-v3-header-actions">
-          <span>Already part of a team?</span>
-          <a href="/staff">Staff sign in <ArrowUpRight size={15}/></a>
+          <span>Team members sign in here with their invited email and password.</span>
         </div>
       </header>
 
@@ -178,7 +177,7 @@ export default function BusinessAccessPage() {
           <div className="qpa-v3-story-glow" aria-hidden="true"/>
           <div className="qpa-v3-kicker"><i/> BUSINESS WORKSPACE</div>
           <h1 id="qpa-v3-heading">Your business,<br/><em>in good hands.</em></h1>
-          <p className="qpa-v3-story-lead">One place to look after your team, QR profiles and business activity — with clear access and records at every step.</p>
+          <p className="qpa-v3-story-lead">One place to collect payments and manage your business access — with each team member using their own verified account.</p>
 
           <div className="qpa-v3-visual" aria-label="Illustration of the QuickPay business workspace">
             <div className="qpa-v3-visual-top"><span><i/> QUICKPAY WORKSPACE</span><b>PRIVATE VIEW</b></div>
@@ -230,7 +229,7 @@ export default function BusinessAccessPage() {
           </form>
           {confirmationPending && <button className="qpa-v3-resend" type="button" disabled={resending} onClick={()=>void resendConfirmation()}>{resending?"Sending confirmation…":"Resend confirmation email"}</button>}
           <div className="qpa-v3-switch"><span>{mode==="signup"?"Already have an account?":"New to QuickPay?"}</span><button type="button" onClick={()=>{setMode(mode==="signup"?"login":"signup");setError("");setMessage("");setConfirmationPending(false);}}>{mode==="signup"?"Sign in":"Create an account"}</button></div>
-          <div className="qpa-v3-security-note"><ShieldCheck size={15}/><span>Staff use individual Staff IDs and passcodes. Never share your owner password.</span></div>
+          <div className="qpa-v3-security-note"><ShieldCheck size={15}/><span>Team members use their own verified QuickPay account. Never share your owner password.</span></div>
           <div className="qpa-v3-help"><CircleHelp size={14}/><span>Need help with access?</span><a href="/privacy">Contact &amp; privacy</a></div>
         </section>
       </div>
