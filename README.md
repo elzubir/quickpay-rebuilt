@@ -19,7 +19,7 @@ The source of truth is this GitHub repository, and **Vercel is the hosting and d
 
 The repository contains `supabase/schema.sql`, but it is a **partial historical snapshot, not a verified blank-project bootstrap**. The linked Supabase project currently has 22 public tables; the snapshot only defines 15 and omits later developer-audit/content/feedback, device-session, rate-limit and Stripe webhook tables, along with some later-added columns and function definitions. Its header now explicitly warns against using it alone to provision a new project.
 
-The live Supabase migration history currently contains 20 recorded migrations. Four historical migrations present in the live project are not currently tracked in the repository:
+The live Supabase migration history currently contains 21 recorded migrations. Four historical migrations present in the live project are not currently tracked in the repository:
 
 - `20261024211949_quickpay_staff_payment_schema`
 - `20261026150857_pin_only_staff_auth_compat`
@@ -78,7 +78,7 @@ Before live payments, complete eligible platform ownership and provider onboardi
 - Completed/ignored deliveries are acknowledged on retry; failed deliveries remain retryable and store a bounded diagnostic message.
 - The legacy platform webhook explicitly ignores connected-account events. A separate Connect webhook and connected-account reconciliation flow must be implemented before Connect payments are enabled.
 - Refund accounting is stored in integer pence and distinguishes paid, partially refunded and fully refunded states. Combined legacy checkout refunds are allocated to the service payment first and then the optional fundraiser contribution.
-- Financial, customer, staff and dashboard summary functions include partially refunded payments as settled transactions and calculate net value after refunds. The ambiguous zero-argument payment-summary overload was removed.
+- Financial, customer, staff and dashboard summary functions include partially refunded payments as settled transactions and calculate net value after refunds. The staff payment-summary RPC has its own unique name; it no longer overloads the zero-argument platform summary.
 - The database enforces refund bounds and uniqueness of non-null payment-intent references for the legacy payment ledger.
 - Run `npm run test:unit`, `npm run typecheck`, and `npm run build` before merging.
 
