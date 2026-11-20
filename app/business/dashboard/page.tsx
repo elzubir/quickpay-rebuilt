@@ -1092,9 +1092,9 @@ export default function BusinessDashboardPage() {
                   <label>Work email <b>Required</b><input type="email" value={staffEmail} onChange={e=>setStaffEmail(e.target.value)} required maxLength={254} placeholder="name@business.co.uk"/></label>
                   <label>Contact phone <span>Optional</span><input type="tel" value={staffPhone} onChange={e=>setStaffPhone(e.target.value)} maxLength={40} placeholder="+44…"/></label>
                   <div className="qp-staff-form-foot"><ShieldCheck size={15}/> QuickPay sends a one-time invitation link. No shared PIN or Staff ID is created.</div>
-                  <button className="qp-primary-button" type="submit" disabled={busy}><Plus size={17}/> Add staff member</button>
+                  <button className="qp-primary-button" type="submit" disabled={busy}><Plus size={17}/> Send invitation</button>
                 </form>}
-                {staff.length===0 ? <div className="qp-empty-state"><Users size={25}/><strong>No staff added yet</strong><span>Add your first employee to create their individual QR code.</span></div> : <>
+                {staff.length===0 ? <div className="qp-empty-state"><Users size={25}/><strong>No team members yet</strong><span>Send an invitation to give your first team member their own QuickPay account.</span></div> : <>
                   <div className="qp-staff-toolbar">
                     <div><span className="qp-eyebrow">PEOPLE DIRECTORY</span><strong>{staff.filter(person=>!person.removed_at && person.active).length} active · {staff.filter(person=>!person.removed_at && !person.active).length} paused · {staff.filter(person=>person.removed_at).length} removed</strong></div>
                     <div className="qp-staff-filters">
