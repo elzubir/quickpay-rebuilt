@@ -38,7 +38,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ staf
     if (!staff) return NextResponse.json({ error: "Staff account not found." }, { status: 404 });
 
     const rows = transactions || [];
-    const paid = rows.filter(t => t.status === "paid");
+    const paid = rows.filter(t => ["paid", "partially_refunded", "refunded"].includes(t.status));
     const netPence = (t: { amount_pence: number; refunded_pence: number | null }) =>
       Math.max(0, Number(t.amount_pence || 0) - Number(t.refunded_pence || 0));
     const customers = [...new Set(rows.map(t => t.customer_email?.trim().toLowerCase()).filter((email): email is string => Boolean(email)))];
