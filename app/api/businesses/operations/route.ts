@@ -23,6 +23,13 @@ export async function GET(request: Request) {
   const context = await getBusinessContext(request);
   if (!context.ok) return context.error;
   if (!hasBusinessPermission(context, "operations.view")) return NextResponse.json({ error: "You do not have permission to view business operations." }, { status: 403 });
+  if (context.membership.role === "collector") {
+    const { data, error } = await context.db.from("business_products")
+      .select("id,name,description,category,sku,price_pence,currency,tax_behavior,track_inventory,stock_quantity,active,created_at,updated_at")
+      .eq("business_id", context.business.id).order("created_at", { ascending: false }).limit(250);
+    if (error) return NextResponse.json({ error: "Unable to load the business menu." }, { status: 500 });
+    return NextResponse.json({ products: data || [], paymentLinks: [], invoices: [], locations: [], activity: [], customers: [] });
+  }
   const [products, links, invoices, locations, activity, customers] = await Promise.all([
     context.db.from("business_products").select("id,name,description,category,sku,price_pence,currency,tax_behavior,track_inventory,stock_quantity,active,created_at,updated_at").eq("business_id", context.business.id).order("created_at", { ascending: false }).limit(250),
     context.db.from("business_payment_links").select("id,title,description,amount_mode,amount_pence,minimum_amount_pence,maximum_amount_pence,currency,public_token,allow_tips,expires_at,active,created_at").eq("business_id", context.business.id).order("created_at", { ascending: false }).limit(250),
