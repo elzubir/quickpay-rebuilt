@@ -36,22 +36,25 @@ This is an engineering progress report, not a certification that QuickPay is pro
 
 ### Database and documentation
 
-- Added three rollback-only SQL regression scripts for webhook claims, partial-refund reporting and monotonic refund projection.
+- Added four rollback-only SQL regression scripts for webhook claims, partial-refund reporting, monotonic refund projection and atomic business onboarding.
+- Replaced sequential business workspace inserts with a service-role-only database RPC that creates the business, owner membership, UK tax defaults, main location and audit entry in one transaction.
+- Removed the implicit hard-coded developer email fallback. Developer/editor access now requires an explicit `QUICKPAY_DEVELOPER_EMAILS` allowlist in the private environment.
 - Corrected the database setup documentation: the repository's `supabase/schema.sql` exists, but it is only a partial snapshot and is not a verified blank-project bootstrap.
 - Documented the current migration-history gap and the lack of a dependency lockfile.
 - Removed the implicit hard-coded developer email fallback. Developer/editor access now requires an explicit `QUICKPAY_DEVELOPER_EMAILS` allowlist in the private environment.
 
 ## Supabase migrations applied and verified
 
-The following five forward migrations were applied to the linked Supabase project. The exact filenames are present in this branch and match the versions recorded in the Supabase migration ledger:
+The following six forward migrations were applied to the linked Supabase project. The exact filenames are present in this branch and match the versions recorded in the Supabase migration ledger:
 
 1. `20261120150945_20261120152000_webhook_atomic_claims`
 2. `20261120151333_quickpay_partial_refund_reporting`
 3. `20261120151437_quickpay_fix_payment_summary_overload`
 4. `20261120152412_quickpay_atomic_refund_projection`
 5. `20261120153004_quickpay_unique_staff_summary_rpc`
+6. `20261120153352_quickpay_atomic_business_onboarding`
 
-The hosted migration ledger currently contains 21 migrations in total. No existing migration was re-applied during this work.
+The hosted migration ledger currently contains 22 migrations in total. No existing migration was re-applied during this work.
 
 ## Verification completed
 
