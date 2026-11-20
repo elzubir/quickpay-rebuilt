@@ -106,7 +106,7 @@ export async function getBusinessUser(request: Request): Promise<BusinessUserRes
 export function hasBusinessPermission(context: { membership: { role: string; permissions?: unknown } }, permission: string): boolean {
  if (context.membership.role === "owner" || context.membership.role === "admin") return true;
  const permissions = context.membership.permissions;
- return context.membership.role === "manager" && !!permissions && typeof permissions === "object" && (permissions as Record<string, unknown>)[permission] === true;
+ return (context.membership.role === "manager" || context.membership.role === "collector") && !!permissions && typeof permissions === "object" && (permissions as Record<string, unknown>)[permission] === true;
 }
 
 export async function getBusinessContext(request:Request):Promise<BusinessContextResult>{
