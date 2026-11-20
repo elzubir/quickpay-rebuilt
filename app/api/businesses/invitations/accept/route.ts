@@ -43,7 +43,7 @@ export async function POST(request: Request) {
     }
 
     const { error: memberError } = await db.from("business_members").upsert({
-      business_id: invite.business_id, user_id: user.id, role: "collector", active: true,
+      business_id: invite.business_id, user_id: user.id, role: "collector", active: false,
       permissions: invite.permissions || { "overview.view": true, "payments.view": true, "operations.view": true, "team.view": true },
       updated_at: new Date().toISOString()
     }, { onConflict: "business_id,user_id" });
@@ -57,6 +57,11 @@ export async function POST(request: Request) {
       pin_hash: null, pin_digest: null
     }, { onConflict: "id" });
     if (profileError) throw profileError;
+
+    const { error: activateError } = await db.from("business_members")
+      .update({ active: true, updated_at: new Date().toISOString() })
+      .eq("business_id", invite.business_id).eq("user_id", user.id);
+    if (activateError) throw activateError;
 
     const { error: acceptedError } = await db.from("business_invitations")
       .update({ status: "accepted", accepted_at: new Date().toISOString(), updated_at: new Date().toISOString() })
