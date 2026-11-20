@@ -1,10 +1,57 @@
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { supabaseAdmin } from "@/lib/supabase-admin";
-import { allocateCombinedRefund, getRefundStatus } from "@/lib/payment-ledger.mjs";
+
 
 export const runtime = "nodejs";
 const CAMPAIGN = "barcelona_espanyol_2027";
+
+async function persistRefundProjection(
+  db: ReturnType<typeof supabaseAdmin>,
+  paymentIntentId: string,
+  totalRefundPence: number,
+  metadata: Stripe.Metadata | null | undefined
+) {
+  const values = metadata || {};
+  const baseAmountPence = values.base_amount_pence === undefined ? 0 : Number(values.base_amount_pence);
+  const donationAmountPence = values.fundraiser_donation_pence === undefined ? 0 : Number(values.fundraiser_donation_pence);
+  if (!Number.isSafeInteger(totalRefundPence) || totalRefundPence < 0 ||
+      !Number.isSafeInteger(baseAmountPence) || baseAmountPence < 0 ||
+      !Number.isSafeInteger(donationAmountPence) || donationAmountPence < 0) {
+    throw new Error("Stripe refund allocation metadata is invalid.");
+  }
+
+  const isDirectFundraiser = values.fundraiser === CAMPAIGN && !values.base_amount_pence;
+  const { error } = await db.rpc("quickpay_apply_legacy_refund", {
+    p_payment_intent_id: paymentIntentId,
+    p_total_refund_pence: totalRefundPence,
+    p_base_amount_pence: baseAmountPence,
+    p_donation_amount_pence: donationAmountPence,
+    p_direct_fundraiser: isDirectFundraiser
+  });
+  if (error) throw error;
+}
+
+async function reconcileLatestChargeRefund(
+  stripe: Stripe,
+  db: ReturnType<typeof supabaseAdmin>,
+  paymentIntentId: string
+) {
+  const intent = await stripe.paymentIntents.retrieve(paymentIntentId, { expand: ["latest_charge"] });
+  let latestCharge: Stripe.Charge | null = null;
+  if (typeof intent.latest_charge === "string") {
+    latestCharge = await stripe.charges.retrieve(intent.latest_charge);
+  } else if (intent.latest_charge && typeof intent.latest_charge === "object") {
+    latestCharge = intent.latest_charge;
+  }
+
+  // A refund webhook can arrive before Checkout's completion webhook creates
+  // the local ledger rows. Re-read the provider's cumulative refund amount
+  // after the rows are inserted so the projection cannot miss that earlier event.
+  if (latestCharge && latestCharge.amount_refunded > 0) {
+    await persistRefundProjection(db, paymentIntentId, latestCharge.amount_refunded, intent.metadata);
+  }
+}
 
 export async function POST(request: Request) {
   const secret = process.env.STRIPE_SECRET_KEY;
@@ -135,6 +182,10 @@ export async function POST(request: Request) {
             if (donationError) throw donationError;
           }
         }
+
+        if (paymentIntentId) {
+          await reconcileLatestChargeRefund(stripe, db, paymentIntentId);
+        }
       }
     } else if (event.type === "charge.refunded") {
       const charge = event.data.object as Stripe.Charge;
@@ -143,56 +194,7 @@ export async function POST(request: Request) {
 
       if (paymentIntentId) {
         const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
-        const metadata = paymentIntent.metadata || {};
-        const isDirectFundraiser = metadata.fundraiser === CAMPAIGN && !metadata.base_amount_pence;
-
-        if (isDirectFundraiser) {
-          const { data, error } = await db.from("fundraising_contributions")
-            .select("amount_pence").eq("stripe_payment_intent_id", paymentIntentId).maybeSingle();
-          if (error) throw error;
-          if (data) {
-            const amount = Number(data.amount_pence);
-            const refunded = Math.min(amount, charge.amount_refunded);
-            const { error: updateError } = await db.from("fundraising_contributions").update({
-              status: getRefundStatus(amount, refunded),
-              refunded_pence: refunded,
-              updated_at: new Date().toISOString()
-            }).eq("stripe_payment_intent_id", paymentIntentId);
-            if (updateError) throw updateError;
-          }
-        } else {
-          const { data: payment, error: paymentReadError } = await db.from("payment_transactions")
-            .select("amount_pence").eq("stripe_payment_intent_id", paymentIntentId).maybeSingle();
-          if (paymentReadError) throw paymentReadError;
-
-          const { data: donation, error: donationReadError } = await db.from("fundraising_contributions")
-            .select("amount_pence").eq("stripe_payment_intent_id", paymentIntentId).maybeSingle();
-          if (donationReadError) throw donationReadError;
-
-          if (payment || donation) {
-            const baseAmount = Math.max(0, Number(payment?.amount_pence ?? metadata.base_amount_pence ?? 0));
-            const donationAmount = Math.max(0, Number(donation?.amount_pence ?? metadata.fundraiser_donation_pence ?? 0));
-            const allocation = allocateCombinedRefund(charge.amount_refunded, baseAmount, donationAmount);
-
-            if (payment) {
-              const { error: paymentUpdateError } = await db.from("payment_transactions").update({
-                status: getRefundStatus(baseAmount, allocation.baseRefundPence),
-                refunded_pence: allocation.baseRefundPence,
-                updated_at: new Date().toISOString()
-              }).eq("stripe_payment_intent_id", paymentIntentId);
-              if (paymentUpdateError) throw paymentUpdateError;
-            }
-
-            if (donation) {
-              const { error: donationUpdateError } = await db.from("fundraising_contributions").update({
-                status: getRefundStatus(donationAmount, allocation.donationRefundPence),
-                refunded_pence: allocation.donationRefundPence,
-                updated_at: new Date().toISOString()
-              }).eq("stripe_payment_intent_id", paymentIntentId);
-              if (donationUpdateError) throw donationUpdateError;
-            }
-          }
-        }
+        await persistRefundProjection(db, paymentIntentId, charge.amount_refunded, paymentIntent.metadata);
       }
     }
 
