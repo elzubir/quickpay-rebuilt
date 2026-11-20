@@ -41,6 +41,13 @@ export async function POST(request: Request) {
     if (existingError) throw existingError;
     if (existing) return NextResponse.json({ error: "An invitation is already pending for this email address." }, { status: 409 });
 
+    const hourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+    const { count: recentCount, error: rateError } = await context.db.from("business_invitations")
+      .select("id", { count: "exact", head: true })
+      .eq("business_id", context.business.id).gte("created_at", hourAgo);
+    if (rateError) throw rateError;
+    if ((recentCount || 0) >= 10) return NextResponse.json({ error: "This business has sent the maximum of 10 invitations in the last hour. Try again later." }, { status: 429 });
+
     const { data: invitation, error: insertError } = await context.db.from("business_invitations").insert({
       business_id: context.business.id, invited_by: context.user.id, invited_email: email,
       display_name: displayName, job_title: jobTitle || null, phone: phone || null,
