@@ -59,7 +59,7 @@ export async function PATCH(request: Request) {
     };
     const staffId = typeof body.staffId === "string" ? body.staffId.trim() : "";
     if (!staffId) return NextResponse.json({ error: "Choose a staff member." }, { status: 400 });
-    if (body.restore === true || body.resetPin === true) return NextResponse.json({ error: "PIN reset and restoration have been retired. Invite the person again using their verified email account." }, { status: 410 });
+    if (body.resetPin === true) return NextResponse.json({ error: "PIN resets have been retired. Staff sign in with their verified QuickPay account." }, { status: 410 });
 
     const { data: member, error: lookupError } = await context.db.from("staff_profiles")
       .select("id,username,display_name,role,removed_at").eq("id", staffId)
@@ -100,13 +100,11 @@ export async function PATCH(request: Request) {
     let temporaryPin: string | null = null;
     if (body.restore === true) {
       if (!member.removed_at) return NextResponse.json({ error: "This staff member is not removed." }, { status: 409 });
-      const generated = await generateUniquePin(context);
-      temporaryPin = generated.pin;
       update.active = true;
       update.removed_at = null;
       update.removed_by = null;
-      update.pin_hash = hashPin(generated.pin);
-      update.pin_digest = generated.digest;
+      update.pin_hash = null;
+      update.pin_digest = null;
       update.pin_updated_at = new Date().toISOString();
       hasChanges = true;
     }
