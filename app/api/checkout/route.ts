@@ -50,7 +50,10 @@ export async function POST(request: Request) {
       payment_intent_data: { metadata: { quickpay_checkout: "legacy", reference, staff_id: staffId || "", base_amount_pence: String(basePence), fundraiser_donation_pence: String(donationPence), fundraiser: donationPence > 0 ? "barcelona_espanyol_2027" : "" } },
       billing_address_collection: "auto",
       phone_number_collection: { enabled: false },
-      automatic_tax: { enabled: true },
+      // Keep automatic tax disabled until the tax amount is explicitly modelled
+      // in the ledger. The verified webhook intentionally requires service +
+      // donation metadata to equal Stripe's final Checkout total.
+      automatic_tax: { enabled: false },
       submit_type: "auto",
       line_items: lineItems
     }, { idempotencyKey });

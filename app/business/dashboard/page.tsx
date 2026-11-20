@@ -998,7 +998,7 @@ export default function BusinessDashboardPage() {
                         <span className="qph-transaction-icon"><Receipt size={17}/></span>
                         <div className="qph-transaction-detail"><strong>{payment.reference||"Service payment"}</strong><small>{payment.staffName} · {payment.customerEmail||"No receipt email"}</small></div>
                         <strong className="qph-transaction-amount">{currency(payment.totalAmountPence)}</strong>
-                        <span className={`qph-transaction-state ${payment.status==="paid"?"paid":payment.status==="refunded"?"refunded":"pending"}`}>{payment.status.replace("_"," ")}</span>
+                        <span className={`qph-transaction-state ${payment.status==="paid"?"paid":payment.status==="partially_refunded"||payment.status==="refunded"?"refunded":"pending"}`}>{payment.status.replace("_"," ")}</span>
                       </div>)}
                     </div> : <div className="qph-inline-empty"><strong>Nothing here yet</strong><span>Confirmed transactions will appear here after payment activation.</span></div>}
                   </section>
@@ -1129,14 +1129,14 @@ export default function BusinessDashboardPage() {
                 {payments.length===0 ? <div className="qp-empty-state"><Receipt size={25}/><strong>No payments recorded yet</strong><span>Payments will appear here after the business payment provider is connected and verified.</span></div> : <>
                   <div className="qp-payment-filters">
                     <input value={paymentSearch} onChange={e=>setPaymentSearch(e.target.value)} placeholder="Search reference, staff or email…" aria-label="Search payments"/>
-                    <select value={paymentStatusFilter} onChange={e=>setPaymentStatusFilter(e.target.value)} aria-label="Filter payment status"><option value="all">All statuses</option><option value="paid">Paid</option><option value="refunded">Refunded</option><option value="payment_failed">Failed</option></select>
+                    <select value={paymentStatusFilter} onChange={e=>setPaymentStatusFilter(e.target.value)} aria-label="Filter payment status"><option value="all">All statuses</option><option value="paid">Paid</option><option value="partially_refunded">Partially refunded</option><option value="refunded">Refunded</option><option value="payment_failed">Failed</option></select>
                     <select value={paymentRange} onChange={e=>setPaymentRange(e.target.value)} aria-label="Filter payment date"><option value="all">All dates</option><option value="7d">Last 7 days</option><option value="30d">Last 30 days</option></select>
                   </div>
                   <div className="qp-table-wrap"><table className="qp-payments-table"><thead><tr><th>Payment</th><th>Staff member</th><th>Subtotal</th><th>Tax</th><th>Total</th><th>Status</th><th>Date</th></tr></thead><tbody>
                     {filteredPayments.map(payment=><tr key={payment.id}>
                       <td><strong>{payment.reference || "Service payment"}</strong><small>{payment.customerEmail || "No receipt email"}</small></td>
                       <td>{payment.staffName}</td><td>{currency(payment.subtotalPence)}</td><td>{currency(payment.taxAmountPence)}</td><td><strong>{currency(payment.totalAmountPence)}</strong></td>
-                      <td><span className={"qp-payment-status "+(payment.status==="paid"?"paid":payment.status==="refunded"?"refunded":"pending")}>{payment.status.replace("_"," ")}</span></td>
+                      <td><span className={"qp-payment-status "+(payment.status==="paid"?"paid":payment.status==="partially_refunded"||payment.status==="refunded"?"refunded":"pending")}>{payment.status.replace("_"," ")}</span></td>
                       <td>{new Date(payment.paidAt || payment.createdAt).toLocaleDateString("en-GB")}</td>
                     </tr>)}
                   </tbody></table></div>

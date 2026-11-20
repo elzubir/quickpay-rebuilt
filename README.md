@@ -17,15 +17,24 @@ The source of truth is this GitHub repository, and **Vercel is the hosting and d
 
 ## Database setup
 
-The linked QuickPay Supabase project is the current reference environment. Its recorded migration history includes the original staff/payment schema and later compatibility migrations. The repository currently does **not** contain a complete blank-project bootstrap: `supabase/schema.sql` is not present, and several historical migrations recorded in the live database are not in the repository. Do not use this repository alone to provision a brand-new Supabase project yet.
+The repository contains `supabase/schema.sql`, but it is a **partial historical snapshot, not a verified blank-project bootstrap**. The linked Supabase project currently has 22 public tables; the snapshot only defines 15 and omits later developer-audit/content/feedback, device-session, rate-limit and Stripe webhook tables, along with some later-added columns and function definitions. Its header now explicitly warns against using it alone to provision a new project.
 
-For the existing linked project, apply only new forward migrations after reviewing their matching migration-history version. The multi-business foundation migration is:
+The live Supabase migration history currently contains 22 recorded migrations. Four historical migrations present in the live project are not currently tracked in the repository:
+
+- `20261024211949_quickpay_staff_payment_schema`
+- `20261026150857_pin_only_staff_auth_compat`
+- `20261026151326_pin_digest_index`
+- `20261026201436_create_barcelona_fundraising_contributions`
+
+Do not invent or re-run these historical migrations. Recover their reviewed source or produce a verified, consolidated baseline, then test it against a completely empty development database before declaring fresh-project setup supported.
+
+For the existing linked project, apply only new forward migrations after checking the hosted migration ledger. Every GitHub migration filename must match the corresponding recorded Supabase version. Never reapply an already-recorded migration. The multi-business foundation migration is:
 
 `supabase/migrations/20261114164344_multi_business_foundation.sql`
 
 It creates business workspaces, memberships, locations, payment-provider account records, tax settings and unique staff QR codes. It adds tenant and tax columns to the existing staff, QR-scan and payment-ledger tables without deleting existing records.
 
-**Outstanding foundation task:** export and commit a reviewed baseline schema plus the missing historical migration files, then verify that a clean empty database can be provisioned from the repository alone.
+**Outstanding foundation task:** restore migration parity or produce an authoritative reviewed baseline, then prove that an empty Supabase development database can be provisioned from GitHub alone. The current snapshot is not suitable for that test.
 
 ## Payment and tax activation status
 
@@ -58,18 +67,45 @@ Never expose a Supabase service-role key or Stripe secret in browser code or a `
 2. Run `npm install`, then `npm run dev`.
 3. Run `npm run test:unit`, `npm run typecheck` and `npm run build` before merging.
 
-Before live payments, complete provider onboarding, webhook reconciliation, partial-refund handling, rate limiting, abuse controls, monitoring, audit logging, accessibility/security review and the appropriate legal/compliance review.
+Before live payments, complete eligible platform ownership and provider onboarding, the approved Connect charge/responsibility model, connected-account webhook and reconciliation, tested refunds/disputes, rate limits and abuse controls, monitoring, audit logging, accessibility/security review and the appropriate legal/compliance review.
 
 
 ## Webhook and refund reliability
 
 - Verified Stripe webhook deliveries are recorded in `quickpay_stripe_webhook_events` using the provider event ID as the idempotency key.
+- A database RPC atomically claims each event with an expiring lease. A concurrent delivery cannot claim the same live lease; failed and abandoned deliveries can be reclaimed, and only the current lease owner can finish an event.
+- Cumulative refunds are projected through a single database transaction that locks both related ledger rows and uses monotonic refund amounts. This prevents an older out-of-order Stripe refund snapshot from reducing a previously recorded refund. After Checkout ledger creation, the handler re-reads the provider's latest charge refund state to cover a refund event that arrived before the payment record existed.
 - Completed/ignored deliveries are acknowledged on retry; failed deliveries remain retryable and store a bounded diagnostic message.
 - The legacy platform webhook explicitly ignores connected-account events. A separate Connect webhook and connected-account reconciliation flow must be implemented before Connect payments are enabled.
 - Refund accounting is stored in integer pence and distinguishes paid, partially refunded and fully refunded states. Combined legacy checkout refunds are allocated to the service payment first and then the optional fundraiser contribution.
+- Financial, customer, staff and dashboard summary functions include partially refunded payments as settled transactions and calculate net value after refunds. The staff payment-summary RPC has its own unique name; it no longer overloads the zero-argument platform summary.
 - The database enforces refund bounds and uniqueness of non-null payment-intent references for the legacy payment ledger.
 - Run `npm run test:unit`, `npm run typecheck`, and `npm run build` before merging.
 
 ## Production activation gates
 
 Do not enable live merchant payments until an eligible platform legal entity and Stripe Connect configuration have been approved, the charge/responsibility model is confirmed, connected-account onboarding and webhook handling are implemented, refund/dispute flows are tested, tenant isolation and RLS grants are reviewed, and end-to-end tests pass in Stripe test mode. This repository does not itself establish regulatory authorisation or replace legal, tax, or payment-provider review.
+
+
+## Database regression tests
+
+Four rollback-only SQL integration tests are included:
+
+- `tests/webhook-claim-rpc.sql` checks initial claims, simultaneous duplicate blocking, stale lease rejection, failed-event retry, terminal acknowledgements and recovery of expired leases.
+- `tests/payment-summary-partial-refund.sql` checks that a £10 payment with a £2.50 refund remains a settled transaction and contributes £7.50 net to the relevant summaries.
+- `tests/refund-projection-monotonic.sql` checks service-first allocation, direct fundraiser refunds, and that stale cumulative refund snapshots cannot reduce either ledger.
+- `tests/atomic-business-onboarding.sql` verifies that a workspace, owner membership, tax profile, default location and audit entry are created as one transaction.
+
+Run these only against a development/test database with a privileged database role. All four scripts wrap synthetic writes in a transaction and roll them back. The matching logic has also been exercised against the linked database during this hardening pass.
+
+## Legacy checkout tax safety
+
+The legacy service checkout currently has Stripe automatic tax explicitly disabled. Its current ledger metadata accounts for the service amount and optional fundraiser amount, but does not yet allocate a tax component. Keeping automatic tax disabled prevents Stripe's final total from exceeding the amounts the webhook can independently verify. Do not enable automatic tax until the tax amount, tax behavior, payment ledger projection, refund allocation and customer receipt have been implemented and tested together.
+
+## Dependency reproducibility
+
+The repository currently has no npm lockfile. CI therefore uses `npm install` rather than `npm ci`; transitive dependency resolution is not yet fully reproducible. Commit a reviewed `package-lock.json` before treating dependency installation as fully deterministic. Do not generate a placeholder lockfile.
+
+## Atomic business onboarding
+
+Business workspace creation now runs through `quickpay_create_business_workspace`, which creates the business, owner membership, default UK tax settings, main location and audit event in one database transaction. This prevents a partially provisioned workspace if any dependent insert fails. The API authenticates the owner first and the database function is executable only by `service_role`.

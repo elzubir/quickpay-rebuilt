@@ -1,4 +1,8 @@
--- QuickPay schema for a fresh Supabase project. The PIN-auth migration also upgrades the existing QuickPay schema safely.
+-- QUICKPAY DATABASE SNAPSHOT — NOT A VERIFIED BLANK-PROJECT BOOTSTRAP.
+-- This file is a partial historical snapshot and does not include all tables, columns,
+-- functions, indexes, storage settings, or session/webhook migrations in the live project.
+-- Do not use it alone to provision a new environment. See README.md and the migration
+-- history; a clean-database bootstrap test is still required.
 create extension if not exists pgcrypto;
 
 create table if not exists public.staff_profiles (
@@ -26,7 +30,7 @@ create table if not exists public.payment_transactions (
   stripe_payment_intent_id text,
   amount_pence bigint not null check (amount_pence > 0),
   currency text not null default 'gbp' check (currency = 'gbp'),
-  status text not null check (status in ('paid', 'refunded', 'payment_failed')),
+  status text not null check (status in ('paid', 'partially_refunded', 'refunded', 'payment_failed')),
   reference text,
   staff_id uuid references public.staff_profiles(id) on delete set null,
   customer_email text,
@@ -353,14 +357,14 @@ set search_path = ''
 as $$
   select
     count(*)::bigint,
-    count(*) filter (where status in ('paid','refunded'))::bigint,
+    count(*) filter (where status in ('paid','partially_refunded','refunded'))::bigint,
     coalesce(sum(case when total_amount_pence > 0 then total_amount_pence else amount_pence end)
-      filter (where status in ('paid','refunded')), 0)::bigint,
-    coalesce(sum(refunded_pence) filter (where status in ('paid','refunded')), 0)::bigint,
-    coalesce(sum(tax_amount_pence) filter (where status in ('paid','refunded')), 0)::bigint,
+      filter (where status in ('paid','partially_refunded','refunded')), 0)::bigint,
+    coalesce(sum(refunded_pence) filter (where status in ('paid','partially_refunded','refunded')), 0)::bigint,
+    coalesce(sum(tax_amount_pence) filter (where status in ('paid','partially_refunded','refunded')), 0)::bigint,
     (coalesce(sum(case when total_amount_pence > 0 then total_amount_pence else amount_pence end)
-      filter (where status in ('paid','refunded')), 0)
-     - coalesce(sum(refunded_pence) filter (where status in ('paid','refunded')), 0))::bigint
+      filter (where status in ('paid','partially_refunded','refunded')), 0)
+     - coalesce(sum(refunded_pence) filter (where status in ('paid','partially_refunded','refunded')), 0))::bigint
   from public.payment_transactions
   where business_id = p_business_id;
 $$;
@@ -384,7 +388,7 @@ as $$
     lower(customer_email) as customer_email,
     count(*)::bigint,
     coalesce(sum(case when total_amount_pence > 0 then total_amount_pence else amount_pence end)
-      filter (where status in ('paid','refunded')), 0)::bigint,
+      filter (where status in ('paid','partially_refunded','refunded')), 0)::bigint,
     coalesce(sum(refunded_pence), 0)::bigint,
     max(paid_at)
   from public.payment_transactions

@@ -82,28 +82,29 @@ export async function POST(request: Request) {
     });
     if (createError || !created.user) throw createError || new Error("Staff login could not be created.");
     const staffId = created.user.id;
-    const { error: profileError } = await context.db.from("staff_profiles").insert({
-      id: staffId, username: staffLoginId, email: email || null,
-      display_name: displayName, phone: phone || null, job_title: jobTitle || null,
-      role: "staff", active: true, business_id: context.business.id,
-      business_location_id: locationId || null, pin_hash: hashPin(pin), pin_digest: pinDigest
-    });
-    if (profileError) {
-      await context.db.auth.admin.deleteUser(staffId);
-      throw profileError;
-    }
     const publicToken = randomBytes(32).toString("hex");
-    const { error: qrError } = await context.db.from("staff_qr_codes").insert({
-      business_id: context.business.id, staff_id: staffId, public_token: publicToken, active: true
+    const { data: staffResult, error: staffRecordError } = await context.db.rpc("quickpay_create_business_staff", {
+      p_business_id: context.business.id,
+      p_staff_user_id: staffId,
+      p_actor_user_id: context.user.id,
+      p_username: staffLoginId,
+      p_email: email || null,
+      p_display_name: displayName,
+      p_phone: phone || null,
+      p_job_title: jobTitle || null,
+      p_location_id: locationId || null,
+      p_pin_hash: hashPin(pin),
+      p_pin_digest: pinDigest,
+      p_public_token: publicToken
     });
-    if (qrError) {
-      await context.db.from("staff_profiles").delete().eq("id", staffId);
-      await context.db.auth.admin.deleteUser(staffId);
-      throw qrError;
+    if (staffRecordError || !staffResult) {
+      const { error: cleanupError } = await context.db.auth.admin.deleteUser(staffId);
+      if (cleanupError) {
+        console.error("business_staff_auth_cleanup_error", cleanupError.message);
+      }
+      throw staffRecordError || new Error("Staff records were not returned.");
     }
-    return NextResponse.json({
-      staff: { id: staffId, username: staffLoginId, display_name: displayName, email: email || null, phone: phone || null, job_title: jobTitle || null, business_location_id: locationId || null, active: true, qr: { public_token: publicToken, active: true } }
-    }, { status: 201 });
+    return NextResponse.json(staffResult, { status: 201 });
   } catch (error) {
     console.error("business_staff_create_error", error instanceof Error ? error.message : "unknown");
     return NextResponse.json({ error: "Could not create this staff account. Check the business database setup and try again." }, { status: 500 });
@@ -223,42 +224,23 @@ export async function PATCH(request: Request) {
     }
     if (!hasChanges) return NextResponse.json({ error: "There are no staff changes to save." }, { status: 400 });
 
-    const { error: updateError } = await context.db.from("staff_profiles").update(update)
-      .eq("id", staffId).eq("business_id", context.business.id);
-    if (updateError) throw updateError;
-
-    const mustRevokeSessions = typeof body.active === "boolean" || body.remove === true || body.restore === true || body.resetPin === true;
-    if (mustRevokeSessions) {
-      const { error: sessionRevokeError } = await context.db.from("quickpay_staff_sessions")
-        .update({ revoked_at: new Date().toISOString(), revoked_reason: body.remove === true ? "staff_removed" : body.restore === true ? "staff_restored" : body.resetPin === true ? "passcode_reset" : "staff_access_changed" })
-        .eq("staff_profile_id", staffId).is("revoked_at", null);
-      if (sessionRevokeError) throw sessionRevokeError;
-    }
-
-    if (typeof body.active === "boolean" || body.remove === true || body.restore === true) {
-      const qrActive = body.remove === true ? false : body.restore === true ? true : body.active as boolean;
-      const { error: qrUpdateError } = await context.db.from("staff_qr_codes")
-        .update({ active: qrActive, updated_at: new Date().toISOString() })
-        .eq("staff_id", staffId).eq("business_id", context.business.id);
-      if (qrUpdateError) throw qrUpdateError;
-    }
     const action = body.remove === true ? "staff.removed" :
       body.restore === true ? "staff.restored" :
       body.resetPin === true ? "staff.passcode_reset" : "staff.updated";
-    const { error: auditError } = await context.db.from("business_audit_logs").insert({
-      business_id: context.business.id,
-      actor_user_id: context.user.id,
-      action,
-      target_type: "staff",
-      target_id: staffId,
-      details: { fields: Object.keys(body).filter(key => key !== "staffId" && key !== "resetPin"), passcodeReset: body.resetPin === true }
+
+    const { data: updatedStaff, error: updateError } = await context.db.rpc("quickpay_update_business_staff", {
+      p_business_id: context.business.id,
+      p_staff_id: staffId,
+      p_actor_user_id: context.user.id,
+      p_patch: update,
+      p_action: action
     });
-    if (auditError) throw auditError;
+    if (updateError || !updatedStaff) throw updateError || new Error("Staff update returned no result.");
 
     return NextResponse.json({
       ok: true,
-      displayName: member.display_name,
-      username: member.username,
+      displayName: updatedStaff.display_name || member.display_name,
+      username: updatedStaff.username || member.username,
       ...(temporaryPin ? { temporaryPin } : {})
     });
   } catch (error) {
