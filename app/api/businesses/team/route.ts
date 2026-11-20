@@ -70,6 +70,12 @@ export async function PATCH(request: Request) {
     const staffId = typeof body.staffId === "string" ? body.staffId.trim() : "";
     if (!staffId) return NextResponse.json({ error: "Choose a staff member." }, { status: 400 });
     if (body.resetPin === true) return NextResponse.json({ error: "PIN resets have been retired. Staff sign in with their verified QuickPay account." }, { status: 410 });
+    if (body.restore === true) {
+      const { data: existingMembership, error: membershipLookupError } = await context.db.from("business_members")
+        .select("role").eq("business_id", context.business.id).eq("user_id", staffId).maybeSingle();
+      if (membershipLookupError) throw membershipLookupError;
+      if (existingMembership?.role !== "collector") return NextResponse.json({ error: "This is a legacy PIN-only profile and cannot be restored with the new sign-in. Send a fresh invitation to a new email address." }, { status: 409 });
+    }
 
     const { data: member, error: lookupError } = await context.db.from("staff_profiles")
       .select("id,username,display_name,role,removed_at").eq("id", staffId)
