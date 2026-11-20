@@ -97,6 +97,10 @@ Two rollback-only SQL integration tests are included:
 
 Run these only against a development/test database with a privileged database role. Both scripts wrap synthetic writes in a transaction and roll them back. The matching logic has also been exercised against the linked database during this hardening pass.
 
+## Legacy checkout tax safety
+
+The legacy service checkout currently has Stripe automatic tax explicitly disabled. Its current ledger metadata accounts for the service amount and optional fundraiser amount, but does not yet allocate a tax component. Keeping automatic tax disabled prevents Stripe's final total from exceeding the amounts the webhook can independently verify. Do not enable automatic tax until the tax amount, tax behavior, payment ledger projection, refund allocation and customer receipt have been implemented and tested together.
+
 ## Dependency reproducibility
 
 The repository currently has no npm lockfile. CI therefore uses `npm install` rather than `npm ci`; transitive dependency resolution is not yet fully reproducible. Commit a reviewed `package-lock.json` before treating dependency installation as fully deterministic. Do not generate a placeholder lockfile.
