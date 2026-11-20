@@ -23,6 +23,16 @@ export async function GET(request: Request) {
   const context = await getBusinessContext(request);
   if (!context.ok) return context.error;
   if (!hasBusinessPermission(context, "team.view")) return NextResponse.json({ error: "You do not have permission to view the staff directory." }, { status: 403 });
+  if (context.membership.role === "collector") {
+    const [selfResult, selfQrResult] = await Promise.all([
+      context.db.from("staff_profiles").select("id,username,display_name,email,phone,job_title,active,created_at,business_location_id,removed_at")
+        .eq("business_id", context.business.id).eq("id", context.user.id).maybeSingle(),
+      context.db.from("staff_qr_codes").select("staff_id,public_token,active,created_at")
+        .eq("business_id", context.business.id).eq("staff_id", context.user.id).maybeSingle()
+    ]);
+    if (selfResult.error || selfQrResult.error) return NextResponse.json({ error: "Unable to load your staff profile." }, { status: 500 });
+    return NextResponse.json({ staff: selfResult.data ? [{ ...selfResult.data, location_name: null, qr: selfQrResult.data || null }] : [] });
+  }
   const [staffResult, qrResult, locationResult] = await Promise.all([
     context.db.from("staff_profiles")
       .select("id,username,display_name,email,phone,job_title,active,created_at,business_location_id,removed_at")
