@@ -173,8 +173,8 @@ export async function PATCH(request: Request) {
     });
     if (updateError || !updatedStaff) throw updateError || new Error("Staff update returned no result.");
 
-    if (body.remove === true || typeof body.active === "boolean") {
-      const memberActive = body.remove === true ? false : body.active === true;
+    if (body.remove === true || body.restore === true || typeof body.active === "boolean") {
+      const memberActive = body.remove === true ? false : body.restore === true ? true : body.active === true;
       const { error: membershipError } = await context.db.from("business_members")
         .update({ active: memberActive, updated_at: new Date().toISOString() })
         .eq("business_id", context.business.id).eq("user_id", staffId);
