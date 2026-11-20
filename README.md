@@ -89,13 +89,13 @@ Do not enable live merchant payments until an eligible platform legal entity and
 
 ## Database regression tests
 
-Two rollback-only SQL integration tests are included:
+Three rollback-only SQL integration tests are included:
 
 - `tests/webhook-claim-rpc.sql` checks initial claims, simultaneous duplicate blocking, stale lease rejection, failed-event retry, terminal acknowledgements and recovery of expired leases.
 - `tests/payment-summary-partial-refund.sql` checks that a £10 payment with a £2.50 refund remains a settled transaction and contributes £7.50 net to the relevant summaries.
 - `tests/refund-projection-monotonic.sql` checks service-first allocation, direct fundraiser refunds, and that stale cumulative refund snapshots cannot reduce either ledger.
 
-Run these only against a development/test database with a privileged database role. Both scripts wrap synthetic writes in a transaction and roll them back. The matching logic has also been exercised against the linked database during this hardening pass.
+Run these only against a development/test database with a privileged database role. All three scripts wrap synthetic writes in a transaction and roll them back. The matching logic has also been exercised against the linked database during this hardening pass.
 
 ## Legacy checkout tax safety
 
