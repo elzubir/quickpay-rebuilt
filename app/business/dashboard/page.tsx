@@ -1136,7 +1136,7 @@ export default function BusinessDashboardPage() {
                     {filteredPayments.map(payment=><tr key={payment.id}>
                       <td><strong>{payment.reference || "Service payment"}</strong><small>{payment.customerEmail || "No receipt email"}</small></td>
                       <td>{payment.staffName}</td><td>{currency(payment.subtotalPence)}</td><td>{currency(payment.taxAmountPence)}</td><td><strong>{currency(payment.totalAmountPence)}</strong></td>
-                      <td><span className={"qp-payment-status "+(payment.status==="paid"?"paid":payment.status==="refunded"?"refunded":"pending")}>{payment.status.replace("_"," ")}</span></td>
+                      <td><span className={"qp-payment-status "+(payment.status==="paid"?"paid":payment.status==="partially_refunded"||payment.status==="refunded"?"refunded":"pending")}>{payment.status.replace("_"," ")}</span></td>
                       <td>{new Date(payment.paidAt || payment.createdAt).toLocaleDateString("en-GB")}</td>
                     </tr>)}
                   </tbody></table></div>
