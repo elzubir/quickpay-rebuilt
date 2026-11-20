@@ -19,7 +19,7 @@ The source of truth is this GitHub repository, and **Vercel is the hosting and d
 
 The repository contains `supabase/schema.sql`, but it is a **partial historical snapshot, not a verified blank-project bootstrap**. The linked Supabase project currently has 22 public tables; the snapshot only defines 15 and omits later developer-audit/content/feedback, device-session, rate-limit and Stripe webhook tables, along with some later-added columns and function definitions. Its header now explicitly warns against using it alone to provision a new project.
 
-The live Supabase migration history contains 19 recorded migrations. Four historical migrations present in the live project are not currently tracked in the repository:
+The live Supabase migration history currently contains 20 recorded migrations. Four historical migrations present in the live project are not currently tracked in the repository:
 
 - `20261024211949_quickpay_staff_payment_schema`
 - `20261026150857_pin_only_staff_auth_compat`
@@ -74,6 +74,7 @@ Before live payments, complete eligible platform ownership and provider onboardi
 
 - Verified Stripe webhook deliveries are recorded in `quickpay_stripe_webhook_events` using the provider event ID as the idempotency key.
 - A database RPC atomically claims each event with an expiring lease. A concurrent delivery cannot claim the same live lease; failed and abandoned deliveries can be reclaimed, and only the current lease owner can finish an event.
+- Cumulative refunds are projected through a single database transaction that locks both related ledger rows and uses monotonic refund amounts. This prevents an older out-of-order Stripe refund snapshot from reducing a previously recorded refund. After Checkout ledger creation, the handler re-reads the provider's latest charge refund state to cover a refund event that arrived before the payment record existed.
 - Completed/ignored deliveries are acknowledged on retry; failed deliveries remain retryable and store a bounded diagnostic message.
 - The legacy platform webhook explicitly ignores connected-account events. A separate Connect webhook and connected-account reconciliation flow must be implemented before Connect payments are enabled.
 - Refund accounting is stored in integer pence and distinguishes paid, partially refunded and fully refunded states. Combined legacy checkout refunds are allocated to the service payment first and then the optional fundraiser contribution.
@@ -92,6 +93,7 @@ Two rollback-only SQL integration tests are included:
 
 - `tests/webhook-claim-rpc.sql` checks initial claims, simultaneous duplicate blocking, stale lease rejection, failed-event retry, terminal acknowledgements and recovery of expired leases.
 - `tests/payment-summary-partial-refund.sql` checks that a £10 payment with a £2.50 refund remains a settled transaction and contributes £7.50 net to the relevant summaries.
+- `tests/refund-projection-monotonic.sql` checks service-first allocation, direct fundraiser refunds, and that stale cumulative refund snapshots cannot reduce either ledger.
 
 Run these only against a development/test database with a privileged database role. Both scripts wrap synthetic writes in a transaction and roll them back. The matching logic has also been exercised against the linked database during this hardening pass.
 
