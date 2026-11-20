@@ -18,7 +18,7 @@ export async function GET(request: Request) {
   const status = url.searchParams.get("status") || "all";
   const range = url.searchParams.get("range") || "all";
   const search = (url.searchParams.get("search") || "").trim().toLowerCase();
-  if (!["all", "paid", "refunded", "payment_failed"].includes(status) || !["all", "7d", "30d"].includes(range)) {
+  if (!["all", "paid", "partially_refunded", "refunded", "payment_failed"].includes(status) || !["all", "7d", "30d"].includes(range)) {
     return NextResponse.json({ error: "Invalid export filters." }, { status: 400 });
   }
 
