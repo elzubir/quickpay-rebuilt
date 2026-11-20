@@ -174,6 +174,19 @@ export async function PATCH(request: Request) {
       body.restore === true ? "staff.restored" :
       body.resetPin === true ? "staff.passcode_reset" : "staff.updated";
 
+    const shouldDeactivate = body.remove === true || body.active === false;
+    const shouldActivate = body.restore === true || body.active === true;
+    if (shouldDeactivate) {
+      const { error: membershipError } = await context.db.from("business_members")
+        .update({ active: false, updated_at: new Date().toISOString() })
+        .eq("business_id", context.business.id).eq("user_id", staffId);
+      if (membershipError) throw membershipError;
+      const { error: sessionError } = await context.db.from("quickpay_business_sessions")
+        .update({ revoked_at: new Date().toISOString(), revoked_reason: "business_access_removed" })
+        .eq("business_id", context.business.id).eq("user_id", staffId).is("revoked_at", null);
+      if (sessionError) throw sessionError;
+    }
+
     const { data: updatedStaff, error: updateError } = await context.db.rpc("quickpay_update_business_staff", {
       p_business_id: context.business.id,
       p_staff_id: staffId,
@@ -183,18 +196,11 @@ export async function PATCH(request: Request) {
     });
     if (updateError || !updatedStaff) throw updateError || new Error("Staff update returned no result.");
 
-    if (body.remove === true || body.restore === true || typeof body.active === "boolean") {
-      const memberActive = body.remove === true ? false : body.restore === true ? true : body.active === true;
+    if (shouldActivate) {
       const { error: membershipError } = await context.db.from("business_members")
-        .update({ active: memberActive, updated_at: new Date().toISOString() })
+        .update({ active: true, updated_at: new Date().toISOString() })
         .eq("business_id", context.business.id).eq("user_id", staffId);
       if (membershipError) throw membershipError;
-      if (!memberActive) {
-        const { error: sessionError } = await context.db.from("quickpay_business_sessions")
-          .update({ revoked_at: new Date().toISOString(), revoked_reason: "business_access_removed" })
-          .eq("business_id", context.business.id).eq("user_id", staffId).is("revoked_at", null);
-        if (sessionError) throw sessionError;
-      }
     }
 
     return NextResponse.json({
