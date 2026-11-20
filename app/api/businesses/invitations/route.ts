@@ -11,6 +11,7 @@ export async function GET(request: Request) {
   const context = await getBusinessContext(request);
   if (!context.ok) return context.error;
   if (!hasBusinessPermission(context, "team.view")) return NextResponse.json({ error: "You do not have permission to view team access." }, { status: 403 });
+  if (!["owner", "admin"].includes(context.membership.role)) return NextResponse.json({ invitations: [] });
   const { data, error } = await context.db.from("business_invitations")
     .select("id,invited_email,display_name,job_title,status,expires_at,created_at")
     .eq("business_id", context.business.id).eq("status", "pending")
