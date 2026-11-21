@@ -28,7 +28,7 @@ export async function POST(request: Request, context: { params: Promise<{ paymen
     if (paymentError) throw paymentError;
     if (!payment) return NextResponse.json({ error: "Payment not found in this business." }, { status: 404 });
 
-    if (payment.provider !== "stripe" || payment.livemode === true) {
+    if (payment.provider !== "stripe" || payment.provider_livemode === true) {
       return NextResponse.json({ error: "This payment is not eligible for a test-mode QuickPay refund." }, { status: 409 });
     }
     const providerAccountId = payment.provider_account_id || "";
