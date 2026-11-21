@@ -33,6 +33,7 @@ export async function POST(request: Request, context: { params: Promise<{ token:
   try {
     const body = await request.json().catch(() => ({})) as {
       amount?: unknown;
+      tipAmount?: unknown;
       customerEmail?: unknown;
     };
     const customerEmail = typeof body.customerEmail === "string"
@@ -49,7 +50,7 @@ export async function POST(request: Request, context: { params: Promise<{ token:
     }
 
     const { data: link, error: linkError } = await db.from("business_payment_links")
-      .select("id,business_id,title,description,amount_mode,amount_pence,minimum_amount_pence,maximum_amount_pence,currency,expires_at,active")
+      .select("id,business_id,title,description,amount_mode,amount_pence,minimum_amount_pence,maximum_amount_pence,currency,allow_tips,expires_at,active")
       .eq("public_token", token).eq("active", true).maybeSingle();
     if (linkError || !link || (link.expires_at && new Date(link.expires_at).getTime() < Date.now())) {
       return NextResponse.json({ error: "This payment link is unavailable or has expired." }, { status: 404 });
@@ -95,6 +96,17 @@ export async function POST(request: Request, context: { params: Promise<{ token:
       return NextResponse.json({ error: "This payment link has an invalid amount." }, { status: 409 });
     }
 
+    const requestedTip = typeof body.tipAmount === "string" || typeof body.tipAmount === "number"
+      ? Number(body.tipAmount) : 0;
+    if (!Number.isFinite(requestedTip) || requestedTip < 0 || Math.round(requestedTip * 100) !== requestedTip * 100) {
+      return NextResponse.json({ error: "Enter a valid tip amount or leave it at zero." }, { status: 400 });
+    }
+    const tipAmountPence = link.allow_tips === true ? Math.round(requestedTip * 100) : 0;
+    if (tipAmountPence < 0 || tipAmountPence > 1_000_000 || amountPence + tipAmountPence > 1_000_000) {
+      return NextResponse.json({ error: "The total payment, including any tip, cannot exceed £10,000." }, { status: 400 });
+    }
+    const totalAmountPence = amountPence + tipAmountPence;
+
     const secret = getStripeConnectSecret();
     const paymentProvider = createStripePaymentProvider(secret, provider.provider_account_id);
     const site = appBaseUrl();
@@ -107,11 +119,13 @@ export async function POST(request: Request, context: { params: Promise<{ token:
       link_id: link.id,
       link_title: link.title,
       staff_id: "",
+      base_amount_pence: String(amountPence),
+      tip_amount_pence: String(tipAmountPence),
       reference: link.title
     };
 
     const session = await paymentProvider.createHostedCheckout({
-      amountPence,
+      amountPence: totalAmountPence,
       currency: "gbp",
       businessName: businessResult.data.name,
       reference: link.title,
@@ -129,7 +143,10 @@ export async function POST(request: Request, context: { params: Promise<{ token:
       provider_account_id: provider.provider_account_id,
       provider_checkout_id: session.checkoutId,
       provider_payment_id: session.paymentId,
-      amount_pence: amountPence,
+      payment_link_id: link.id,
+      amount_pence: totalAmountPence,
+      base_amount_pence: amountPence,
+      tip_amount_pence: tipAmountPence,
       currency: "gbp",
       reference: link.title,
       status: "created",
