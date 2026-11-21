@@ -1026,6 +1026,31 @@ export default function BusinessDashboardPage() {
     }
   }
 
+
+  useEffect(() => {
+    if (!session || !business) return;
+    let cancelled = false;
+    const refreshAlerts = async () => {
+      try {
+        const response = await fetch("/api/businesses/payment-notifications", {
+          headers: requestHeaders(session.access_token, business.id),
+          cache: "no-store"
+        });
+        if (!response.ok) return;
+        const data = await response.json();
+        if (!cancelled) setPaymentNotifications(data.notifications || []);
+      } catch {
+        // A temporary dashboard network error should not clear the last known alerts.
+      }
+    };
+    const timer = window.setInterval(() => { void refreshAlerts(); }, 45_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [session?.access_token, business?.id]);
+
+
   async function downloadPaymentsCsv() {
     if (!session || !business) return;
     setBusy(true); setError("");
