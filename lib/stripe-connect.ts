@@ -9,18 +9,18 @@ export type StripeConnectAccountSnapshot = {
     merchant?: {
       capabilities?: {
         card_payments?: { status?: string; status_details?: unknown[] };
-        stripe_balance?: { payouts?: { status?: string; status_details?: unknown[] } };
       };
     };
   };
   requirements?: {
-    currently_due?: unknown[];
-    eventually_due?: unknown[];
-    past_due?: unknown[];
-    errors?: unknown[];
-    disabled_reason?: string | null;
+    entries?: Array<{
+      id?: string;
+      description?: string;
+      awaiting_action_from?: "user" | "stripe" | "platform" | string;
+      minimum_deadline?: { status?: "currently_due" | "eventually_due" | "past_due" | string | null };
+    }>;
+    summary?: { disabled_reason?: string | null };
   };
-  future_requirements?: unknown;
   identity?: { country?: string };
   dashboard?: string;
   defaults?: { responsibilities?: { fees_collector?: string; losses_collector?: string } };
@@ -79,7 +79,11 @@ export async function createStripeConnectedAccount(secret: string, input: {
   businessName: string;
   ownerEmail: string;
 }) {
-  return stripeV2Request<StripeConnectAccountSnapshot>(secret, "core/accounts", {
+  const include = new URLSearchParams();
+  for (const value of ["configuration.merchant", "identity", "defaults", "requirements"]) {
+    include.append("include[]", value);
+  }
+  return stripeV2Request<StripeConnectAccountSnapshot>(secret, `core/accounts?${include.toString()}`, {
     method: "POST",
     idempotencyKey: `quickpay_business_connect_${input.businessId}`,
     body: {
@@ -98,11 +102,9 @@ export async function createStripeConnectedAccount(secret: string, input: {
           fees_collector: "stripe",
           losses_collector: "stripe"
         },
-        currency: "gbp",
-        locales: ["en-GB"]
+        currency: "gbp"
       },
       dashboard: "full",
-      include: ["configuration.merchant", "identity", "defaults", "requirements"],
       metadata: {
         quickpay_business_id: input.businessId,
         quickpay_integration: "direct_charges"
@@ -141,24 +143,27 @@ export async function retrieveStripeConnectedAccount(secret: string, accountId: 
 }
 
 export function connectedAccountState(account: StripeConnectAccountSnapshot) {
-  const merchant = account.configuration?.merchant;
-  const cardStatus = merchant?.capabilities?.card_payments?.status || "inactive";
-  const payoutStatus = merchant?.capabilities?.stripe_balance?.payouts?.status || "inactive";
-  const requirements = account.requirements || {};
-  const due = [
-    ...(Array.isArray(requirements.currently_due) ? requirements.currently_due : []),
-    ...(Array.isArray(requirements.past_due) ? requirements.past_due : [])
-  ];
+  const cardStatus = account.configuration?.merchant?.capabilities?.card_payments?.status || "inactive";
+  const entries = Array.isArray(account.requirements?.entries) ? account.requirements.entries : [];
+  const due = entries.filter(entry =>
+    entry.awaiting_action_from === "user" &&
+    entry.minimum_deadline?.status !== "eventually_due"
+  );
   const chargesEnabled = cardStatus === "active";
-  const payoutsEnabled = payoutStatus === "active";
-  const active = chargesEnabled && payoutsEnabled && due.length === 0;
+  // With Accounts v2 merchant accounts, card_payments is the direct-charge
+  // readiness signal. Do not infer payouts_enabled from the legacy v1 model.
+  const payoutsEnabled = false;
+  const active = chargesEnabled && due.length === 0;
   return {
     detailsSubmitted: due.length === 0,
     chargesEnabled,
     payoutsEnabled,
-    connectionStatus: active ? "active" : (cardStatus === "inactive" && due.length === 0 ? "pending" : "restricted"),
-    requirementsDue: due,
-    disabledReason: requirements.disabled_reason || null,
+    connectionStatus: active ? "active" : (cardStatus === "inactive" ? "pending" : "restricted"),
+    requirementsDue: due.map(entry => ({
+      id: entry.id || "requirement",
+      description: entry.description || "Additional Stripe information is required."
+    })),
+    disabledReason: account.requirements?.summary?.disabled_reason || null,
     livemode: account.livemode === true
   } as const;
 }
