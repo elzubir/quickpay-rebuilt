@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { supabaseAdmin } from "@/lib/supabase-admin";
+import { connectedAccountState, retrieveStripeConnectedAccount } from "@/lib/stripe-connect";
 
 
 export const runtime = "nodejs";
@@ -111,7 +112,35 @@ export async function POST(request: Request) {
       return NextResponse.json({ received: true, ignored: true });
     }
 
-    if (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") {
+    if (event.type === "v2.core.account.updated" && !event.livemode &&
+        process.env.STRIPE_CONNECT_ENABLED === "true" && process.env.STRIPE_CONNECT_TEST_MODE_ONLY === "true" &&
+        secret.startsWith("sk_test_")) {
+      const accountId = (event.data.object as { id?: string }).id || "";
+      if (accountId.startsWith("acct_")) {
+        const { data: linked, error: lookupError } = await db.from("business_provider_accounts")
+          .select("business_id")
+          .eq("provider", "stripe")
+          .eq("provider_account_id", accountId)
+          .maybeSingle();
+        if (lookupError) throw lookupError;
+        if (linked) {
+          const account = await retrieveStripeConnectedAccount(secret, accountId);
+          const state = connectedAccountState(account);
+          const { error: updateError } = await db.from("business_provider_accounts").update({
+            connection_status: state.connectionStatus,
+            details_submitted: state.detailsSubmitted,
+            charges_enabled: state.chargesEnabled,
+            payouts_enabled: state.payoutsEnabled,
+            requirements_due: state.requirementsDue,
+            disabled_reason: state.disabledReason,
+            livemode: false,
+            last_synced_at: new Date().toISOString(),
+            updated_at: new Date().toISOString()
+          }).eq("business_id", linked.business_id).eq("provider", "stripe");
+          if (updateError) throw updateError;
+        }
+      }
+    } else if (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") {
       const session = event.data.object as Stripe.Checkout.Session;
       if (session.payment_status === "paid" && session.amount_total && session.amount_total > 0) {
         const currency = (session.currency || "").toLowerCase();
