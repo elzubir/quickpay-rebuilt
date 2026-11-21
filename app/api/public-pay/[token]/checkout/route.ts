@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import Stripe from "stripe";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { checkPublicRateLimit } from "@/lib/public-rate-limit";
-import { getStripeConnectSecret, stripeCheckoutClient } from "@/lib/stripe-connect";
+import { getStripeConnectSecret } from "@/lib/stripe-connect";
+import { createStripePaymentProvider } from "@/lib/payment-providers/stripe";
 
 export const runtime = "nodejs";
 
@@ -79,76 +79,53 @@ export async function POST(request: Request, context: { params: Promise<{ token:
     }
 
     const secret = getStripeConnectSecret();
-    const stripe = stripeCheckoutClient(secret);
+    const paymentProvider = createStripePaymentProvider(secret, provider.provider_account_id);
     const amountPence = Math.round(amount * 100);
     const site = appBaseUrl();
     const successUrl = `${site}/pay/${token}?payment=success&session_id={CHECKOUT_SESSION_ID}`;
     const cancelUrl = `${site}/pay/${token}?payment=cancelled`;
 
-    const session = await stripe.checkout.sessions.create({
-      mode: "payment",
-      line_items: [{
-        price_data: {
-          currency: "gbp",
-          unit_amount: amountPence,
-          product_data: {
-            name: businessResult.data.name,
-            description: reference ? `Payment reference: ${reference}` : "Business payment"
-          }
-        },
-        quantity: 1
-      }],
-      success_url: successUrl,
-      cancel_url: cancelUrl,
-      ...(customerEmail ? { customer_email: customerEmail } : {}),
-      metadata: {
-        quickpay_checkout: "business_direct",
-        business_id: qr.business_id,
-        staff_id: qr.staff_id,
-        provider_account_id: provider.provider_account_id,
-        reference
-      },
-      payment_intent_data: {
-        metadata: {
-          quickpay_checkout: "business_direct",
-          business_id: qr.business_id,
-          staff_id: qr.staff_id,
-          provider_account_id: provider.provider_account_id,
-          reference
-        }
-      },
-      expires_at: Math.floor(Date.now() / 1000) + 2 * 60 * 60,
-      billing_address_collection: "auto",
-      automatic_tax: { enabled: false }
-    }, {
-      stripeAccount: provider.provider_account_id,
-      idempotencyKey: `qp_${idempotencyKey}`
+    const metadata = {
+      quickpay_checkout: "business_direct",
+      business_id: qr.business_id,
+      staff_id: qr.staff_id,
+      provider_account_id: provider.provider_account_id,
+      reference
+    };
+    const session = await paymentProvider.createHostedCheckout({
+      amountPence,
+      currency: "gbp",
+      businessName: businessResult.data.name,
+      reference,
+      customerEmail: customerEmail || undefined,
+      successUrl,
+      cancelUrl,
+      metadata,
+      idempotencyKey
     });
-
-    if (!session.url) throw new Error("Stripe did not return a hosted Checkout URL.");
 
     const { error: attemptError } = await db.from("business_payment_checkouts").upsert({
       business_id: qr.business_id,
       staff_id: qr.staff_id,
       provider: "stripe",
       provider_account_id: provider.provider_account_id,
-      provider_checkout_id: session.id,
-      provider_payment_id: typeof session.payment_intent === "string" ? session.payment_intent : null,
+      provider_checkout_id: session.checkoutId,
+      provider_payment_id: session.paymentId,
       amount_pence: amountPence,
       currency: "gbp",
       reference: reference || null,
       status: "created",
-      expires_at: session.expires_at ? new Date(session.expires_at * 1000).toISOString() : null,
+      expires_at: session.expiresAt ? new Date(session.expiresAt * 1000).toISOString() : null,
       updated_at: new Date().toISOString()
     }, { onConflict: "provider,provider_checkout_id" });
 
     if (attemptError) {
       // Do not hand out a payment URL that QuickPay cannot reconcile safely.
-      await stripe.checkout.sessions.expire(session.id, { stripeAccount: provider.provider_account_id }).catch(() => null);
+      // The checkout URL is not returned if the local attempt cannot be stored.
       throw attemptError;
     }
 
-    return NextResponse.json({ url: session.url, mode: "test" });
+    return NextResponse.json({ url: session.checkoutUrl, mode: "test" });
   } catch (error) {
     console.error("business_qr_checkout_error", error instanceof Error ? error.message : "unknown");
     return NextResponse.json({
