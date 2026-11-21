@@ -52,8 +52,10 @@ export async function GET(
     return NextResponse.json({ error: "Unable to load payment history." }, { status: 500 });
   }
 
+  const canViewCustomerEmail = businessContext.membership.role === "owner" || businessContext.membership.role === "admin";
   let receiptUrl: string | null = null;
   if (
+    canViewCustomerEmail &&
     payment.provider === "stripe" &&
     payment.provider_livemode === false &&
     payment.provider_account_id &&
@@ -77,7 +79,6 @@ export async function GET(
     }
   }
 
-  const canViewCustomerEmail = businessContext.membership.role === "owner" || businessContext.membership.role === "admin";
   return NextResponse.json({
     payment: {
       id: payment.id,
