@@ -22,7 +22,8 @@ alter table public.payment_transactions
   alter column stripe_session_id drop not null,
   add column if not exists provider text not null default 'stripe',
   add column if not exists provider_checkout_id text,
-  add column if not exists provider_payment_id text;
+  add column if not exists provider_payment_id text,
+  add column if not exists provider_livemode boolean not null default false;
 
 create unique index if not exists payment_transactions_provider_checkout_uidx
   on public.payment_transactions(provider, provider_checkout_id)
