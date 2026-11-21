@@ -30,6 +30,7 @@ export default function PublicPaymentLinkPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [amount, setAmount] = useState("1.00");
+  const [tipAmount, setTipAmount] = useState("0.00");
   const [customerEmail, setCustomerEmail] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [checkoutError, setCheckoutError] = useState("");
@@ -51,6 +52,7 @@ export default function PublicPaymentLinkPage() {
         setData(body);
         const initialPence = body.link.amount_pence || body.link.minimum_amount_pence || 100;
         setAmount((initialPence / 100).toFixed(2));
+        setTipAmount("0.00");
       })
       .catch(e => { if (!cancelled) setError(e instanceof Error ? e.message : "This link is unavailable."); })
       .finally(() => { if (!cancelled) setLoading(false); });
@@ -126,7 +128,7 @@ export default function PublicPaymentLinkPage() {
       const response = await fetch("/api/public-link/" + encodeURIComponent(params.token) + "/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json", "Idempotency-Key": idempotencyKey },
-        body: JSON.stringify({ amount, customerEmail })
+        body: JSON.stringify({ amount, tipAmount, customerEmail })
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error || "We could not start checkout.");
@@ -210,6 +212,21 @@ export default function PublicPaymentLinkPage() {
                     </label>
                   )}
                 </div>
+                {link.allow_tips && (
+                  <label>Optional tip (£)
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      min="0"
+                      max="10000"
+                      step="0.01"
+                      value={tipAmount}
+                      disabled={submitting}
+                      onChange={e=>{checkoutIdempotencyKey.current=null;setTipAmount(e.target.value);}}
+                    />
+                    <span className="qp-public-pay-optional">Added to the business payment</span>
+                  </label>
+                )}
                 <label>Email receipt <span className="qp-public-pay-optional">Optional</span>
                   <input
                     type="email"
