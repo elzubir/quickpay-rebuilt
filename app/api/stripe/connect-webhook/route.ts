@@ -71,6 +71,105 @@ async function syncRefundLedgerForCharge(
   }
 }
 
+
+async function syncConnectedDispute(
+  db: ReturnType<typeof supabaseAdmin>,
+  stripe: Stripe,
+  providerAccountId: string,
+  dispute: Stripe.Dispute,
+  eventType: string
+) {
+  let paymentIntentId = typeof dispute.payment_intent === "string"
+    ? dispute.payment_intent
+    : dispute.payment_intent?.id || "";
+  const chargeId = typeof dispute.charge === "string"
+    ? dispute.charge
+    : dispute.charge?.id || "";
+
+  if (!paymentIntentId && chargeId) {
+    const charge = await stripe.charges.retrieve(chargeId, {}, { stripeAccount: providerAccountId });
+    paymentIntentId = typeof charge.payment_intent === "string"
+      ? charge.payment_intent
+      : charge.payment_intent?.id || "";
+  }
+  if (!paymentIntentId) throw new Error("The connected-account dispute has no payment-intent reference.");
+
+  const { data: payment, error: paymentError } = await db.from("payment_transactions")
+    .select("id,business_id")
+    .eq("provider", "stripe")
+    .eq("provider_account_id", providerAccountId)
+    .eq("provider_payment_id", paymentIntentId)
+    .maybeSingle();
+  if (paymentError) throw paymentError;
+  if (!payment) throw new Error("The disputed payment is not in the QuickPay ledger yet; Stripe should retry the event.");
+
+  const isClosedEvent = eventType === "charge.dispute.closed";
+  const terminalStatuses = new Set(["won", "lost", "warning_closed", "charge_refunded", "expired"]);
+  const closedAt = isClosedEvent || terminalStatuses.has(dispute.status)
+    ? new Date().toISOString()
+    : null;
+  const dueBy = dispute.evidence_details?.due_by;
+  const { error } = await db.from("business_payment_disputes").upsert({
+    business_id: payment.business_id,
+    payment_transaction_id: payment.id,
+    provider: "stripe",
+    provider_account_id: providerAccountId,
+    provider_dispute_id: dispute.id,
+    provider_charge_id: chargeId || null,
+    provider_payment_id: paymentIntentId,
+    amount_pence: dispute.amount,
+    currency: dispute.currency.toLowerCase(),
+    reason: dispute.reason || null,
+    status: dispute.status,
+    evidence_due_at: typeof dueBy === "number" && dueBy > 0 ? new Date(dueBy * 1000).toISOString() : null,
+    is_charge_refundable: dispute.is_charge_refundable ?? null,
+    provider_created_at: new Date(dispute.created * 1000).toISOString(),
+    ...(closedAt ? { closed_at: closedAt } : {}),
+    updated_at: new Date().toISOString()
+  }, { onConflict: "provider,provider_account_id,provider_dispute_id" });
+  if (error) throw error;
+}
+
+async function syncConnectedPayout(
+  db: ReturnType<typeof supabaseAdmin>,
+  providerAccountId: string,
+  payout: Stripe.Payout
+) {
+  const { data: account, error: accountError } = await db.from("business_provider_accounts")
+    .select("business_id,provider_account_id,livemode")
+    .eq("provider", "stripe")
+    .eq("provider_account_id", providerAccountId)
+    .maybeSingle();
+  if (accountError) throw accountError;
+  if (!account || account.livemode !== false) {
+    throw new Error("The payout account is not linked to a QuickPay test business.");
+  }
+
+  // QuickPay's current payment product is GBP-only. Other payout currencies
+  // remain visible in Stripe but are not written into a pence-denominated ledger.
+  if (payout.currency.toLowerCase() !== "gbp") return;
+
+  const { error } = await db.from("business_provider_payouts").upsert({
+    business_id: account.business_id,
+    provider: "stripe",
+    provider_account_id: providerAccountId,
+    provider_payout_id: payout.id,
+    amount_pence: payout.amount,
+    currency: payout.currency.toLowerCase(),
+    status: payout.status,
+    arrival_at: payout.arrival_date ? new Date(payout.arrival_date * 1000).toISOString() : null,
+    method: payout.method || null,
+    payout_type: payout.type || null,
+    description: payout.description || null,
+    failure_code: payout.failure_code || null,
+    provider_created_at: new Date(payout.created * 1000).toISOString(),
+    paid_at: payout.status === "paid" ? new Date().toISOString() : null,
+    failed_at: payout.status === "failed" ? new Date().toISOString() : null,
+    updated_at: new Date().toISOString()
+  }, { onConflict: "provider,provider_account_id,provider_payout_id" });
+  if (error) throw error;
+}
+
 async function recordPaidCheckout(
   db: ReturnType<typeof supabaseAdmin>,
   stripe: Stripe,
@@ -263,6 +362,21 @@ export async function POST(request: Request) {
         const charge = await stripe.charges.retrieve(chargeId, {}, { stripeAccount: providerAccountId });
         await syncRefundLedgerForCharge(db, providerAccountId, charge);
       }
+    } else if (
+      event.type === "charge.dispute.created" ||
+      event.type === "charge.dispute.updated" ||
+      event.type === "charge.dispute.closed" ||
+      event.type === "charge.dispute.funds_reinstated" ||
+      event.type === "charge.dispute.funds_withdrawn"
+    ) {
+      await syncConnectedDispute(db, stripe, providerAccountId, event.data.object as Stripe.Dispute, event.type);
+    } else if (
+      event.type === "payout.created" ||
+      event.type === "payout.updated" ||
+      event.type === "payout.paid" ||
+      event.type === "payout.failed"
+    ) {
+      await syncConnectedPayout(db, providerAccountId, event.data.object as Stripe.Payout);
     }
 
     await finishEvent(db, event.id, leaseToken, "processed");
