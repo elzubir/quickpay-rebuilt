@@ -42,48 +42,85 @@ The Checkout route falls back to `https://quickpay-rebuilt.vercel.app` if `NEXT_
 A successful redirect alone is not proof of payment. The verified Stripe webhook remains the source of truth for paid ledger records. If Stripe Checkout shows a generic payment-processing error, inspect the corresponding Checkout Session, PaymentIntent (if created), Stripe event log, and Vercel function logs before concluding the payment was declined.
 
 
-## Multi-business Connect implementation (feature branch)
+## Multi-business Connect implementation on main
 
-The branch `feature/connect-direct-payments-2026-11-21` adds the first test-only multi-business Connect path:
+The test-only multi-business direct-payment implementation is now committed to main. It is not a feature-branch-only prototype.
 
-- Accounts v2 merchant connected account creation with a full Stripe Dashboard.
-- Direct charges with Stripe-managed processing fees and Stripe-managed negative-balance liability.
-- Stripe-hosted onboarding and a server-side status refresh route.
-- A customer-facing staff QR checkout and public payment-link checkout, both creating direct Checkout Sessions on that business's connected account.
-- Fixed-price and customer-choice payment links with optional tips, base/tip attribution, customer status polling, and tip-aware ledger/export rows.
-- A provider-independent checkout/refund interface, with a Stripe adapter as the first implementation.
-- Connected-account webhook handling for paid/failed/expired Checkout Sessions and cumulative refunds.
-- Business-scoped ledger rows and owner/admin test refund actions.
+### Implemented
 
-The Supabase migration has been applied to the linked project as version `20261121150643` and the GitHub migration filename now matches that recorded version: `supabase/migrations/20261121150643_quickpay_connect_direct_payments.sql`.
+- Stripe Accounts v2 merchant connected-account creation with a Full Stripe Dashboard.
+- Direct charges on each business connected account. Stripe collects payment processing fees from the connected merchant and is responsible for connected-account negative balances.
+- Stripe-hosted onboarding links and server-side capability/status refresh.
+- Business QR Checkout and fixed/customer-choice payment-link Checkout.
+- Optional payment-link tips, expiry validation, checkout attempts and status polling.
+- Signed connected-account Checkout, refund, dispute and payout webhook projection.
+- Accounts v2 thin-event handling for connected-account state updates.
+- Business-scoped transaction ledger, server-side transaction search/filter/pagination, CSV export and payment detail endpoint.
+- Full and partial test refunds using idempotency keys and database refund reservations.
+- Dispute status/deadline tracking and a first-pass connected payout balance/history page.
+- Receipt email address propagation to Checkout and connected Stripe receipt lookup from payment details.
+- Provider adapter contract with Stripe as the first adapter.
+- Database migration 20261121161537_quickpay_payment_disputes_and_payout_tracking adding service-role-only dispute and payout projection tables.
 
-The follow-up migration `20261121153248_quickpay_payment_link_checkout_attribution_and_tips` is applied and checked in under the same versioned filename. It adds payment-link attribution, base/tip amounts and supporting indexes. The application requires both Accounts v2 card-payments and payouts capabilities before a connected account is marked active. Payment-link tips are displayed as a separate line item at Stripe Checkout and are recorded separately in the QuickPay ledger.
+### Stripe environment gate
 
-### Preview-only Connect environment
+Connect is deliberately disabled unless all the following conditions are met in a private test environment:
 
-Configure these only in the Vercel **Preview** environment for the Connect branch. The existing production Stripe key and legacy webhook secret are not substitutes.
-
-| Variable | Preview value / purpose |
+| Setting | Requirement |
 |---|---|
-| `STRIPE_SECRET_KEY` | A dedicated Stripe **test** secret beginning `sk_test_`; do not copy/decrypt the production key. |
-| `STRIPE_CONNECT_ENABLED` | Leave `false` until the test key and both Connect webhook destinations are ready; then use `true` for test-only checkout testing. |
-| `STRIPE_CONNECT_TEST_MODE_ONLY` | Must remain `true`. |
-| `STRIPE_CONNECT_WEBHOOK_SECRET` | Signing secret for the connected-accounts event destination. |
-| `STRIPE_CONNECT_PLATFORM_WEBHOOK_SECRET` | Signing secret for the platform Accounts v2 thin-event destination. |
-| `NEXT_PUBLIC_APP_URL` | Optional Preview canonical HTTPS URL. When unset, Connect redirects use the current Vercel deployment URL. |
+| STRIPE_SECRET_KEY | Dedicated test key beginning sk_test_ |
+| STRIPE_CONNECT_ENABLED | true only after test credentials and webhooks are configured |
+| STRIPE_CONNECT_TEST_MODE_ONLY | Must remain true |
+| STRIPE_CONNECT_WEBHOOK_SECRET | Secret for the connected-account snapshot destination |
+| STRIPE_CONNECT_PLATFORM_WEBHOOK_SECRET | Secret for the Accounts v2 thin-event destination |
+| NEXT_PUBLIC_APP_URL | Canonical HTTPS app URL |
 
-Do not add real API keys or live signing secrets to Preview. The application also rejects a live secret while the test-only guard is active.
+The current Vercel project inventory does not contain the Connect-specific environment variables, so Connect remains disabled. An authorised adult platform representative must configure the dedicated test setup directly in Vercel and Stripe. Never copy production credentials into Preview, retrieve/decrypt secret values, or disable the test-only guard.
 
-Before the branch can be used for end-to-end test payments:
+### Stripe webhook destinations
 
-1. Have an eligible adult platform representative configure a dedicated Stripe test-mode secret (`sk_test_`) and webhook signing secrets directly in Vercel Preview. Do not copy or decrypt the production Stripe secret.
-2. Keep `STRIPE_CONNECT_TEST_MODE_ONLY=true`; only set `STRIPE_CONNECT_ENABLED=true` after the Preview environment contains a valid test secret and both webhook destinations are configured.
-3. Configure `/api/stripe/connect-webhook` as a **Connected accounts** snapshot-event destination for direct-charge Checkout and refund events, using `STRIPE_CONNECT_WEBHOOK_SECRET`.
-4. Configure a separate **Your account** event destination at `/api/stripe/connect-platform-webhook` for Accounts v2 thin account notifications using `STRIPE_CONNECT_PLATFORM_WEBHOOK_SECRET`. Keep `/api/stripe/webhook` for the legacy platform Checkout webhook.
-5. Test connected-account onboarding, payment QR checkout, fixed and customer-choice payment links, signed success/failure/expiry events, full and partial refunds, duplicate webhook delivery, refund reservation concurrency, retry behavior, and cross-business isolation using Stripe test data only.
+Create two independent destinations and use their own signing secrets:
 
-The code path includes public checkout-status polling for QR and payment-link returns, and Checkout request retries reuse idempotency keys. Payment links with recorded checkout attempts cannot be deleted; they can be paused without losing payment attribution. The customer return URL is never treated as proof of payment; the signed provider webhook updates the ledger.
+1. **Connected accounts — snapshot events** at /api/stripe/connect-webhook:
+   - checkout.session.completed
+   - checkout.session.async_payment_succeeded
+   - checkout.session.async_payment_failed
+   - checkout.session.expired
+   - charge.refunded
+   - refund.created, refund.updated, refund.failed
+   - charge.dispute.created, charge.dispute.updated, charge.dispute.closed
+   - charge.dispute.funds_reinstated, charge.dispute.funds_withdrawn
+   - payout.created, payout.updated, payout.paid, payout.failed
 
-Not yet implemented: OAuth or migration of an existing standalone Stripe account as an account in its own right (this flow creates a new connected account and can reuse existing legal-entity details during Stripe-hosted onboarding); dispute lifecycle, evidence submission and dispute notifications; full payout reconciliation; automated support tooling for ambiguous refund reservations; native Tap to Pay; additional provider adapters.
+2. **Your account — thin events** at /api/stripe/connect-platform-webhook for the Accounts v2 account and requirements notifications supported by that destination. This endpoint fetches the related account snapshot before updating the QuickPay provider record.
 
-**Live payments remain explicitly disabled.** Do not replace the test secret with a live key or disable the test-only guard. Provider verification and legal/platform eligibility require an authorised adult business representative and direct provider approval.
+The existing /api/stripe/webhook remains the legacy platform Checkout webhook. Direct-charge payment, refund, dispute and payout events belong to the Connected accounts scope; Accounts v2 account thin events use Your account scope.
+
+### End-to-end test checklist — not yet completed
+
+Use Stripe test data only after the test environment and both webhook destinations are configured:
+
+1. Onboard a test connected business; confirm card payments and payouts both become active.
+2. Create a staff QR test payment and a payment-link test payment; verify the correct business and staff attribution.
+3. Exercise fixed amounts, customer-chosen amounts, tips, invalid ranges, expiry, cancellation, failed/expired and successful sessions.
+4. Replay the same webhook event; verify idempotency and lease behavior.
+5. Perform partial and full refunds; check pending/succeeded/failed states, reservation release and cumulative totals.
+6. Verify dispute created/updated/closed and funds events appear against the correct transaction.
+7. Verify payout created/updated/paid/failed, balance display and saved payout history.
+8. Use two businesses to test tenant isolation, staff permission limits and cross-business token/identifier tampering.
+9. Simulate webhook delay, retry, timeout, out-of-order delivery and temporary Stripe/Supabase failures.
+
+CI currently covers dependency auditing, four small unit tests, TypeScript and the Next.js build. It does **not** replace these provider-backed browser/webhook tests. No end-to-end Stripe payment or refund has been completed yet.
+
+### Known remaining scope
+
+- Full payout reconciliation against balance transactions, payment fees, refunds and payout statements is not complete. The current payout page shows a provider balance snapshot and recent payout records, with GBP history projected from events.
+- Disputes are recorded and displayed with evidence deadlines. Evidence upload/submission, automated business notifications and dispute-resolution actions are not built; businesses currently handle evidence in their Full Stripe Dashboard.
+- Stripe automatic tax is off. Saved VAT registration preferences are not verified provider registrations; do not enable Stripe Tax until the merchant's tax responsibility, tax registrations, price tax behavior, refund reversals and reporting flow are confirmed and built.
+- Stripe test-mode receipt email delivery is not automatic. The Checkout adapter passes the supplied address as receipt_email; receipt URLs are exposed when Stripe provides them.
+- OAuth/migration of a standalone Stripe account as an account in its own right is not included in the current Accounts v2 hosted-onboarding path.
+- Native Tap to Pay, native mobile app and additional provider adapters remain separate projects.
+- Four historic Supabase migrations remain untracked in GitHub; supabase/schema.sql is a partial snapshot, not a fresh-project bootstrap.
+- The repository still has no package-lock.json; CI uses npm install rather than deterministic npm ci.
+
+**Live payments remain disabled.** Do not use a live key or remove the test-mode guard. An eligible adult legal/business representative must own the provider setup and complete any real-world verification only after Stripe confirms platform eligibility and approval.
