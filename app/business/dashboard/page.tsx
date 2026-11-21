@@ -58,13 +58,39 @@ type PaymentRow = {
   currency: string; status: string; reference: string | null; staffName: string;
   customerEmail: string | null; paidAt: string | null; createdAt: string;
 };
+
+type DisputeRow = {
+  id: string; paymentId: string; providerReference: string; amountPence: number; currency: string;
+  reason: string | null; status: string; evidenceDueAt: string | null; isChargeRefundable: boolean | null;
+  createdAt: string | null; closedAt: string | null; paymentReference: string; staffName: string;
+};
+type PayoutAmount = { amount: number; currency: string };
+type PayoutRow = {
+  id: string; amount: number; currency: string; status: string; arrivalAt: string | null; createdAt: string | null;
+  method: string; type: string; description: string | null; failureCode: string | null;
+};
+type PayoutSnapshot = {
+  testMode: boolean; refreshedAt: string; balance: {
+    available: PayoutAmount[]; pending: PayoutAmount[]; instantAvailable: PayoutAmount[];
+  } | null; payouts: PayoutRow[]; stale: boolean;
+};
+type PaymentDetails = {
+  payment: {
+    id: string; amountPence: number; subtotalPence: number; taxAmountPence: number; totalAmountPence: number;
+    tipPence: number; refundedPence: number; currency: string; status: string; reference: string | null;
+    staffName: string; customerEmail: string | null; paidAt: string | null; createdAt: string; provider: string;
+  };
+  refunds: { id: string; providerRefundReference: string | null; amountPence: number; status: string; createdAt: string; updatedAt: string }[];
+  disputes: { id: string; providerDisputeReference: string; amountPence: number; currency: string; reason: string | null; status: string; evidenceDueAt: string | null; isChargeRefundable: boolean | null; createdAt: string | null; closedAt: string | null }[];
+  receiptUrl: string | null;
+};
 type ProductRow = { id: string; name: string; description: string | null; category: string | null; sku: string | null; price_pence: number; active: boolean; track_inventory: boolean; stock_quantity: number | null };
 type PaymentLinkRow = { id: string; title: string; description: string | null; amount_mode: "fixed" | "customer_choice"; amount_pence: number | null; public_token: string; active: boolean; allow_tips: boolean; expires_at: string | null; created_at: string };
 type InvoiceRow = { id: string; invoice_number: string; customer_name: string; customer_email: string | null; subtotal_pence: number; tax_amount_pence: number; total_amount_pence: number; status: string; due_date: string | null; created_at: string };
 type CustomerRow = { customer_email: string; transaction_count: number; gross_pence: number; refunded_pence: number; last_paid_at: string | null };
 type LocationRow = { id: string; name: string; address_line_1: string | null; city: string | null; postcode: string | null; is_default: boolean; active: boolean };
 
-type TabId = "overview" | "payments" | "tap" | "payouts" | "links" | "invoices" | "customers" | "products" | "team" | "qr" | "locations" | "reports" | "activity" | "tax" | "settings" | "account";
+type TabId = "overview" | "payments" | "disputes" | "tap" | "payouts" | "links" | "invoices" | "customers" | "products" | "team" | "qr" | "locations" | "reports" | "activity" | "tax" | "settings" | "account";
 type NavItem = { id: TabId; label: string; icon: LucideIcon };
 type NavGroup = { label: string; items: NavItem[] };
 
@@ -75,7 +101,10 @@ const navGroups: NavGroup[] = [
     { id: "links", label: "Payment links", icon: Link2 },
     { id: "qr", label: "QR codes", icon: QrCode }
   ] },
-  { label: "Payments", items: [{ id: "payments", label: "Transactions", icon: Receipt }] },
+  { label: "Payments", items: [
+    { id: "payments", label: "Transactions", icon: Receipt },
+    { id: "disputes", label: "Disputes", icon: ShieldCheck }
+  ] },
   { label: "Menu & items", items: [{ id: "products", label: "Menu & items", icon: Package }] },
   { label: "People", items: [{ id: "team", label: "Team access", icon: Users }] },
   { label: "Settings", items: [
@@ -101,6 +130,14 @@ export default function BusinessDashboardPage() {
   const [stripeConnectTestOnly, setStripeConnectTestOnly] = useState(true);
   const [staff, setStaff] = useState<StaffMember[]>([]);
   const [payments, setPayments] = useState<PaymentRow[]>([]);
+  const [paymentLoading, setPaymentLoading] = useState(false);
+  const [disputes, setDisputes] = useState<DisputeRow[]>([]);
+  const [payoutSnapshot, setPayoutSnapshot] = useState<PayoutSnapshot | null>(null);
+  const [payoutLoading, setPayoutLoading] = useState(false);
+  const [payoutError, setPayoutError] = useState("");
+  const [refundDraft, setRefundDraft] = useState<{ payment: PaymentRow; amount: string } | null>(null);
+  const [paymentDetails, setPaymentDetails] = useState<PaymentDetails | null>(null);
+  const [paymentDetailLoading, setPaymentDetailLoading] = useState(false);
   const [paymentSummary, setPaymentSummary] = useState({ transactionCount: 0, paidCount: 0, grossPence: 0, refundedPence: 0, taxRecordedPence: 0, netPence: 0 });
   const [paymentPage, setPaymentPage] = useState(1);
   const [paymentTotal, setPaymentTotal] = useState(0);
@@ -267,19 +304,79 @@ export default function BusinessDashboardPage() {
     ...(businessId ? { "x-business-id": businessId } : {})
   }), []);
 
+
+  const loadPayments = useCallback(async (requestedPage = paymentPage) => {
+    if (!session || !business) return;
+    setPaymentLoading(true);
+    const params = new URLSearchParams({
+      page: String(requestedPage),
+      pageSize: "100",
+      status: paymentStatusFilter,
+      range: paymentRange,
+      search: paymentSearch.trim()
+    });
+    try {
+      const response = await fetch("/api/businesses/payments?" + params.toString(), {
+        headers: requestHeaders(session.access_token, business.id),
+        cache: "no-store"
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Unable to load payments.");
+      setPayments(data.payments || []);
+      setPaymentSummary(data.summary || { transactionCount: 0, paidCount: 0, grossPence: 0, refundedPence: 0, taxRecordedPence: 0, netPence: 0 });
+      setPaymentPage(data.pagination?.page || requestedPage);
+      setPaymentTotal(data.pagination?.total || 0);
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Unable to load payments.");
+    } finally {
+      setPaymentLoading(false);
+    }
+  }, [session?.access_token, business?.id, paymentPage, paymentStatusFilter, paymentRange, paymentSearch, requestHeaders]);
+
+  useEffect(() => {
+    if (!session || !business) return;
+    const timer = window.setTimeout(() => { void loadPayments(paymentPage); }, 250);
+    return () => window.clearTimeout(timer);
+  }, [session?.access_token, business?.id, paymentPage, paymentStatusFilter, paymentRange, paymentSearch, loadPayments]);
+
+  async function refreshPayouts() {
+    if (!session || !business) return;
+    setPayoutLoading(true);
+    setPayoutError("");
+    try {
+      const response = await fetch("/api/businesses/payouts", {
+        headers: requestHeaders(session.access_token, business.id),
+        cache: "no-store"
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Payout information is not available.");
+      setPayoutSnapshot(data as PayoutSnapshot);
+    } catch (error) {
+      setPayoutError(error instanceof Error ? error.message : "Unable to refresh payout information.");
+      setPayoutSnapshot(null);
+    } finally {
+      setPayoutLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    if (tab === "payouts" && session && business) void refreshPayouts();
+  }, [tab, session?.access_token, business?.id]);
+
   const loadBusiness = useCallback(async (token: string, businessId: string) => {
     const headers = requestHeaders(token, businessId);
-    const [overviewResponse, teamResponse, paymentsResponse, operationsResponse, invitationsResponse, providerResponse] = await Promise.all([
+    const [overviewResponse, teamResponse, paymentsResponse, operationsResponse, invitationsResponse, providerResponse, disputesResponse] = await Promise.all([
       fetch("/api/businesses/current", { headers }),
       fetch("/api/businesses/team", { headers }),
       fetch("/api/businesses/payments?page=1&pageSize=100", { headers }),
       fetch("/api/businesses/operations", { headers }),
       fetch("/api/businesses/invitations", { headers }),
-      fetch("/api/businesses/provider", { headers })
+      fetch("/api/businesses/provider", { headers }),
+      fetch("/api/businesses/disputes", { headers })
     ]);
-    const [overviewData, teamData, paymentsData, operationsData, invitationsData, providerData] = await Promise.all([
+    const [overviewData, teamData, paymentsData, operationsData, invitationsData, providerData, disputesData] = await Promise.all([
       overviewResponse.json(), teamResponse.json(), paymentsResponse.json(), operationsResponse.json(),
-      invitationsResponse.json(), providerResponse.json()
+      invitationsResponse.json(), providerResponse.json(), disputesResponse.json()
     ]);
     if (!overviewResponse.ok) throw new Error(overviewData.error || "Unable to load this business.");
     if (!teamResponse.ok) throw new Error(teamData.error || "Unable to load the staff team.");
@@ -293,6 +390,7 @@ export default function BusinessDashboardPage() {
     setStaff(teamData.staff || []);
     setPendingInvitations(invitationsResponse.ok ? invitationsData.invitations || [] : []);
     setPayments(paymentsData.payments || []);
+    setDisputes(disputesResponse.ok ? disputesData.disputes || [] : []);
     setPaymentSummary(paymentsData.summary || { transactionCount: 0, paidCount: 0, grossPence: 0, refundedPence: 0, taxRecordedPence: 0, netPence: 0 });
     setPaymentPage(paymentsData.pagination?.page || 1); setPaymentTotal(paymentsData.pagination?.total || 0);
     setProducts(operationsData.products || []); setPaymentLinks(operationsData.paymentLinks || []);
@@ -776,7 +874,10 @@ export default function BusinessDashboardPage() {
   async function toggleOperation(type:"product"|"payment_link"|"location",id:string,active:boolean){setBusy(true);setError("");try{await runOperation("PATCH",{type,id,active});setNotice(active?"Item activated.":"Item paused.");}catch(e){setError(e instanceof Error?e.message:"Could not update item.");}finally{setBusy(false);}}
   async function setDefaultLocation(id:string){setBusy(true);setError("");try{await runOperation("PATCH",{type:"location",id,makeDefault:true});setNotice("Default location updated.");}catch(e){setError(e instanceof Error?e.message:"Could not change default location.");}finally{setBusy(false);}}
   async function deleteOperation(type:"product"|"payment_link"|"invoice",id:string){if(!window.confirm("Remove this item? This cannot be undone."))return;setBusy(true);setError("");try{await runOperation("DELETE",{},type,id);setNotice("Item removed.");}catch(e){setError(e instanceof Error?e.message:"Could not remove item.");}finally{setBusy(false);}}
-  async function changePaymentPage(nextPage:number){if(!session||!business||nextPage<1)return;setBusy(true);try{const response=await fetch("/api/businesses/payments?page="+nextPage+"&pageSize=100",{headers:requestHeaders(session.access_token,business.id)});const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to load payments.");setPayments(data.payments||[]);setPaymentPage(data.pagination?.page||nextPage);}catch(e){setError(e instanceof Error?e.message:"Unable to change payment page.");}finally{setBusy(false);}}
+  function changePaymentPage(nextPage:number) {
+    if (nextPage < 1 || nextPage > Math.ceil(paymentTotal / 100)) return;
+    setPaymentPage(nextPage);
+  }
   async function signOut() {
     const auth = getSupabaseBrowserClient();
     try {
@@ -797,35 +898,63 @@ export default function BusinessDashboardPage() {
     }
   }
 
-  async function refundPayment(payment: PaymentRow) {
+  function refundPayment(payment: PaymentRow) {
     if (!session || !business || isManager || !providerStatus || providerStatus.connection_status !== "active") return;
-    const remainingPence = Math.max(0, payment.refundablePence);
-    if (remainingPence <= 0 || payment.refundPending) return;
-    const confirmed = window.confirm(
-      `Send a test-mode refund of ${currency(remainingPence)} to the original payment method? The payment record updates after Stripe confirms the refund.`
-    );
-    if (!confirmed) return;
+    if (payment.refundablePence <= 0 || payment.refundPending) return;
+    setError("");
+    setRefundDraft({ payment, amount: (payment.refundablePence / 100).toFixed(2) });
+  }
+
+  async function submitRefund(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!session || !business || !refundDraft || busy) return;
+    const amountPence = Math.round(Number(refundDraft.amount) * 100);
+    if (!Number.isSafeInteger(amountPence) || amountPence < 1 || amountPence > refundDraft.payment.refundablePence) {
+      setError("Enter a refund amount between £0.01 and the remaining refundable balance.");
+      return;
+    }
+    if (!window.confirm(`Send a test-mode refund of ${currency(amountPence)} to the original payment method?`)) return;
 
     setBusy(true); setError(""); setNotice("");
     try {
-      const response = await fetch(`/api/businesses/payments/${encodeURIComponent(payment.id)}/refund`, {
+      const response = await fetch(`/api/businesses/payments/${encodeURIComponent(refundDraft.payment.id)}/refund`, {
         method: "POST",
         headers: {
           ...requestHeaders(session.access_token, business.id),
           "Content-Type": "application/json",
           "Idempotency-Key": crypto.randomUUID()
         },
-        body: JSON.stringify({ amountPence: remainingPence })
+        body: JSON.stringify({ amountPence })
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not start the refund.");
-      setNotice(`Refund request sent to Stripe (${currency(Number(data.amountPence || remainingPence))}). The refund remains reserved until Stripe confirms its final status.`);
-      setPayments(current => current.map(item => item.id === payment.id
-        ? { ...item, refundPending: true, refundablePence: 0 }
-        : item));
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not start the refund.");
-    } finally { setBusy(false); }
+      setNotice(`Refund request sent to Stripe (${currency(Number(data.amountPence || amountPence))}). The balance stays reserved until Stripe confirms the final status.`);
+      setRefundDraft(null);
+      await loadPayments(paymentPage);
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Could not start the refund.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function openPaymentDetails(paymentId: string) {
+    if (!session || !business) return;
+    setPaymentDetailLoading(true);
+    setPaymentDetails(null);
+    try {
+      const response = await fetch(`/api/businesses/payments/${encodeURIComponent(paymentId)}`, {
+        headers: requestHeaders(session.access_token, business.id),
+        cache: "no-store"
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Unable to open payment details.");
+      setPaymentDetails(data as PaymentDetails);
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Unable to open payment details.");
+    } finally {
+      setPaymentDetailLoading(false);
+    }
   }
 
   async function downloadPaymentsCsv() {
@@ -854,22 +983,8 @@ export default function BusinessDashboardPage() {
   }
 
   const provider = useMemo(() => overview?.providers.find(item => item.provider === "stripe") || null, [overview]);
-  const filteredPayments = useMemo(() => {
-    const query = paymentSearch.trim().toLowerCase();
-    const now = new Date();
-    return payments.filter(payment => {
-      if (paymentStatusFilter !== "all" && payment.status !== paymentStatusFilter) return false;
-      const haystack = `${payment.reference || ""} ${payment.staffName} ${payment.customerEmail || ""}`.toLowerCase();
-      if (query && !haystack.includes(query)) return false;
-      if (paymentRange !== "all") {
-        const date = new Date(payment.paidAt || payment.createdAt);
-        const cutoff = new Date(now);
-        cutoff.setDate(cutoff.getDate() - (paymentRange === "7d" ? 7 : 30));
-        if (Number.isNaN(date.getTime()) || date < cutoff) return false;
-      }
-      return true;
-    });
-  }, [payments, paymentSearch, paymentStatusFilter, paymentRange]);
+  // Filtering and pagination are applied on the server so the results cover the full ledger.
+  const filteredPayments = payments;
   const activitySeries = useMemo(() => {
     const today = new Date();
     return Array.from({ length: 7 }, (_, index) => {
@@ -1174,7 +1289,42 @@ export default function BusinessDashboardPage() {
                   <div className="qp-tap-safety-note"><ShieldCheck size={17}/><p><strong>No payments can be taken from this screen.</strong> This page is a product and setup view only. Live acceptance must wait until the mobile integration and provider approval are complete.</p></div>
                 </div>
               </section>}
-\n              {tab==="payouts" && <section className="qp-panel qp-ops-panel"><div className="qp-panel-head"><div><span className="qp-eyebrow">SETTLEMENTS</span><h2>Business payouts</h2><p className="qp-panel-copy">Payout information appears after your payment-provider account is connected.</p></div><span className="qp-badge pending">{provider?.payouts_enabled?"Payouts enabled":"Not connected"}</span></div><div className="qp-ops-highlight"><span className="qp-ops-icon"><Banknote size={23}/></span><div><small>AVAILABLE PAYOUT BALANCE</small><strong>Not available yet</strong><p>QuickPay does not estimate a balance or hold merchant funds. A verified provider balance is not connected.</p></div></div><div className="qp-ops-three"><article><small>Next payout</small><strong>Not available</strong><span>Provider connection required</span></article><article><small>Last payout</small><strong>Not available</strong><span>No settlement records</span></article><article><small>Payout schedule</small><strong>Not configured</strong><span>Managed by provider</span></article></div></section>}
+\n              {tab==="payouts" && <section className="qp-panel qp-ops-panel">
+                <div className="qp-panel-head">
+                  <div><span className="qp-eyebrow">SETTLEMENTS</span><h2>Business payouts</h2><p className="qp-panel-copy">Live provider data is fetched from the connected Stripe test account. QuickPay does not hold or estimate merchant funds.</p></div>
+                  <div className="qp-payments-actions"><span className="qp-badge pending">{payoutSnapshot?.stale?"Saved data":payoutSnapshot?"Test mode":"Provider status"}</span><button className="qp-secondary-button" type="button" onClick={()=>void refreshPayouts()} disabled={payoutLoading||busy}>{payoutLoading?"Refreshing…":"Refresh payouts"}</button></div>
+                </div>
+                {!stripeConnectEnabled || !stripeConnectTestOnly ? (
+                  <div className="qp-empty-state"><Banknote size={24}/><strong>Stripe test payouts are not enabled</strong><span>Connect remains disabled until the authorised platform representative configures the dedicated test key and webhook destinations.</span></div>
+                ) : !providerStatus?.hasConnectedAccount || providerStatus.connection_status!=="active" || !providerStatus.payouts_enabled ? (
+                  <div className="qp-empty-state"><Banknote size={24}/><strong>Finish Stripe account verification</strong><span>Payout visibility becomes available when the connected test account has completed onboarding and payouts are active.</span><button className="qp-secondary-button" type="button" onClick={()=>navigateTab("settings")}>Open provider settings</button></div>
+                ) : payoutLoading && !payoutSnapshot ? (
+                  <div className="qp-empty-state"><Banknote size={24}/><strong>Loading provider balance…</strong></div>
+                ) : payoutSnapshot ? <>
+                  {payoutSnapshot.stale && <div className="qp-connect-requirements"><Activity size={16}/><span>Stripe could not be refreshed. These are the latest saved payout events; balances are not available from this snapshot.</span></div>}
+                  <div className="qp-payment-summary qp-payout-summary">
+                    <article><small>Available balance · GBP</small><strong>{payoutSnapshot.balance?currency(payoutSnapshot.balance.available.find(item=>item.currency==="GBP")?.amount||0):"Unavailable"}</strong></article>
+                    <article><small>Pending balance · GBP</small><strong>{payoutSnapshot.balance?currency(payoutSnapshot.balance.pending.find(item=>item.currency==="GBP")?.amount||0):"Unavailable"}</strong></article>
+                    <article><small>Payouts returned</small><strong>{payoutSnapshot.payouts.length}</strong></article>
+                    <article><small>Data refreshed</small><strong>{new Date(payoutSnapshot.refreshedAt).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})}</strong></article>
+                  </div>
+                  <div className="qp-panel-head qp-ops-subhead"><div><span className="qp-eyebrow">PAYOUT HISTORY</span><h3>Recent provider payouts</h3><p className="qp-panel-copy">The latest payouts reported by Stripe, including failed attempts.</p></div></div>
+                  {payoutSnapshot.payouts.length ? <div className="qp-table-wrap"><table className="qp-payments-table"><thead><tr><th>Created</th><th>Arrival</th><th>Amount</th><th>Method</th><th>Status</th><th>Failure reason</th></tr></thead><tbody>
+                    {payoutSnapshot.payouts.map(payout=><tr key={payout.id}>
+                      <td>{payout.createdAt?new Date(payout.createdAt).toLocaleDateString("en-GB"):"—"}</td>
+                      <td>{payout.arrivalAt?new Date(payout.arrivalAt).toLocaleDateString("en-GB"):"—"}</td>
+                      <td><strong>{payout.currency==="GBP"?currency(payout.amount):new Intl.NumberFormat("en-GB",{style:"currency",currency:payout.currency}).format(payout.amount/100)}</strong></td>
+                      <td>{payout.method||payout.type||"—"}</td>
+                      <td><span className={"qp-payment-status "+(payout.status==="paid"?"paid":payout.status==="failed"?"pending":"refunded")}>{payout.status.replace("_"," ")}</span></td>
+                      <td>{payout.failureCode||"—"}</td>
+                    </tr>)}
+                  </tbody></table></div> : <div className="qp-empty-state"><Banknote size={23}/><strong>No payout records yet</strong><span>Stripe has not reported any payouts for this connected test account.</span></div>}
+                  <p className="qp-ops-report-note">Payout status and balances are supplied by Stripe. Bank settlement timing and availability can differ from the test-mode data shown here.</p>
+                </> : (
+                  <div className="qp-empty-state"><Banknote size={24}/><strong>Payout information unavailable</strong><span>{payoutError || "Refresh to request the connected account's payout information."}</span></div>
+                )}
+                {payoutError && payoutSnapshot && <p className="qp-refund-error" role="alert">{payoutError}</p>}
+              </section>}
               {tab==="reports" && <section className="qp-panel qp-ops-panel"><div className="qp-panel-head"><div><span className="qp-eyebrow">BUSINESS INTELLIGENCE</span><h2>Performance reports</h2><p className="qp-panel-copy">Financial totals use the complete ledger, not just the current 100-row page.</p></div><span className="qp-badge ready">Live database totals</span></div><div className="qp-ops-three"><article><small>Gross processed</small><strong>{currency(paymentSummary.grossPence)}</strong><span>Confirmed transactions</span></article><article><small>Net after refunds</small><strong>{currency(paymentSummary.netPence)}</strong><span>Gross less recorded refunds</span></article><article><small>Total transactions</small><strong>{paymentSummary.transactionCount.toLocaleString("en-GB")}</strong><span>{paymentSummary.paidCount.toLocaleString("en-GB")} paid transactions</span></article></div><div className="qp-ops-report-note">Custom date ranges, payment-method fees, staff comparisons, location comparisons and tax/settlement exports remain to be built.</div><div className="qp-panel-head qp-ops-subhead"><div><span className="qp-eyebrow">BUSINESS ACTIVITY</span><h2>Recent changes</h2></div></div>{activity.length?<div className="qp-ops-list">{activity.slice(0,8).map(a=><article className="qp-ops-list-row" key={a.id}><div><strong>{a.action.replace(/\./g," ")}</strong><small>{a.target_type} · {new Date(a.created_at).toLocaleString("en-GB")}</small></div></article>)}</div>:<div className="qp-empty-state"><BarChart3 size={22}/><strong>No recorded activity yet</strong></div>}</section>}
               {tab==="customers" && <section className="qp-panel qp-ops-panel"><div className="qp-panel-head"><div><span className="qp-eyebrow">CUSTOMER DIRECTORY</span><h2>Customers</h2><p className="qp-panel-copy">Derived from customer email addresses attached to confirmed payment records.</p></div><span className="qp-badge ready">{customers.length} identified</span></div>{customers.length?<div className="qp-table-wrap"><table className="qp-payments-table"><thead><tr><th>Customer</th><th>Transactions</th><th>Gross paid</th><th>Refunded</th><th>Last payment</th></tr></thead><tbody>{customers.map(c=><tr key={c.customer_email}><td><strong>{c.customer_email}</strong></td><td>{c.transaction_count}</td><td><strong>{currency(c.gross_pence)}</strong></td><td>{currency(c.refunded_pence)}</td><td>{c.last_paid_at?new Date(c.last_paid_at).toLocaleDateString("en-GB"):"—"}</td></tr>)}</tbody></table></div>:<div className="qp-empty-state"><Users size={24}/><strong>No customer records</strong><span>Customers appear after a confirmed payment includes an email address.</span></div>}<p className="qp-ops-report-note">Standalone customer profiles, notes and marketing preferences are not active yet.</p></section>}
               {tab==="qr" && <section className="qp-panel qp-ops-panel"><div className="qp-panel-head"><div><span className="qp-eyebrow">QR MANAGEMENT</span><h2>Individual QR codes</h2><p className="qp-panel-copy">Each active team member has a unique public QR destination. Removed team members are excluded.</p></div><span className="qp-badge ready">{overview?.metrics.activeQrCodes||0} active</span></div>{staff.some(person=>!person.removed_at)?<div className="qp-ops-card-grid">{staff.filter(person=>!person.removed_at).map(person=><article className="qp-ops-card" key={person.id}><div className="qp-ops-card-top"><span className="qp-avatar">{person.display_name.slice(0,1).toUpperCase()}</span><span className={"qp-badge "+(person.qr?.active&&person.active?"ready":"paused")}>{person.qr?.active&&person.active?"Active":"Paused"}</span></div><h3>{person.display_name}</h3><p>{person.job_title||"Staff member"}</p>{person.qr?.active&&<button className="qp-secondary-button" onClick={()=>setQrPreview(person)}><QrCode size={15}/> Preview QR</button>}</article>)}</div>:<div className="qp-empty-state"><QrCode size={24}/><strong>Add staff to create QR codes</strong><button className="qp-primary-button" onClick={()=>navigateTab("team")}>Open team</button></div>}<p className="qp-ops-report-note">QR preview and SVG download are supported. Print templates, PNG export, regeneration history, scan analytics and location assignment remain outstanding.</p></section>}
@@ -1218,37 +1368,77 @@ export default function BusinessDashboardPage() {
               </section>}
 
               {tab==="payments" && <section className="qp-panel">
-                <div className="qp-panel-head qp-payments-heading"><div><span className="qp-eyebrow">PAYMENT ACTIVITY</span><h2>Business transactions</h2><p className="qp-panel-copy">Only transactions assigned to this business are shown. Provider confirmations are required before a payment is recorded.</p></div><div className="qp-payments-actions"><span className="qp-badge pending">Read-only ledger</span><button className="qp-secondary-button" type="button" onClick={()=>void downloadPaymentsCsv()} disabled={!payments.length || busy}><ArrowDownToLine size={15}/> Export CSV</button></div></div>
+                <div className="qp-panel-head qp-payments-heading">
+                  <div><span className="qp-eyebrow">PAYMENT ACTIVITY</span><h2>Business transactions</h2><p className="qp-panel-copy">Search and filter the complete business ledger. Payments are recorded only after a signed provider confirmation.</p></div>
+                  <div className="qp-payments-actions">
+                    <span className="qp-badge pending">Provider-confirmed ledger</span>
+                    <button className="qp-secondary-button" type="button" onClick={()=>void loadPayments(paymentPage)} disabled={paymentLoading||busy}>Refresh</button>
+                    <button className="qp-secondary-button" type="button" onClick={()=>void downloadPaymentsCsv()} disabled={!paymentTotal || busy}><ArrowDownToLine size={15}/> Export CSV</button>
+                  </div>
+                </div>
                 <div className="qp-payment-summary">
                   <article><small>Recorded transactions</small><strong>{paymentSummary.transactionCount}</strong></article>
                   <article><small>Gross processed</small><strong>{currency(paymentSummary.grossPence)}</strong></article>
                   <article><small>Refunded</small><strong>{currency(paymentSummary.refundedPence)}</strong></article>
-                  <article><small>Tax recorded</small><strong>{currency(paymentSummary.taxRecordedPence)}</strong></article>
+                  <article><small>Net after refunds</small><strong>{currency(paymentSummary.netPence)}</strong></article>
                 </div>
-                {payments.length===0 ? <div className="qp-empty-state"><Receipt size={25}/><strong>No payments recorded yet</strong><span>Payments will appear here after the business payment provider is connected and verified.</span></div> : <>
+                {paymentSummary.transactionCount===0 ? (
+                  <div className="qp-empty-state"><Receipt size={25}/><strong>No payments recorded yet</strong><span>Payments will appear here after a business payment has been confirmed by the provider.</span></div>
+                ) : <>
                   <div className="qp-payment-filters">
-                    <input value={paymentSearch} onChange={e=>setPaymentSearch(e.target.value)} placeholder="Search reference, staff or email…" aria-label="Search payments"/>
-                    <select value={paymentStatusFilter} onChange={e=>setPaymentStatusFilter(e.target.value)} aria-label="Filter payment status"><option value="all">All statuses</option><option value="paid">Paid</option><option value="partially_refunded">Partially refunded</option><option value="refunded">Refunded</option><option value="payment_failed">Failed</option></select>
-                    <select value={paymentRange} onChange={e=>setPaymentRange(e.target.value)} aria-label="Filter payment date"><option value="all">All dates</option><option value="7d">Last 7 days</option><option value="30d">Last 30 days</option></select>
+                    <input value={paymentSearch} onChange={event=>{setPaymentSearch(event.target.value);setPaymentPage(1);}} placeholder="Search reference, staff or email…" aria-label="Search payments"/>
+                    <select value={paymentStatusFilter} onChange={event=>{setPaymentStatusFilter(event.target.value);setPaymentPage(1);}} aria-label="Filter payment status">
+                      <option value="all">All statuses</option><option value="paid">Paid</option><option value="partially_refunded">Partially refunded</option><option value="refunded">Refunded</option><option value="failed">Failed</option>
+                    </select>
+                    <select value={paymentRange} onChange={event=>{setPaymentRange(event.target.value);setPaymentPage(1);}} aria-label="Filter payment date">
+                      <option value="all">All dates</option><option value="7d">Last 7 days</option><option value="30d">Last 30 days</option>
+                    </select>
                   </div>
-                  <div className="qp-table-wrap"><table className="qp-payments-table"><thead><tr><th>Payment</th><th>Staff member</th><th>Subtotal</th><th>Tax</th><th>Tip</th><th>Total</th><th>Status</th><th>Date</th>{!isManager&&<th>Actions</th>}</tr></thead><tbody>
+                  {paymentLoading && <p className="qp-payment-loading">Updating transaction results…</p>}
+                  <div className="qp-table-wrap"><table className="qp-payments-table"><thead><tr><th>Payment</th><th>Staff member</th><th>Subtotal</th><th>Tax</th><th>Tip</th><th>Total</th><th>Status</th><th>Date</th><th>Details</th>{!isManager&&<th>Actions</th>}</tr></thead><tbody>
                     {filteredPayments.map(payment=><tr key={payment.id}>
-                      <td><strong>{payment.reference || "Service payment"}</strong><small>{payment.customerEmail || "No receipt email"}</small></td>
+                      <td><strong>{payment.reference || "Service payment"}</strong><small>{payment.customerEmail || "Customer email not shared"}</small></td>
                       <td>{payment.staffName}</td><td>{currency(payment.subtotalPence)}</td><td>{currency(payment.taxAmountPence)}</td><td>{currency(payment.tipPence)}</td><td><strong>{currency(payment.totalAmountPence)}</strong></td>
                       <td><span className={"qp-payment-status "+(payment.status==="paid"?"paid":payment.status==="partially_refunded"||payment.status==="refunded"?"refunded":"pending")}>{payment.status.replace("_"," ")}</span></td>
                       <td>{new Date(payment.paidAt || payment.createdAt).toLocaleDateString("en-GB")}</td>
+                      <td><button className="qp-payment-detail-button" type="button" onClick={()=>void openPaymentDetails(payment.id)}>View</button></td>
                       {!isManager&&<td>{payment.refundPending
                         ? <span className="qp-refund-pending">Refund pending</span>
                         : (payment.status==="paid"||payment.status==="partially_refunded")&&payment.refundablePence>0&&providerStatus?.connection_status==="active"&&stripeConnectTestOnly
-                          ? <button className="qp-refund-button" type="button" disabled={busy} onClick={()=>void refundPayment(payment)}>Refund {currency(payment.refundablePence)}</button>
+                          ? <button className="qp-refund-button" type="button" disabled={busy} onClick={()=>refundPayment(payment)}>Refund</button>
                           : <span className="qp-ops-muted">—</span>}</td>}
                     </tr>)}
                   </tbody></table></div>
                   {filteredPayments.length===0 && <div className="qp-filter-empty">No transactions match these filters.</div>}
-                  <div className="qp-pagination"><span>Page {paymentPage} · {paymentTotal.toLocaleString("en-GB")} total records</span><div><button className="qp-secondary-button" type="button" disabled={busy||paymentPage<=1} onClick={()=>void changePaymentPage(paymentPage-1)}>Previous</button><button className="qp-secondary-button" type="button" disabled={busy||paymentPage*100>=paymentTotal} onClick={()=>void changePaymentPage(paymentPage+1)}>Next</button></div></div>
+                  <div className="qp-pagination"><span>Page {paymentPage} · {paymentTotal.toLocaleString("en-GB")} matching records</span><div>
+                    <button className="qp-secondary-button" type="button" disabled={paymentLoading||paymentPage<=1} onClick={()=>changePaymentPage(paymentPage-1)}>Previous</button>
+                    <button className="qp-secondary-button" type="button" disabled={paymentLoading||paymentPage*100>=paymentTotal} onClick={()=>changePaymentPage(paymentPage+1)}>Next</button>
+                  </div></div>
                 </>}
+                {refundDraft && <div className="qp-refund-dialog-backdrop" role="presentation" onClick={()=>setRefundDraft(null)}>
+                  <form className="qp-refund-dialog" role="dialog" aria-modal="true" aria-labelledby="qp-refund-title" onClick={event=>event.stopPropagation()} onSubmit={submitRefund}>
+                    <span className="qp-eyebrow">TEST-MODE REFUND</span><h3 id="qp-refund-title">Refund payment</h3>
+                    <p>This sends money back to the original payment method through the business's connected Stripe test account. The ledger updates after Stripe confirms the outcome.</p>
+                    <div className="qp-refund-reference"><span>{refundDraft.payment.reference || "Service payment"}</span><strong>Remaining {currency(refundDraft.payment.refundablePence)}</strong></div>
+                    <label>Refund amount (£)<input type="number" min="0.01" max={(refundDraft.payment.refundablePence/100).toFixed(2)} step="0.01" required value={refundDraft.amount} onChange={event=>setRefundDraft({...refundDraft,amount:event.target.value})}/></label>
+                    {error && <p className="qp-refund-error" role="alert">{error}</p>}
+                    <div className="qp-editor-actions"><button className="qp-secondary-button" type="button" onClick={()=>setRefundDraft(null)}>Cancel</button><button className="qp-refund-button" type="submit" disabled={busy}>{busy?"Sending…":"Confirm refund"}</button></div>
+                  </form>
+                </div>}
               </section>}
 
+              {tab==="disputes" && <section className="qp-panel qp-ops-panel">
+                <div className="qp-panel-head">
+                  <div><span className="qp-eyebrow">PAYMENT PROTECTION</span><h2>Disputes</h2><p className="qp-panel-copy">Disputes reported by Stripe for payments made on this business's connected account.</p></div>
+                  <span className="qp-badge pending">{disputes.filter(item=>!["won","lost","warning_closed","charge_refunded","expired"].includes(item.status)).length} active</span>
+                </div>
+                {disputes.length ? <div className="qp-dispute-list">{disputes.map(dispute=><article className="qp-dispute-row" key={dispute.id}>
+                  <div className="qp-dispute-main"><span className="qp-dispute-icon"><ShieldCheck size={18}/></span><div><strong>{dispute.paymentReference}</strong><small>{dispute.reason?.replace(/_/g," ")||"Payment dispute"} · {dispute.staffName}</small><small>Opened {dispute.createdAt?new Date(dispute.createdAt).toLocaleDateString("en-GB"):"date unavailable"}</small></div></div>
+                  <div className="qp-dispute-amount"><strong>{dispute.currency==="GBP"?currency(dispute.amountPence):new Intl.NumberFormat("en-GB",{style:"currency",currency:dispute.currency}).format(dispute.amountPence/100)}</strong><span className={"qp-payment-status "+(["won","warning_closed","charge_refunded"].includes(dispute.status)?"paid":["lost","expired"].includes(dispute.status)?"pending":"refunded")}>{dispute.status.replace(/_/g," ")}</span></div>
+                  <div className="qp-dispute-deadline"><small>Evidence due</small><strong>{dispute.evidenceDueAt?new Date(dispute.evidenceDueAt).toLocaleDateString("en-GB"):"No deadline reported"}</strong><button className="qp-payment-detail-button" type="button" onClick={()=>void openPaymentDetails(dispute.paymentId)}>View payment</button></div>
+                </article>)}</div> : <div className="qp-empty-state"><ShieldCheck size={24}/><strong>No disputes recorded</strong><span>Stripe dispute notifications for connected-account payments will appear here.</span></div>}
+                <p className="qp-ops-report-note">Dispute evidence and submissions remain managed in the business's Full Stripe Dashboard. QuickPay tracks the lifecycle and deadline; it does not submit evidence automatically.</p>
+              </section>}
               {tab==="activity" && <section className="qp-panel qp-activity-page">
                 <div className="qp-panel-head"><div><span className="qp-eyebrow">AUDIT TRAIL</span><h2>Workspace activity</h2><p className="qp-panel-copy">A record of staff and business changes saved by the workspace.</p></div><span className="qp-badge ready">{activity.length} recent events</span></div>
                 {activity.length ? <div className="qph-full-activity">{activity.map(item=><article key={item.id}><span><Activity size={16}/></span><div><strong>{item.action.replace(/\./g," ")}</strong><p>{item.target_type}{item.target_id?" · "+item.target_id.slice(0,12):""}</p></div><time>{new Date(item.created_at).toLocaleString("en-GB")}</time></article>)}</div> : <div className="qp-empty-state"><Activity size={24}/><strong>No activity recorded yet</strong><span>When someone changes business or team settings, it will be listed here.</span></div>}
@@ -1390,6 +1580,33 @@ export default function BusinessDashboardPage() {
         </form>
       </section></div>}
 
+
+      {paymentDetailLoading && <div className="qp-modal-backdrop" role="presentation"><section className="qp-editor-modal qp-payment-detail-modal" role="dialog" aria-modal="true"><div className="qp-spinner"/><p>Loading payment details…</p></section></div>}
+      {paymentDetails && <div className="qp-modal-backdrop" role="presentation" onClick={()=>setPaymentDetails(null)}>
+        <section className="qp-editor-modal qp-payment-detail-modal" role="dialog" aria-modal="true" aria-labelledby="qp-payment-detail-title" onClick={event=>event.stopPropagation()}>
+          <button className="qp-modal-close" type="button" onClick={()=>setPaymentDetails(null)} aria-label="Close"><X size={18}/></button>
+          <span className="qp-eyebrow">TRANSACTION RECORD</span><h2 id="qp-payment-detail-title">{paymentDetails.payment.reference||"Service payment"}</h2>
+          <div className="qp-payment-detail-summary"><strong>{currency(paymentDetails.payment.totalAmountPence)}</strong><span className={"qp-payment-status "+(paymentDetails.payment.status==="paid"?"paid":"refunded")}>{paymentDetails.payment.status.replace(/_/g," ")}</span></div>
+          <div className="qp-payment-detail-grid">
+            <div><small>Paid</small><strong>{paymentDetails.payment.paidAt?new Date(paymentDetails.payment.paidAt).toLocaleString("en-GB"):"Not recorded"}</strong></div>
+            <div><small>Staff member</small><strong>{paymentDetails.payment.staffName}</strong></div>
+            <div><small>Subtotal</small><strong>{currency(paymentDetails.payment.subtotalPence)}</strong></div>
+            <div><small>Tax recorded</small><strong>{currency(paymentDetails.payment.taxAmountPence)}</strong></div>
+            <div><small>Tip</small><strong>{currency(paymentDetails.payment.tipPence)}</strong></div>
+            <div><small>Refunded</small><strong>{currency(paymentDetails.payment.refundedPence)}</strong></div>
+          </div>
+          {paymentDetails.payment.customerEmail && <p className="qp-payment-detail-email">Receipt email: {paymentDetails.payment.customerEmail}</p>}
+          {paymentDetails.receiptUrl && <a className="qp-secondary-button qp-payment-receipt-link" href={paymentDetails.receiptUrl} target="_blank" rel="noreferrer">Open Stripe receipt <ArrowUpRight size={15}/></a>}
+          <div className="qp-payment-detail-history">
+            <h3>Refund history</h3>
+            {paymentDetails.refunds.length ? paymentDetails.refunds.map(refund=><article key={refund.id}><div><strong>{currency(refund.amountPence)}</strong><small>{new Date(refund.createdAt).toLocaleString("en-GB")}</small></div><span className={"qp-payment-status "+(refund.status==="succeeded"?"paid":refund.status==="failed"?"pending":"refunded")}>{refund.status}</span></article>) : <p>No refund attempts recorded.</p>}
+          </div>
+          <div className="qp-payment-detail-history">
+            <h3>Disputes</h3>
+            {paymentDetails.disputes.length ? paymentDetails.disputes.map(dispute=><article key={dispute.id}><div><strong>{dispute.reason?.replace(/_/g," ")||"Payment dispute"} · {currency(dispute.amountPence)}</strong><small>{dispute.evidenceDueAt?"Evidence due "+new Date(dispute.evidenceDueAt).toLocaleDateString("en-GB"):"No evidence deadline reported"}</small></div><span className="qp-payment-status refunded">{dispute.status.replace(/_/g," ")}</span></article>) : <p>No disputes recorded.</p>}
+          </div>
+        </section>
+      </div>}
       {staffEditor && <div className="qp-modal-backdrop" role="presentation" onClick={()=>setStaffEditor(null)}><section className="qp-editor-modal" role="dialog" aria-modal="true" aria-labelledby="qp-staff-editor-title" onClick={event=>event.stopPropagation()}>
         <button className="qp-modal-close" type="button" onClick={()=>setStaffEditor(null)} aria-label="Close"><X size={18}/></button>
         <span className="qp-eyebrow">TEAM / STAFF PROFILE</span><h2 id="qp-staff-editor-title">Edit {staffEditor.display_name}</h2>

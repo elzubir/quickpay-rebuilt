@@ -46,3 +46,51 @@
 }
 
 .qp-refund-pending{display:inline-flex;align-items:center;gap:6px;padding:6px 9px;border:1px solid #ecd9b0;border-radius:8px;background:#fff9ed;color:#956c25;font:700 10px "DM Sans";white-space:nowrap}
+
+
+/* Payment operations: server-filtered ledger, partial refunds, payouts and disputes */
+.qp-payment-loading{margin:10px 0;color:#78877e;font-size:11px}
+.qp-payment-detail-button{display:inline-flex;align-items:center;justify-content:center;padding:6px 9px;border:1px solid #dce7df;border-radius:8px;background:#fff;color:#246a58;font:700 10px "DM Sans";cursor:pointer;white-space:nowrap}
+.qp-payment-detail-button:hover{border-color:#9bbcad;background:#f5faf6}
+.qp-refund-dialog-backdrop{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;padding:20px;background:rgba(12,26,21,.48);backdrop-filter:blur(5px)}
+.qp-refund-dialog{width:min(100%,440px);display:grid;gap:14px;padding:26px;border:1px solid #e2e9e3;border-radius:18px;background:#fff;box-shadow:0 22px 80px rgba(15,35,26,.2)}
+.qp-refund-dialog h3{margin:0;color:#19382e;font-size:22px;letter-spacing:-.04em}
+.qp-refund-dialog>p{margin:0;color:#718078;font-size:12px;line-height:1.7}
+.qp-refund-dialog label{display:grid;gap:7px;color:#40594d;font-size:11px;font-weight:700}
+.qp-refund-dialog input{width:100%;padding:12px;border:1px solid #dce7df;border-radius:9px;background:#fbfdfb;color:#173b32;font:600 14px "DM Sans"}
+.qp-refund-reference{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid #e7eee8;border-radius:10px;background:#f8fbf8;color:#61736a;font-size:11px}
+.qp-refund-reference strong{color:#1c4939}
+.qp-refund-error{margin:8px 0;color:#ae5147;font-size:11px}
+.qp-payment-detail-modal{max-height:min(88vh,850px);overflow:auto}
+.qp-payment-detail-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px;border:1px solid #e5eee6;border-radius:12px;background:#f8fbf8}
+.qp-payment-detail-summary>strong{color:#173b32;font-size:25px;letter-spacing:-.04em}
+.qp-payment-detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}
+.qp-payment-detail-grid>div{display:grid;gap:4px;padding:12px;border:1px solid #e9efea;border-radius:10px}
+.qp-payment-detail-grid small,.qp-dispute-deadline small{color:#8a9890;font-size:9px;text-transform:uppercase;letter-spacing:.08em}
+.qp-payment-detail-grid strong{color:#274438;font-size:11px;overflow-wrap:anywhere}
+.qp-payment-detail-email{margin:0 0 12px;color:#6f7f76;font-size:11px}
+.qp-payment-receipt-link{display:inline-flex;width:max-content;align-items:center;gap:8px;margin-bottom:14px;text-decoration:none}
+.qp-payment-detail-history{display:grid;gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid #edf1ed}
+.qp-payment-detail-history h3{margin:0;color:#254437;font-size:13px}
+.qp-payment-detail-history>p{margin:0;color:#819087;font-size:11px}
+.qp-payment-detail-history article{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid #e9efea;border-radius:9px}
+.qp-payment-detail-history article>div{display:grid;gap:4px}
+.qp-payment-detail-history article strong{color:#345346;font-size:11px}
+.qp-payment-detail-history article small{color:#88958d;font-size:9px}
+.qp-payout-summary{margin-top:18px}
+.qp-dispute-list{display:grid;gap:10px;margin-top:16px}
+.qp-dispute-row{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(130px,.7fr) minmax(140px,.8fr);align-items:center;gap:18px;padding:16px;border:1px solid #e6ede7;border-radius:12px;background:#fff}
+.qp-dispute-main{display:flex;align-items:center;gap:12px;min-width:0}
+.qp-dispute-icon{width:38px;height:38px;display:grid;place-items:center;flex:0 0 auto;border-radius:10px;background:#f5f8f5;color:#527466}
+.qp-dispute-main>div,.qp-dispute-amount,.qp-dispute-deadline{display:grid;gap:5px;min-width:0}
+.qp-dispute-main strong{color:#264437;font-size:12px;overflow-wrap:anywhere}
+.qp-dispute-main small{color:#87938b;font-size:10px}
+.qp-dispute-amount>strong{color:#244638;font-size:15px}
+.qp-dispute-deadline strong{color:#52685d;font-size:10px}
+.qp-dispute-deadline .qp-payment-detail-button{width:max-content}
+@media(max-width:760px){
+ .qp-refund-dialog{padding:20px}
+ .qp-payment-detail-grid{grid-template-columns:1fr}
+ .qp-dispute-row{grid-template-columns:1fr;gap:12px}
+ .qp-dispute-amount{display:flex;align-items:center;justify-content:space-between}
+}

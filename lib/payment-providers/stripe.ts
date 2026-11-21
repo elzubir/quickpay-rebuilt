@@ -55,10 +55,7 @@ export function createStripePaymentProvider(
         cancel_url: input.cancelUrl,
         ...(input.customerEmail ? { customer_email: input.customerEmail } : {}),
         metadata: input.metadata,
-        payment_intent_data: {
-          metadata: input.metadata,
-          ...(input.customerEmail ? { receipt_email: input.customerEmail } : {})
-        },
+        payment_intent_data: { metadata: input.metadata },
         expires_at: Math.floor(Date.now() / 1000) + 2 * 60 * 60,
         billing_address_collection: "auto",
         automatic_tax: { enabled: false }

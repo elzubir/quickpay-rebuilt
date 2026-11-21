@@ -3,77 +3,20 @@ import { getBusinessContext, hasBusinessPermission } from "@/lib/business-auth";
 
 export const runtime = "nodejs";
 
-const PAYMENT_STATUSES = new Set(["all", "paid", "partially_refunded", "refunded", "failed", "payment_failed"]);
-const PAYMENT_RANGES = new Set(["all", "7d", "30d"]);
-
-function safeSearch(value: string) {
-  return value
-    .slice(0, 80)
-    .replace(/[,%*()\\"]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
 export async function GET(request: Request) {
   const context = await getBusinessContext(request);
   if (!context.ok) return context.error;
-  if (!hasBusinessPermission(context, "payments.view")) {
-    return NextResponse.json({ error: "You do not have permission to view payments." }, { status: 403 });
-  }
-
+  if (!hasBusinessPermission(context, "payments.view")) return NextResponse.json({ error: "You do not have permission to view payments." }, { status: 403 });
   const url = new URL(request.url);
-  const page = Math.max(1, Math.min(100_000, Math.floor(Number(url.searchParams.get("page")) || 1)));
+  const page = Math.max(1, Math.floor(Number(url.searchParams.get("page")) || 1));
   const pageSize = Math.max(1, Math.min(100, Math.floor(Number(url.searchParams.get("pageSize")) || 100)));
-  const requestedStatus = url.searchParams.get("status") || "all";
-  const range = url.searchParams.get("range") || "all";
-  const search = safeSearch(url.searchParams.get("search") || "");
-  if (!PAYMENT_STATUSES.has(requestedStatus) || !PAYMENT_RANGES.has(range)) {
-    return NextResponse.json({ error: "Invalid payment filters." }, { status: 400 });
-  }
-
-  const status = requestedStatus === "payment_failed" ? "failed" : requestedStatus;
   const from = (page - 1) * pageSize;
   let paymentQuery = context.db.from("payment_transactions")
     .select("id,stripe_session_id,stripe_payment_intent_id,amount_pence,subtotal_pence,tax_amount_pence,total_amount_pence,tip_amount_pence,refunded_pence,currency,status,reference,staff_id,customer_email,paid_at,created_at", { count: "exact" })
     .eq("business_id", context.business.id);
-
-  if (context.membership.role === "collector") {
-    paymentQuery = paymentQuery.eq("staff_id", context.user.id);
-  }
-  if (status !== "all") paymentQuery = paymentQuery.eq("status", status);
-  if (range !== "all") {
-    const days = range === "7d" ? 7 : 30;
-    const cutoff = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
-    paymentQuery = paymentQuery.gte("created_at", cutoff);
-  }
-  if (search) {
-    const staffQuery = context.db.from("staff_profiles")
-      .select("id")
-      .eq("business_id", context.business.id)
-      .ilike("display_name", `%${search}%`)
-      .limit(100);
-    const { data: matchedStaff, error: matchedStaffError } = await staffQuery;
-    if (matchedStaffError) {
-      return NextResponse.json({ error: "Unable to search staff payment attribution." }, { status: 500 });
-    }
-    const staffIds = (matchedStaff || []).map(row => row.id).filter((id: unknown): id is string =>
-      typeof id === "string" && /^[0-9a-f-]{36}$/i.test(id)
-    );
-    const terms = [
-      `reference.ilike.%${search}%`,
-      `customer_email.ilike.%${search}%`
-    ];
-    if (staffIds.length) terms.push(`staff_id.in.(${staffIds.join(",")})`);
-    paymentQuery = paymentQuery.or(terms.join(","));
-  }
-
-  const { data: rows, error, count } = await paymentQuery
-    .order("created_at", { ascending: false })
-    .range(from, from + pageSize - 1);
-  if (error) {
-    console.error("business_payments_query_error", error.message);
-    return NextResponse.json({ error: "Unable to load business payments." }, { status: 500 });
-  }
+  if (context.membership.role === "collector") paymentQuery = paymentQuery.eq("staff_id", context.user.id);
+  const { data: rows, error, count } = await paymentQuery.order("created_at", { ascending: false }).range(from, from + pageSize - 1);
+  if (error) return NextResponse.json({ error: "Unable to load business payments." }, { status: 500 });
 
   const canRefund = context.membership.role === "owner" || context.membership.role === "admin";
   const paymentIds = (rows || []).map(row => row.id);
@@ -83,9 +26,7 @@ export async function GET(request: Request) {
         .eq("business_id", context.business.id)
         .in("payment_transaction_id", paymentIds)
     : { data: [], error: null };
-  if (refundAttemptsError) {
-    return NextResponse.json({ error: "Unable to load refund reservations." }, { status: 500 });
-  }
+  if (refundAttemptsError) return NextResponse.json({ error: "Unable to load refund reservations." }, { status: 500 });
 
   const refundTotals = new Map<string, { succeededPence: number; pendingPence: number }>();
   for (const attempt of refundAttempts || []) {
@@ -97,17 +38,12 @@ export async function GET(request: Request) {
 
   const staffIds = [...new Set((rows || []).map(row => row.staff_id).filter((id): id is string => Boolean(id)))];
   const { data: staffRows, error: staffError } = staffIds.length
-    ? await context.db.from("staff_profiles")
-        .select("id,display_name")
-        .eq("business_id", context.business.id)
-        .in("id", staffIds)
+    ? await context.db.from("staff_profiles").select("id,display_name").eq("business_id", context.business.id).in("id", staffIds)
     : { data: [], error: null };
-  if (staffError) {
-    return NextResponse.json({ error: "Unable to load staff payment attribution." }, { status: 500 });
-  }
+  if (staffError) return NextResponse.json({ error: "Unable to load staff payment attribution." }, { status: 500 });
 
   const staffNames = new Map((staffRows || []).map(person => [person.id, person.display_name]));
-  const paymentRows = (rows || []).map(row => {
+  const payments = (rows || []).map(row => {
     const refundTotal = refundTotals.get(row.id) || { succeededPence: 0, pendingPence: 0 };
     const ledgerRefundedPence = Number(row.refunded_pence || 0);
     const refundedForAvailability = Math.max(ledgerRefundedPence, refundTotal.succeededPence);
@@ -115,38 +51,32 @@ export async function GET(request: Request) {
       ? Math.max(0, Number(row.amount_pence || 0) - refundedForAvailability - refundTotal.pendingPence)
       : 0;
     return {
-      id: row.id,
-      amountPence: Number(row.amount_pence || 0),
-      subtotalPence: Number(row.subtotal_pence || row.amount_pence || 0),
-      taxAmountPence: Number(row.tax_amount_pence || 0),
-      totalAmountPence: Number(row.total_amount_pence || row.amount_pence || 0),
-      tipPence: Number(row.tip_amount_pence || 0),
-      refundedPence: ledgerRefundedPence,
-      refundPending: canRefund && refundTotal.pendingPence > 0,
-      refundablePence,
-      currency: String(row.currency || "GBP").toUpperCase(),
-      status: row.status,
-      reference: row.reference,
-      staffName: row.staff_id ? staffNames.get(row.staff_id) || "Former staff member" : "Not attributed",
-      customerEmail: canRefund ? row.customer_email : null,
-      paidAt: row.paid_at,
-      createdAt: row.created_at
-    };
+    id: row.id,
+    amountPence: Number(row.amount_pence || 0),
+    subtotalPence: Number(row.subtotal_pence || row.amount_pence || 0),
+    taxAmountPence: Number(row.tax_amount_pence || 0),
+    totalAmountPence: Number(row.total_amount_pence || row.amount_pence || 0),
+    tipPence: Number(row.tip_amount_pence || 0),
+    refundedPence: ledgerRefundedPence,
+    refundPending: canRefund && refundTotal.pendingPence > 0,
+    refundablePence,
+    currency: String(row.currency || "GBP").toUpperCase(),
+    status: row.status,
+    reference: row.reference,
+    staffName: row.staff_id ? staffNames.get(row.staff_id) || "Former staff member" : "Not attributed",
+    customerEmail: canRefund ? row.customer_email : null,
+    paidAt: row.paid_at,
+    createdAt: row.created_at
+  };
   });
 
   const { data: summaryRows, error: summaryError } = context.membership.role === "collector"
-    ? await context.db.rpc("quickpay_staff_financial_summary", {
-        p_business_id: context.business.id,
-        p_staff_id: context.user.id
-      })
+    ? await context.db.rpc("quickpay_staff_financial_summary", { p_business_id: context.business.id, p_staff_id: context.user.id })
     : await context.db.rpc("quickpay_business_financial_summary", { p_business_id: context.business.id });
   const summary = Array.isArray(summaryRows) ? summaryRows[0] : summaryRows;
-  if (summaryError) {
-    return NextResponse.json({ error: "Unable to calculate business totals. Check the latest operations migration." }, { status: 500 });
-  }
-
+  if (summaryError) return NextResponse.json({ error: "Unable to calculate business totals. Check the latest operations migration." }, { status: 500 });
   return NextResponse.json({
-    payments: paymentRows,
+    payments,
     summary: {
       transactionCount: Number(summary?.total_transactions || 0),
       paidCount: Number(summary?.paid_transactions || 0),
@@ -155,12 +85,6 @@ export async function GET(request: Request) {
       taxRecordedPence: Number(summary?.tax_recorded_pence || 0),
       netPence: Number(summary?.net_pence || 0)
     },
-    pagination: {
-      page,
-      pageSize,
-      total: count || 0,
-      pages: Math.max(1, Math.ceil((count || 0) / pageSize))
-    },
-    filters: { status: requestedStatus, range, search }
-  }, { headers: { "Cache-Control": "no-store" } });
+    pagination: { page, pageSize, total: count || 0, pages: Math.max(1, Math.ceil((count || 0) / pageSize)) }
+  });
 }

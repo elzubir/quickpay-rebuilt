@@ -18,7 +18,7 @@ export async function GET(request: Request) {
   const status = url.searchParams.get("status") || "all";
   const range = url.searchParams.get("range") || "all";
   const search = (url.searchParams.get("search") || "").trim().toLowerCase();
-  if (!["all", "paid", "partially_refunded", "refunded", "payment_failed"].includes(status) || !["all", "7d", "30d"].includes(range)) {
+  if (!["all", "paid", "partially_refunded", "refunded", "failed", "payment_failed"].includes(status) || !["all", "7d", "30d"].includes(range)) {
     return NextResponse.json({ error: "Invalid export filters." }, { status: 400 });
   }
 
@@ -33,7 +33,7 @@ export async function GET(request: Request) {
         .select("id,amount_pence,subtotal_pence,tax_amount_pence,total_amount_pence,tip_amount_pence,refunded_pence,currency,status,reference,staff_id,customer_email,paid_at,created_at")
         .eq("business_id", context.business.id)
         .order("created_at", { ascending: false });
-      if (status !== "all") query = query.eq("status", status);
+      if (status !== "all") query = query.eq("status", status === "payment_failed" ? "failed" : status);
       // Match the UI's paidAt || createdAt date rule in SQL, so a short export
       // does not scan 50,000 older ledger rows before applying its date range.
       if (cutoffIso) query = query.or(`paid_at.gte.${cutoffIso},and(paid_at.is.null,created_at.gte.${cutoffIso})`);
