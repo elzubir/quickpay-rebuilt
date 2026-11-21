@@ -75,7 +75,7 @@ Connect is deliberately disabled unless all the following conditions are met in 
 | STRIPE_CONNECT_PLATFORM_WEBHOOK_SECRET | Secret for the Accounts v2 thin-event destination |
 | NEXT_PUBLIC_APP_URL | Canonical HTTPS app URL |
 
-The current Vercel project inventory does not contain the Connect-specific environment variables, so Connect remains disabled. An authorised adult platform representative must configure the dedicated test setup directly in Vercel and Stripe. Never copy production credentials into Preview, retrieve/decrypt secret values, or disable the test-only guard.
+The current Vercel project inventory does not contain the Connect-specific environment variables, so Connect remains disabled. The legacy platform checkout and webhook routes have also been changed to reject live-mode Stripe secrets/events, so no QuickPay checkout route can use a live Stripe key in the current code. An authorised adult platform representative must configure the dedicated test setup directly in Vercel and Stripe. Never copy production credentials into Preview, retrieve/decrypt secret values, or disable the test-only guard.
 
 ### Stripe webhook destinations
 
@@ -110,7 +110,7 @@ Use Stripe test data only after the test environment and both webhook destinatio
 8. Use two businesses to test tenant isolation, staff permission limits and cross-business token/identifier tampering.
 9. Simulate webhook delay, retry, timeout, out-of-order delivery and temporary Stripe/Supabase failures.
 
-CI currently covers dependency auditing, twelve unit tests across payment-ledger, payment-filter and payout-reconciliation helpers, TypeScript and the Next.js build. It does **not** replace these provider-backed browser/webhook tests. No end-to-end Stripe payment or refund has been completed yet.
+CI currently covers dependency auditing, fourteen unit tests across payment-ledger, payment-filter, payout-reconciliation and Stripe test-mode guards, TypeScript and the Next.js build. It does **not** replace these provider-backed browser/webhook tests. No end-to-end Stripe payment or refund has been completed yet.
 
 ### Known remaining scope
 
