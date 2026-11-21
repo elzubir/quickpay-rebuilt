@@ -57,7 +57,22 @@ The branch `feature/connect-direct-payments-2026-11-21` adds the first test-only
 
 The Supabase migration has been applied to the linked project as version `20261121150643` and the GitHub migration filename now matches that recorded version: `supabase/migrations/20261121150643_quickpay_connect_direct_payments.sql`.
 
-The follow-up migration `20261121153248_quickpay_payment_link_checkout_attribution_and_tips` is applied and checked in under the same versioned filename. It adds payment-link attribution, base/tip amounts and supporting indexes. The application requires both Accounts v2 card-payments and payouts capabilities before a connected account is marked active.
+The follow-up migration `20261121153248_quickpay_payment_link_checkout_attribution_and_tips` is applied and checked in under the same versioned filename. It adds payment-link attribution, base/tip amounts and supporting indexes. The application requires both Accounts v2 card-payments and payouts capabilities before a connected account is marked active. Payment-link tips are displayed as a separate line item at Stripe Checkout and are recorded separately in the QuickPay ledger.
+
+### Preview-only Connect environment
+
+Configure these only in the Vercel **Preview** environment for the Connect branch. The existing production Stripe key and legacy webhook secret are not substitutes.
+
+| Variable | Preview value / purpose |
+|---|---|
+| `STRIPE_SECRET_KEY` | A dedicated Stripe **test** secret beginning `sk_test_`; do not copy/decrypt the production key. |
+| `STRIPE_CONNECT_ENABLED` | Leave `false` until the test key and both Connect webhook destinations are ready; then use `true` for test-only checkout testing. |
+| `STRIPE_CONNECT_TEST_MODE_ONLY` | Must remain `true`. |
+| `STRIPE_CONNECT_WEBHOOK_SECRET` | Signing secret for the connected-accounts event destination. |
+| `STRIPE_CONNECT_PLATFORM_WEBHOOK_SECRET` | Signing secret for the platform Accounts v2 thin-event destination. |
+| `NEXT_PUBLIC_APP_URL` | Optional Preview canonical HTTPS URL. When unset, Connect redirects use the current Vercel deployment URL. |
+
+Do not add real API keys or live signing secrets to Preview. The application also rejects a live secret while the test-only guard is active.
 
 Before the branch can be used for end-to-end test payments:
 
