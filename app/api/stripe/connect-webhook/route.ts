@@ -103,6 +103,12 @@ async function syncConnectedDispute(
   if (paymentError) throw paymentError;
   if (!payment) throw new Error("The disputed payment is not in the QuickPay ledger yet; Stripe should retry the event.");
 
+  // Snapshot webhook deliveries can arrive out of order. Retrieve the latest
+  // connected-account dispute before projecting its status into the ledger.
+  dispute = await stripe.disputes.retrieve(dispute.id, {}, {
+    stripeAccount: providerAccountId
+  });
+
   const isClosedEvent = eventType === "charge.dispute.closed";
   const terminalStatuses = new Set(["won", "lost", "warning_closed", "charge_refunded", "expired"]);
   const closedAt = isClosedEvent || terminalStatuses.has(dispute.status)
@@ -132,9 +138,15 @@ async function syncConnectedDispute(
 
 async function syncConnectedPayout(
   db: ReturnType<typeof supabaseAdmin>,
+  stripe: Stripe,
   providerAccountId: string,
   payout: Stripe.Payout
 ) {
+  // Always project the latest provider state, not a possibly stale webhook snapshot.
+  payout = await stripe.payouts.retrieve(payout.id, {}, {
+    stripeAccount: providerAccountId
+  });
+
   const { data: account, error: accountError } = await db.from("business_provider_accounts")
     .select("business_id,provider_account_id,livemode")
     .eq("provider", "stripe")
@@ -377,7 +389,7 @@ export async function POST(request: Request) {
       event.type === "payout.failed" ||
       event.type === "payout.reconciliation_completed"
     ) {
-      await syncConnectedPayout(db, providerAccountId, event.data.object as Stripe.Payout);
+      await syncConnectedPayout(db, stripe, providerAccountId, event.data.object as Stripe.Payout);
     }
 
     await finishEvent(db, event.id, leaseToken, "processed");

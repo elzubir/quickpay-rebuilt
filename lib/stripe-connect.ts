@@ -93,7 +93,7 @@ export async function createStripeConnectedAccount(secret: string, input: {
     body: {
       display_name: input.businessName.slice(0, 100),
       contact_email: input.ownerEmail,
-      identity: { country: "gb", entity_type: input.entityType },
+      identity: { country: "GB", entity_type: input.entityType },
       configuration: {
         merchant: {
           capabilities: {
