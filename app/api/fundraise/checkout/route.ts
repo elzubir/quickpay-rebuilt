@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { checkPublicRateLimit } from "@/lib/public-rate-limit";
+import { getStripeTestSecret } from "@/lib/stripe-test-mode.mjs";
 export const runtime = "nodejs";
 export async function POST(request: Request) {
   try {
@@ -15,9 +16,10 @@ export async function POST(request: Request) {
     const db = supabaseAdmin();
     const allowed = await checkPublicRateLimit(db, request, "fundraising_checkout", 8, 60);
     if (!allowed) return NextResponse.json({ error: "Too many checkout attempts. Please wait a minute and try again." }, { status: 429 });
-    if (!process.env.STRIPE_SECRET_KEY) return NextResponse.json({ error: "Checkout is not configured yet." }, { status: 503 });
+    const secret = getStripeTestSecret();
+    if (!secret) return NextResponse.json({ error: "Fundraiser checkout is currently locked to Stripe test mode." }, { status: 503 });
     const base = process.env.NEXT_PUBLIC_APP_URL?.startsWith("https://") ? process.env.NEXT_PUBLIC_APP_URL.replace(/\/+$/, "") : "https://quickpay-rebuilt.vercel.app";
-    const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+    const stripe = new Stripe(secret);
     const session = await stripe.checkout.sessions.create({
       mode: "payment",
       success_url: `${base}/fundraise/success?session_id={CHECKOUT_SESSION_ID}`,

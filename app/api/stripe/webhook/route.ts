@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { supabaseAdmin } from "@/lib/supabase-admin";
+import { getStripeTestSecret } from "@/lib/stripe-test-mode.mjs";
 
 
 export const runtime = "nodejs";
@@ -54,9 +55,9 @@ async function reconcileLatestChargeRefund(
 }
 
 export async function POST(request: Request) {
-  const secret = process.env.STRIPE_SECRET_KEY;
+  const secret = getStripeTestSecret();
   const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
-  if (!secret || !webhookSecret) return NextResponse.json({ error: "Webhook is not configured." }, { status: 503 });
+  if (!secret || !webhookSecret) return NextResponse.json({ error: "The legacy webhook is disabled until a matching Stripe test secret and signing secret are configured." }, { status: 503 });
   const signature = request.headers.get("stripe-signature");
   if (!signature) return NextResponse.json({ error: "Missing signature." }, { status: 400 });
 
@@ -67,6 +68,10 @@ export async function POST(request: Request) {
     event = stripe.webhooks.constructEvent(raw, signature, webhookSecret);
   } catch {
     return NextResponse.json({ error: "Invalid webhook signature." }, { status: 400 });
+  }
+
+  if (event.livemode) {
+    return NextResponse.json({ error: "Live-mode events are not accepted by this test-only endpoint." }, { status: 400 });
   }
 
   const db = supabaseAdmin();

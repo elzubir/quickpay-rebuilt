@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { checkPublicRateLimit } from "@/lib/public-rate-limit";
+import { getStripeTestSecret } from "@/lib/stripe-test-mode.mjs";
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
@@ -24,8 +25,8 @@ export async function POST(request: Request) {
     if (!allowed) return NextResponse.json({ error: "Too many checkout attempts. Please wait a minute and try again." }, { status: 429 });
     const staffId = typeof b.staffId === "string" && b.staffId.trim() ? b.staffId.trim() : null;
     if (staffId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(staffId)) return NextResponse.json({ error: "The staff code is invalid." }, { status: 400 });
-    const secret = process.env.STRIPE_SECRET_KEY;
-    if (!secret) return NextResponse.json({ error: "Payments are not configured yet. Please contact the business." }, { status: 503 });
+    const secret = getStripeTestSecret();
+    if (!secret) return NextResponse.json({ error: "QuickPay checkout is currently locked to Stripe test mode. Configure a dedicated sk_test_ key to run test payments." }, { status: 503 });
     if (staffId) {
       const { data, error } = await db.from("staff_profiles").select("id,active,role,business_id").eq("id", staffId).maybeSingle();
       if (error || !data || data.active !== true || data.role !== "staff" || data.business_id !== null) return NextResponse.json({ error: "That staff code does not belong to the legacy QuickPay checkout. Use the business payment QR code instead." }, { status: 400 });
