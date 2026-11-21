@@ -127,7 +127,8 @@ export async function POST(request: Request, context: { params: Promise<{ token:
     };
 
     const session = await paymentProvider.createHostedCheckout({
-      amountPence: totalAmountPence,
+      amountPence,
+      tipAmountPence,
       currency: "gbp",
       businessName: businessResult.data.name,
       reference: link.title,
