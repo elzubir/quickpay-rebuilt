@@ -94,7 +94,9 @@ export async function POST(request: Request, context: { params: Promise<{ token:
       business_id: qr.business_id,
       staff_id: qr.staff_id,
       provider_account_id: provider.provider_account_id,
-      reference
+      reference,
+      base_amount_pence: String(amountPence),
+      tip_amount_pence: "0"
     };
     const session = await paymentProvider.createHostedCheckout({
       amountPence,
@@ -116,6 +118,8 @@ export async function POST(request: Request, context: { params: Promise<{ token:
       provider_checkout_id: session.checkoutId,
       provider_payment_id: session.paymentId,
       amount_pence: amountPence,
+      base_amount_pence: amountPence,
+      tip_amount_pence: 0,
       currency: "gbp",
       reference: reference || null,
       status: "created",
