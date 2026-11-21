@@ -19,7 +19,7 @@ export async function GET(_request: Request, context: { params: Promise<{ token:
       db.from("businesses").select("id,name,status,logo_url,brand_primary_color,brand_accent_color").eq("id", qr.business_id).maybeSingle(),
       db.from("staff_profiles").select("display_name,active,role,business_id").eq("id", qr.staff_id).eq("business_id", qr.business_id).maybeSingle(),
       db.from("business_provider_accounts")
-        .select("provider_account_id,connection_status,charges_enabled,payouts_enabled,livemode,account_api_version")
+        .select("provider_account_id,connection_status,charges_enabled,payouts_enabled,livemode,account_api_version,fees_collector,losses_collector")
         .eq("business_id", qr.business_id).eq("provider", "stripe").maybeSingle()
     ]);
     if (businessResult.error || staffResult.error || providerResult.error || !businessResult.data || businessResult.data.status !== "active" || !staffResult.data || staffResult.data.active !== true || staffResult.data.role !== "staff" || staffResult.data.business_id !== qr.business_id) {
@@ -35,7 +35,9 @@ export async function GET(_request: Request, context: { params: Promise<{ token:
       provider?.charges_enabled === true &&
       provider?.payouts_enabled === true &&
       provider?.livemode === false &&
-      provider?.account_api_version === "v2";
+      provider?.account_api_version === "v2" &&
+      provider?.fees_collector === "stripe" &&
+      provider?.losses_collector === "stripe";
 
     return NextResponse.json({
       business: businessResult.data,
