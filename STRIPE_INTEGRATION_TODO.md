@@ -58,9 +58,10 @@ Before the branch can be used in a test environment:
 
 1. Review and apply `supabase/migrations/20261121090000_quickpay_connect_direct_payments.sql` to the linked development database.
 2. Set `STRIPE_CONNECT_ENABLED=true`, `STRIPE_CONNECT_TEST_MODE_ONLY=true`, and a test secret key (`sk_test_`) in the private server environment.
-3. Configure the Connect webhook endpoint `/api/stripe/connect-webhook` for connected-account events, and configure `/api/stripe/webhook` to receive platform-level `v2.core.account.updated` events.
-4. Run CI and exercise onboarding, one QR payment, one refund, duplicate webhook delivery, and cross-business isolation tests using Stripe test data.
+3. Configure `/api/stripe/connect-webhook` for connected-account snapshot Checkout/refund events using `STRIPE_CONNECT_WEBHOOK_SECRET`.
+4. Configure a separate platform event destination at `/api/stripe/connect-platform-webhook` for Accounts v2 thin account notifications using `STRIPE_CONNECT_PLATFORM_WEBHOOK_SECRET`. Keep `/api/stripe/webhook` for the legacy platform Checkout webhook.
+5. Run CI and exercise onboarding, one QR payment, one refund, duplicate webhook delivery, refund reservation concurrency, and cross-business isolation tests using Stripe test data.
 
-Not yet implemented: linking/migrating an existing standalone Stripe merchant account into the platform; fixed/customer-choice payment-link checkout; dispute lifecycle and evidence; payout reconciliation; automated retry/reconciliation for ambiguous refund responses; native Tap to Pay; additional provider adapters.
+Not yet implemented: OAuth or migration of an existing standalone Stripe account as an account in its own right (this flow creates a new connected account and can reuse the existing Stripe login/legal-entity details during onboarding); fixed/customer-choice payment-link checkout; dispute lifecycle and evidence; payout reconciliation; automated retry/reconciliation for ambiguous refund reservations; native Tap to Pay; additional provider adapters.
 
 **Live payments remain explicitly disabled.** Do not replace the test secret with a live key or disable the test-only guard. Provider verification and legal/platform eligibility require an authorised adult business representative and direct provider approval.
