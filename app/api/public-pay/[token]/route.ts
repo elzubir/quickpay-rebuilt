@@ -31,6 +31,7 @@ export async function GET(_request: Request, context: { params: Promise<{ token:
       Boolean(provider?.provider_account_id) &&
       provider?.connection_status === "active" &&
       provider?.charges_enabled === true &&
+      provider?.payouts_enabled === true &&
       provider?.livemode === false &&
       provider?.account_api_version === "v2";
 
