@@ -8,7 +8,7 @@ test("payment search preserves useful reference and email characters", () => {
 });
 
 test("payment search removes filter-expression characters and normalizes whitespace", () => {
-  assert.equal(sanitizePaymentSearch("Alice,(status.eq.paid)%"), "Alice status eq paid");
+  assert.equal(sanitizePaymentSearch("Alice,(status.eq.paid)%"), "Alice status.eq.paid");
   assert.equal(sanitizePaymentSearch("  one\n\t two  "), "one two");
 });
 

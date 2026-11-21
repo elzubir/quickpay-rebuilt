@@ -1,2 +1,2 @@
 export function sanitizePaymentSearch(value: unknown): string;
-export function paymentDateCutoff(range: "all" | "7d" | "30d", now?: number | string | Date): string | null;
+export function paymentDateCutoff(range: string, now?: number | string | Date): string | null;
