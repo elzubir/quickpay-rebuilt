@@ -67,11 +67,7 @@ alter table public.business_payment_checkouts enable row level security;
 revoke all on public.business_payment_checkouts from public, anon, authenticated;
 grant all on public.business_payment_checkouts to service_role;
 
-create schema if not exists private;
-revoke all on schema private from public, anon, authenticated;
-grant usage on schema private to service_role;
-
-create or replace function private.quickpay_apply_connected_refund(
+create or replace function public.quickpay_apply_connected_refund(
   p_provider text,
   p_provider_account_id text,
   p_provider_payment_id text,
@@ -79,7 +75,7 @@ create or replace function private.quickpay_apply_connected_refund(
 )
 returns boolean
 language plpgsql
-security definer
+security invoker
 set search_path = pg_catalog, public
 as $$
 declare
@@ -118,9 +114,9 @@ begin
 end;
 $$;
 
-revoke all on function private.quickpay_apply_connected_refund(text, text, text, bigint)
+revoke all on function public.quickpay_apply_connected_refund(text, text, text, bigint)
   from public, anon, authenticated;
-grant execute on function private.quickpay_apply_connected_refund(text, text, text, bigint)
+grant execute on function public.quickpay_apply_connected_refund(text, text, text, bigint)
   to service_role;
 
 comment on table public.business_payment_checkouts is
