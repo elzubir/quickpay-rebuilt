@@ -1,6 +1,6 @@
 import Stripe from "stripe";
 
-export const STRIPE_CONNECT_API_VERSION = "2026-07-29.dahlia";
+export const STRIPE_CONNECT_API_VERSION = "2026-10-28.endive";
 
 export type StripeConnectAccountSnapshot = {
   id: string;
@@ -121,7 +121,6 @@ export async function createStripeOnboardingLink(secret: string, accountId: stri
       use_case: {
         type: "account_onboarding",
         account_onboarding: {
-          configurations: ["merchant"],
           refresh_url: `${baseUrl}/business/dashboard?view=settings&connect=refresh`,
           return_url: `${baseUrl}/business/dashboard?view=settings&connect=return`
         }
@@ -145,21 +144,18 @@ export async function retrieveStripeConnectedAccount(secret: string, accountId: 
 export function connectedAccountState(account: StripeConnectAccountSnapshot) {
   const cardStatus = account.configuration?.merchant?.capabilities?.card_payments?.status || "inactive";
   const entries = Array.isArray(account.requirements?.entries) ? account.requirements.entries : [];
-  const due = entries.filter(entry =>
-    entry.awaiting_action_from === "user" &&
-    entry.minimum_deadline?.status !== "eventually_due"
-  );
   const chargesEnabled = cardStatus === "active";
-  // With Accounts v2 merchant accounts, card_payments is the direct-charge
-  // readiness signal. Do not infer payouts_enabled from the legacy v1 model.
+  // For Accounts v2, the current requirements collection represents open
+  // requirements. Future requirements are returned separately and must not
+  // block payments until they become current.
   const payoutsEnabled = false;
-  const active = chargesEnabled && due.length === 0;
+  const active = chargesEnabled && entries.length === 0;
   return {
-    detailsSubmitted: due.length === 0,
+    detailsSubmitted: entries.length === 0,
     chargesEnabled,
     payoutsEnabled,
-    connectionStatus: active ? "active" : (cardStatus === "inactive" ? "pending" : "restricted"),
-    requirementsDue: due.map(entry => ({
+    connectionStatus: active ? "active" : (entries.length > 0 ? "restricted" : "pending"),
+    requirementsDue: entries.map(entry => ({
       id: entry.id || "requirement",
       description: entry.description || "Additional Stripe information is required."
     })),
