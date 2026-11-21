@@ -16,12 +16,12 @@ export async function GET(_request: Request, context: { params: Promise<{ token:
 
     const [businessResult, staffResult, providerResult] = await Promise.all([
       db.from("businesses").select("id,name,status,logo_url,brand_primary_color,brand_accent_color").eq("id", qr.business_id).maybeSingle(),
-      db.from("staff_profiles").select("display_name,active").eq("id", qr.staff_id).eq("business_id", qr.business_id).maybeSingle(),
+      db.from("staff_profiles").select("display_name,active,role,business_id").eq("id", qr.staff_id).eq("business_id", qr.business_id).maybeSingle(),
       db.from("business_provider_accounts")
         .select("provider_account_id,connection_status,charges_enabled,payouts_enabled,livemode,account_api_version")
         .eq("business_id", qr.business_id).eq("provider", "stripe").maybeSingle()
     ]);
-    if (businessResult.error || staffResult.error || providerResult.error || !businessResult.data || !staffResult.data || !staffResult.data.active || businessResult.data.status === "suspended") {
+    if (businessResult.error || staffResult.error || providerResult.error || !businessResult.data || businessResult.data.status !== "active" || !staffResult.data || staffResult.data.active !== true || staffResult.data.role !== "staff" || staffResult.data.business_id !== qr.business_id) {
       return NextResponse.json({ error: "This payment profile is currently unavailable." }, { status: 404 });
     }
 
@@ -40,7 +40,7 @@ export async function GET(_request: Request, context: { params: Promise<{ token:
       paymentReady,
       testMode: true,
       taxReady: false
-    });
+    }, { headers: { "Cache-Control": "no-store" } });
   } catch {
     return NextResponse.json({ error: "Unable to load this payment profile." }, { status: 503 });
   }
