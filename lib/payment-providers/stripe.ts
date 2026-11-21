@@ -17,22 +17,40 @@ export function createStripePaymentProvider(
     provider: "stripe",
 
     async createHostedCheckout(input: ProviderCheckoutInput): Promise<ProviderCheckoutResult> {
-      if (!Number.isSafeInteger(input.amountPence) || input.amountPence < 50) {
-        throw new Error("Payment amount must be at least 50 pence.");
+      const tipAmountPence = input.tipAmountPence ?? 0;
+      const totalAmountPence = input.amountPence + tipAmountPence;
+      if (!Number.isSafeInteger(input.amountPence) || input.amountPence < 50 ||
+          !Number.isSafeInteger(tipAmountPence) || tipAmountPence < 0 ||
+          !Number.isSafeInteger(totalAmountPence) || totalAmountPence > 1_000_000) {
+        throw new Error("Checkout must be at least 50 pence and cannot exceed £10,000.");
       }
-      const session = await stripe.checkout.sessions.create({
-        mode: "payment",
-        line_items: [{
+      const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [{
+        price_data: {
+          currency: input.currency.toLowerCase(),
+          unit_amount: input.amountPence,
+          product_data: {
+            name: input.businessName.slice(0, 120),
+            description: input.reference ? `Payment reference: ${input.reference.slice(0, 120)}` : "Business payment"
+          }
+        },
+        quantity: 1
+      }];
+      if (tipAmountPence > 0) {
+        lineItems.push({
           price_data: {
             currency: input.currency.toLowerCase(),
-            unit_amount: input.amountPence,
+            unit_amount: tipAmountPence,
             product_data: {
-              name: input.businessName.slice(0, 120),
-              description: input.reference ? `Payment reference: ${input.reference.slice(0, 120)}` : "Business payment"
+              name: "Optional tip",
+              description: `Tip for ${input.businessName.slice(0, 100)}`
             }
           },
           quantity: 1
-        }],
+        });
+      }
+      const session = await stripe.checkout.sessions.create({
+        mode: "payment",
+        line_items: lineItems,
         success_url: input.successUrl,
         cancel_url: input.cancelUrl,
         ...(input.customerEmail ? { customer_email: input.customerEmail } : {}),
