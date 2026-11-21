@@ -9,6 +9,9 @@ export type StripeConnectAccountSnapshot = {
     merchant?: {
       capabilities?: {
         card_payments?: { status?: string; status_details?: unknown[] };
+        stripe_balance?: {
+          payouts?: { status?: string; status_details?: unknown[] };
+        };
       };
     };
   };
@@ -145,12 +148,12 @@ export async function retrieveStripeConnectedAccount(secret: string, accountId: 
 export function connectedAccountState(account: StripeConnectAccountSnapshot) {
   const cardStatus = account.configuration?.merchant?.capabilities?.card_payments?.status || "inactive";
   const entries = Array.isArray(account.requirements?.entries) ? account.requirements.entries : [];
+  const payoutsStatus = account.configuration?.merchant?.capabilities?.stripe_balance?.payouts?.status || "inactive";
   const chargesEnabled = cardStatus === "active";
-  // For Accounts v2, the current requirements collection represents open
-  // requirements. Future requirements are returned separately and must not
-  // block payments until they become current.
-  const payoutsEnabled = false;
-  const active = chargesEnabled && entries.length === 0;
+  const payoutsEnabled = payoutsStatus === "active";
+  // Do not accept funds until Stripe has activated both card payments and
+  // the connected account's ability to pay out its Stripe balance.
+  const active = chargesEnabled && payoutsEnabled && entries.length === 0;
   return {
     detailsSubmitted: entries.length === 0,
     chargesEnabled,
