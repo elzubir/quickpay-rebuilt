@@ -15,3 +15,32 @@
 .qph-readiness .qph-checklist>div{min-height:38px}
 .qp-dashboard-shell .qp-page-heading p{max-width:720px}
 @media(max-width:760px){.qp-menu-item-form{grid-template-columns:1fr!important}.qp-menu-item-form .qp-menu-description{grid-column:auto}.qp-menu-share-card{align-items:flex-start;padding:18px}.qp-menu-share-card svg{width:88px;height:88px}.qpx-quick-actions-heading{align-items:flex-start}}
+
+/* Stripe Connect payment setup */
+.qp-connect-panel{margin-bottom:22px;overflow:hidden}
+.qp-connect-panel .qp-panel-head{align-items:flex-start}
+.qp-connect-summary{display:flex;align-items:center;gap:14px;margin-top:20px;padding:18px;border:1px solid #e1e8e3;border-radius:13px;background:linear-gradient(110deg,#f7faf7,#fff)}
+.qp-connect-provider-icon{width:44px;height:44px;display:grid;place-items:center;flex:0 0 auto;border:1px solid #e2e9e4;border-radius:12px;background:#fff;color:#246a58}
+.qp-connect-summary-copy{display:grid;gap:5px;flex:1;min-width:0}
+.qp-connect-summary-copy strong{color:#1a332b;font-size:13px;font-weight:800}
+.qp-connect-summary-copy p{margin:0;color:#78877e;font-size:11px;line-height:1.55}
+.qp-connect-summary-copy small{color:#89968e;font-size:10px}
+.qp-connect-safety-note{display:flex;align-items:flex-start;gap:11px;margin-top:16px;padding:15px 16px;border:1px solid #e9dfc5;border-radius:11px;background:#fffbf1;color:#806d45}
+.qp-connect-safety-note svg{flex:0 0 auto;margin-top:1px;color:#a77b2e}
+.qp-connect-safety-note p{margin:0;font-size:10px;line-height:1.7}
+.qp-connect-safety-note strong{color:#6d5527}
+.qp-connect-requirements{display:flex;align-items:flex-start;gap:9px;margin-top:13px;padding:12px 14px;border:1px solid #f0d8be;border-radius:9px;background:#fff8f0;color:#976435;font-size:10px;line-height:1.6}
+.qp-connect-requirements svg{flex:0 0 auto;margin-top:1px}
+.qp-connect-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:17px}
+.qp-connect-disabled{color:#9a8170;font-size:10px}
+.qp-connect-footnote{margin:15px 0 0;color:#909b93;font-size:9px;line-height:1.6}
+.qp-refund-button{padding:7px 10px;border:1px solid #e6c5c0;border-radius:8px;background:#fff8f6;color:#a2483e;font:700 10px "DM Sans";cursor:pointer;white-space:nowrap;transition:background .18s ease,border-color .18s ease,transform .18s ease}
+.qp-refund-button:hover:not(:disabled){transform:translateY(-1px);border-color:#d99d94;background:#fff0ed}
+.qp-refund-button:disabled{opacity:.5;cursor:wait}
+.qp-ops-muted{color:#9aa49d;font-size:10px}
+@media(max-width:720px){
+  .qp-connect-summary{align-items:flex-start;flex-wrap:wrap;padding:15px}
+  .qp-connect-summary>.qp-badge{margin-left:58px}
+  .qp-connect-actions{align-items:stretch;flex-direction:column}
+  .qp-connect-actions .qp-primary-button,.qp-connect-actions .qp-secondary-button{width:100%;justify-content:center}
+}
