@@ -14,14 +14,26 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tok
       return NextResponse.json({ error: "This payment link is unavailable or has expired." }, { status: 404 });
     }
     const { data: business, error: businessError } = await db.from("businesses")
-      .select("name,logo_url,brand_primary_color,brand_accent_color,support_email")
+      .select("name,logo_url,brand_primary_color,brand_accent_color,support_email,status")
       .eq("id", link.business_id).neq("status", "suspended").maybeSingle();
     if (businessError || !business) return NextResponse.json({ error: "This business is not currently available." }, { status: 404 });
-    const { data: provider } = await db.from("business_provider_accounts")
-      .select("charges_enabled,details_submitted,connection_status")
+    const { data: provider, error: providerError } = await db.from("business_provider_accounts")
+      .select("provider_account_id,charges_enabled,details_submitted,connection_status,livemode,account_api_version,fees_collector,losses_collector")
       .eq("business_id", link.business_id).eq("provider", "stripe").maybeSingle();
-    const paymentReady = provider?.connection_status === "active" && provider?.charges_enabled === true;
-    return NextResponse.json({ link, business, paymentReady });
+    if (providerError) throw providerError;
+    const paymentReady = process.env.STRIPE_CONNECT_ENABLED === "true" &&
+      process.env.STRIPE_CONNECT_TEST_MODE_ONLY === "true" &&
+      business.status === "active" &&
+      Boolean(provider?.provider_account_id) &&
+      provider?.connection_status === "active" &&
+      provider?.charges_enabled === true &&
+      provider?.livemode === false &&
+      provider?.account_api_version === "v2" &&
+      provider?.fees_collector === "stripe" &&
+      provider?.losses_collector === "stripe";
+    return NextResponse.json({ link, business, paymentReady, testMode: true }, {
+      headers: { "Cache-Control": "no-store" }
+    });
   } catch {
     return NextResponse.json({ error: "Unable to load this payment link." }, { status: 503 });
   }
