@@ -103,3 +103,21 @@
 .qp-payout-reconciliation.is-partial{background:#f3f7fa;border-color:#dce5ed}
 .qp-payout-detail-modal{width:min(100%,980px)}
 .qp-payout-detail-modal .qp-table-wrap{max-height:340px;overflow:auto}
+
+/* Verified provider alerts */
+.qp-payment-alerts{display:grid;gap:12px;margin:0 0 24px;padding:16px;border:1px solid #e4ece6;border-radius:13px;background:linear-gradient(180deg,#fbfdfb,#fff)}
+.qp-payment-alerts-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.qp-payment-alerts-head h3{margin:0;color:#254638;font-size:14px}
+.qp-payment-alerts-head p{margin:4px 0 0;color:#839188;font-size:10px}
+.qp-payment-alert-list{display:grid;gap:8px}
+.qp-payment-alert-row{display:flex;align-items:center;gap:12px;padding:11px 12px;border:1px solid #e9efea;border-radius:10px;background:#fff}
+.qp-payment-alert-row.is-read{opacity:.68}
+.qp-payment-alert-marker{width:8px;height:8px;flex:0 0 auto;border-radius:50%;background:#91a79a}
+.qp-payment-alert-row.severity-urgent .qp-payment-alert-marker{background:#d36a5c;box-shadow:0 0 0 4px #d36a5c18}
+.qp-payment-alert-row.severity-warning .qp-payment-alert-marker{background:#d19a48;box-shadow:0 0 0 4px #d19a4818}
+.qp-payment-alert-copy{flex:1;min-width:0;display:grid;gap:4px}
+.qp-payment-alert-copy strong{color:#2a483a;font-size:11px}
+.qp-payment-alert-copy p{margin:0;color:#718078;font-size:10px;line-height:1.55}
+.qp-payment-alert-copy small{color:#98a29b;font-size:9px;text-transform:capitalize}
+.qp-payment-alert-empty{padding:12px;border:1px dashed #e1e9e3;border-radius:9px;color:#8a9890;font-size:10px}
+@media(max-width:760px){.qp-payment-alert-row{align-items:flex-start;flex-wrap:wrap}.qp-payment-alert-row .qp-payment-detail-button{margin-left:20px}}

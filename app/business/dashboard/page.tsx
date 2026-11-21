@@ -59,6 +59,11 @@ type PaymentRow = {
   customerEmail: string | null; paidAt: string | null; createdAt: string;
 };
 
+type PaymentNotificationRow = {
+  id: string; paymentId: string | null; category: "dispute" | "payout" | "refund";
+  severity: "info" | "warning" | "urgent"; title: string; message: string;
+  readAt: string | null; createdAt: string;
+};
 type DisputeRow = {
   id: string; paymentId: string; providerReference: string; amountPence: number; currency: string;
   reason: string | null; status: string; evidenceDueAt: string | null; isChargeRefundable: boolean | null;
@@ -144,6 +149,8 @@ export default function BusinessDashboardPage() {
   const [payments, setPayments] = useState<PaymentRow[]>([]);
   const [paymentLoading, setPaymentLoading] = useState(false);
   const [disputes, setDisputes] = useState<DisputeRow[]>([]);
+  const [paymentNotifications, setPaymentNotifications] = useState<PaymentNotificationRow[]>([]);
+  const [paymentNotificationsLoading, setPaymentNotificationsLoading] = useState(false);
   const [payoutSnapshot, setPayoutSnapshot] = useState<PayoutSnapshot | null>(null);
   const [payoutLoading, setPayoutLoading] = useState(false);
   const [payoutError, setPayoutError] = useState("");
@@ -401,18 +408,19 @@ export default function BusinessDashboardPage() {
 
   const loadBusiness = useCallback(async (token: string, businessId: string) => {
     const headers = requestHeaders(token, businessId);
-    const [overviewResponse, teamResponse, paymentsResponse, operationsResponse, invitationsResponse, providerResponse, disputesResponse] = await Promise.all([
+    const [overviewResponse, teamResponse, paymentsResponse, operationsResponse, invitationsResponse, providerResponse, disputesResponse, notificationsResponse] = await Promise.all([
       fetch("/api/businesses/current", { headers }),
       fetch("/api/businesses/team", { headers }),
       fetch("/api/businesses/payments?page=1&pageSize=100", { headers }),
       fetch("/api/businesses/operations", { headers }),
       fetch("/api/businesses/invitations", { headers }),
       fetch("/api/businesses/provider", { headers }),
-      fetch("/api/businesses/disputes", { headers })
+      fetch("/api/businesses/disputes", { headers }),
+      fetch("/api/businesses/payment-notifications", { headers })
     ]);
-    const [overviewData, teamData, paymentsData, operationsData, invitationsData, providerData, disputesData] = await Promise.all([
+    const [overviewData, teamData, paymentsData, operationsData, invitationsData, providerData, disputesData, notificationsData] = await Promise.all([
       overviewResponse.json(), teamResponse.json(), paymentsResponse.json(), operationsResponse.json(),
-      invitationsResponse.json(), providerResponse.json(), disputesResponse.json()
+      invitationsResponse.json(), providerResponse.json(), disputesResponse.json(), notificationsResponse.json()
     ]);
     if (!overviewResponse.ok) throw new Error(overviewData.error || "Unable to load this business.");
     if (!teamResponse.ok) throw new Error(teamData.error || "Unable to load the staff team.");
@@ -427,6 +435,7 @@ export default function BusinessDashboardPage() {
     setPendingInvitations(invitationsResponse.ok ? invitationsData.invitations || [] : []);
     setPayments(paymentsData.payments || []);
     setDisputes(disputesResponse.ok ? disputesData.disputes || [] : []);
+    setPaymentNotifications(notificationsResponse.ok ? notificationsData.notifications || [] : []);
     setPaymentSummary(paymentsData.summary || { transactionCount: 0, paidCount: 0, grossPence: 0, refundedPence: 0, taxRecordedPence: 0, netPence: 0 });
     setPaymentPage(paymentsData.pagination?.page || 1); setPaymentTotal(paymentsData.pagination?.total || 0);
     setProducts(operationsData.products || []); setPaymentLinks(operationsData.paymentLinks || []);
@@ -993,6 +1002,30 @@ export default function BusinessDashboardPage() {
     }
   }
 
+  async function markPaymentNotificationRead(notificationId: string) {
+    if (!session || !business) return;
+    setPaymentNotificationsLoading(true);
+    try {
+      const response = await fetch("/api/businesses/payment-notifications", {
+        method: "PATCH",
+        headers: {
+          ...requestHeaders(session.access_token, business.id),
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ id: notificationId })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Unable to update payment alert.");
+      setPaymentNotifications(current => current.map(item =>
+        item.id === notificationId ? { ...item, readAt: new Date().toISOString() } : item
+      ));
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Unable to update payment alert.");
+    } finally {
+      setPaymentNotificationsLoading(false);
+    }
+  }
+
   async function downloadPaymentsCsv() {
     if (!session || !business) return;
     setBusy(true); setError("");
@@ -1468,6 +1501,15 @@ export default function BusinessDashboardPage() {
                 <div className="qp-panel-head">
                   <div><span className="qp-eyebrow">PAYMENT PROTECTION</span><h2>Disputes</h2><p className="qp-panel-copy">Disputes reported by Stripe for payments made on this business's connected account.</p></div>
                   <span className="qp-badge pending">{disputes.filter(item=>!["won","lost","warning_closed","charge_refunded","expired"].includes(item.status)).length} active</span>
+                </div>
+                <div className="qp-payment-alerts">
+                  <div className="qp-payment-alerts-head"><div><h3>Payment alerts</h3><p>Important updates from your connected payment account.</p></div><span className="qp-badge pending">{paymentNotifications.filter(item=>!item.readAt).length} unread</span></div>
+                  {paymentNotifications.length ? <div className="qp-payment-alert-list">{paymentNotifications.map(item=><article className={`qp-payment-alert-row severity-${item.severity} ${item.readAt?"is-read":""}`} key={item.id}>
+                    <span className="qp-payment-alert-marker" aria-hidden="true"/>
+                    <div className="qp-payment-alert-copy"><strong>{item.title}</strong><p>{item.message}</p><small>{item.category} · {new Date(item.createdAt).toLocaleString("en-GB")}</small></div>
+                    {!item.readAt && <button className="qp-payment-detail-button" type="button" disabled={paymentNotificationsLoading} onClick={()=>void markPaymentNotificationRead(item.id)}>Mark read</button>}
+                    {item.readAt && <span className="qp-ops-muted">Read</span>}
+                  </article>)}</div> : <div className="qp-payment-alert-empty">No payment alerts. New dispute and failed-payout events will appear here.</div>}
                 </div>
                 {disputes.length ? <div className="qp-dispute-list">{disputes.map(dispute=><article className="qp-dispute-row" key={dispute.id}>
                   <div className="qp-dispute-main"><span className="qp-dispute-icon"><ShieldCheck size={18}/></span><div><strong>{dispute.paymentReference}</strong><small>{dispute.reason?.replace(/_/g," ")||"Payment dispute"} · {dispute.staffName}</small><small>Opened {dispute.createdAt?new Date(dispute.createdAt).toLocaleDateString("en-GB"):"date unavailable"}</small></div></div>

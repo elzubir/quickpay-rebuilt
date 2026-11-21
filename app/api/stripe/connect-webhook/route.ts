@@ -77,7 +77,8 @@ async function syncConnectedDispute(
   stripe: Stripe,
   providerAccountId: string,
   dispute: Stripe.Dispute,
-  eventType: string
+  eventType: string,
+  eventId: string
 ) {
   let paymentIntentId = typeof dispute.payment_intent === "string"
     ? dispute.payment_intent
@@ -134,13 +135,39 @@ async function syncConnectedDispute(
     updated_at: new Date().toISOString()
   }, { onConflict: "provider,provider_account_id,provider_dispute_id" });
   if (error) throw error;
+
+  if (eventType === "charge.dispute.created" || eventType === "charge.dispute.closed") {
+    const title = eventType === "charge.dispute.created"
+      ? "A customer payment was disputed"
+      : "A payment dispute was closed";
+    const severity = eventType === "charge.dispute.created"
+      ? "urgent"
+      : (dispute.status === "lost" ? "warning" : "info");
+    const message = eventType === "charge.dispute.created"
+      ? "Stripe opened a dispute on this business payment. Check the evidence deadline and manage the response in your Stripe Dashboard."
+      : `Stripe closed the dispute with status: ${dispute.status.replace(/_/g, " ")}. Review the payment and outcome in your Stripe Dashboard.`;
+    const { error: notificationError } = await db.from("business_payment_notifications").upsert({
+      business_id: payment.business_id,
+      payment_transaction_id: payment.id,
+      provider: "stripe",
+      provider_account_id: providerAccountId,
+      provider_event_id: eventId,
+      event_category: "dispute",
+      severity,
+      title,
+      message
+    }, { onConflict: "provider_event_id", ignoreDuplicates: true });
+    if (notificationError) throw notificationError;
+  }
 }
 
 async function syncConnectedPayout(
   db: ReturnType<typeof supabaseAdmin>,
   stripe: Stripe,
   providerAccountId: string,
-  payout: Stripe.Payout
+  payout: Stripe.Payout,
+  eventType: string,
+  eventId: string
 ) {
   // Always project the latest provider state, not a possibly stale webhook snapshot.
   payout = await stripe.payouts.retrieve(payout.id, {}, {
@@ -180,6 +207,21 @@ async function syncConnectedPayout(
     updated_at: new Date().toISOString()
   }, { onConflict: "provider,provider_account_id,provider_payout_id" });
   if (error) throw error;
+
+  if (eventType === "payout.failed") {
+    const { error: notificationError } = await db.from("business_payment_notifications").upsert({
+      business_id: account.business_id,
+      payment_transaction_id: null,
+      provider: "stripe",
+      provider_account_id: providerAccountId,
+      provider_event_id: eventId,
+      event_category: "payout",
+      severity: "urgent",
+      title: "A business payout failed",
+      message: `Stripe reported a failed payout of £${(payout.amount / 100).toFixed(2)}. Review the failure reason and payout status in your Payouts section and Stripe Dashboard.`
+    }, { onConflict: "provider_event_id", ignoreDuplicates: true });
+    if (notificationError) throw notificationError;
+  }
 }
 
 async function recordPaidCheckout(
@@ -381,7 +423,7 @@ export async function POST(request: Request) {
       event.type === "charge.dispute.funds_reinstated" ||
       event.type === "charge.dispute.funds_withdrawn"
     ) {
-      await syncConnectedDispute(db, stripe, providerAccountId, event.data.object as Stripe.Dispute, event.type);
+      await syncConnectedDispute(db, stripe, providerAccountId, event.data.object as Stripe.Dispute, event.type, event.id);
     } else if (
       event.type === "payout.created" ||
       event.type === "payout.updated" ||
@@ -389,7 +431,7 @@ export async function POST(request: Request) {
       event.type === "payout.failed" ||
       event.type === "payout.reconciliation_completed"
     ) {
-      await syncConnectedPayout(db, stripe, providerAccountId, event.data.object as Stripe.Payout);
+      await syncConnectedPayout(db, stripe, providerAccountId, event.data.object as Stripe.Payout, event.type, event.id);
     }
 
     await finishEvent(db, event.id, leaseToken, "processed");
