@@ -5,6 +5,7 @@ import "./privacy-redesign.css";
 export const metadata: Metadata = {
   title: "Privacy | QuickPay",
   description: "How QuickPay handles account, staff, payment and website information.",
+  robots: { index: false, follow: false },
 };
 
 export default function PrivacyPage() {
