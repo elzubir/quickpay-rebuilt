@@ -125,6 +125,7 @@ export async function createStripeOnboardingLink(secret: string, accountId: stri
       use_case: {
         type: "account_onboarding",
         account_onboarding: {
+          configurations: ["merchant"],
           refresh_url: `${baseUrl}/business/dashboard?view=settings&connect=refresh`,
           return_url: `${baseUrl}/business/dashboard?view=settings&connect=return`
         }
