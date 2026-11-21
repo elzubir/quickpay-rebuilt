@@ -40,3 +40,27 @@ The Checkout route falls back to `https://quickpay-rebuilt.vercel.app` if `NEXT_
 ## Known limits
 
 A successful redirect alone is not proof of payment. The verified Stripe webhook remains the source of truth for paid ledger records. If Stripe Checkout shows a generic payment-processing error, inspect the corresponding Checkout Session, PaymentIntent (if created), Stripe event log, and Vercel function logs before concluding the payment was declined.
+
+
+## Multi-business Connect implementation (feature branch)
+
+The branch `feature/connect-direct-payments-2026-11-21` adds the first test-only multi-business Connect path:
+
+- Accounts v2 merchant connected account creation with a full Stripe Dashboard.
+- Direct charges with Stripe-managed processing fees and Stripe-managed negative-balance liability.
+- Stripe-hosted onboarding and a server-side status refresh route.
+- A customer-facing staff QR checkout that creates Checkout Sessions on that business's connected account.
+- A provider-independent checkout/refund interface, with a Stripe adapter as the first implementation.
+- Connected-account webhook handling for paid/failed/expired Checkout Sessions and cumulative refunds.
+- Business-scoped ledger rows and owner/admin test refund actions.
+
+Before the branch can be used in a test environment:
+
+1. Review and apply `supabase/migrations/20261121090000_quickpay_connect_direct_payments.sql` to the linked development database.
+2. Set `STRIPE_CONNECT_ENABLED=true`, `STRIPE_CONNECT_TEST_MODE_ONLY=true`, and a test secret key (`sk_test_`) in the private server environment.
+3. Configure the Connect webhook endpoint `/api/stripe/connect-webhook` for connected-account events, and configure `/api/stripe/webhook` to receive platform-level `v2.core.account.updated` events.
+4. Run CI and exercise onboarding, one QR payment, one refund, duplicate webhook delivery, and cross-business isolation tests using Stripe test data.
+
+Not yet implemented: linking/migrating an existing standalone Stripe merchant account into the platform; fixed/customer-choice payment-link checkout; dispute lifecycle and evidence; payout reconciliation; automated retry/reconciliation for ambiguous refund responses; native Tap to Pay; additional provider adapters.
+
+**Live payments remain explicitly disabled.** Do not replace the test secret with a live key or disable the test-only guard. Provider verification and legal/platform eligibility require an authorised adult business representative and direct provider approval.
