@@ -12,7 +12,7 @@ export async function GET(request: Request) {
   const pageSize = Math.max(1, Math.min(100, Math.floor(Number(url.searchParams.get("pageSize")) || 100)));
   const from = (page - 1) * pageSize;
   let paymentQuery = context.db.from("payment_transactions")
-    .select("id,stripe_session_id,stripe_payment_intent_id,amount_pence,subtotal_pence,tax_amount_pence,total_amount_pence,refunded_pence,currency,status,reference,staff_id,customer_email,paid_at,created_at", { count: "exact" })
+    .select("id,stripe_session_id,stripe_payment_intent_id,amount_pence,subtotal_pence,tax_amount_pence,total_amount_pence,tip_amount_pence,refunded_pence,currency,status,reference,staff_id,customer_email,paid_at,created_at", { count: "exact" })
     .eq("business_id", context.business.id);
   if (context.membership.role === "collector") paymentQuery = paymentQuery.eq("staff_id", context.user.id);
   const { data: rows, error, count } = await paymentQuery.order("created_at", { ascending: false }).range(from, from + pageSize - 1);
