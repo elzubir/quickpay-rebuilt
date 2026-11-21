@@ -90,7 +90,7 @@ Create two independent destinations and use their own signing secrets:
    - refund.created, refund.updated, refund.failed
    - charge.dispute.created, charge.dispute.updated, charge.dispute.closed
    - charge.dispute.funds_reinstated, charge.dispute.funds_withdrawn
-   - payout.created, payout.updated, payout.paid, payout.failed
+   - payout.created, payout.updated, payout.paid, payout.failed, payout.reconciliation_completed
 
 2. **Your account — thin events** at /api/stripe/connect-platform-webhook for the Accounts v2 account and requirements notifications supported by that destination. This endpoint fetches the related account snapshot before updating the QuickPay provider record.
 
@@ -110,11 +110,11 @@ Use Stripe test data only after the test environment and both webhook destinatio
 8. Use two businesses to test tenant isolation, staff permission limits and cross-business token/identifier tampering.
 9. Simulate webhook delay, retry, timeout, out-of-order delivery and temporary Stripe/Supabase failures.
 
-CI currently covers dependency auditing, four small unit tests, TypeScript and the Next.js build. It does **not** replace these provider-backed browser/webhook tests. No end-to-end Stripe payment or refund has been completed yet.
+CI currently covers dependency auditing, twelve unit tests across payment-ledger, payment-filter and payout-reconciliation helpers, TypeScript and the Next.js build. It does **not** replace these provider-backed browser/webhook tests. No end-to-end Stripe payment or refund has been completed yet.
 
 ### Known remaining scope
 
-- Full payout reconciliation against balance transactions, payment fees, refunds and payout statements is not complete. The current payout page shows a provider balance snapshot and recent payout records, with GBP history projected from events.
+- The payout page now fetches itemised balance transactions for an individual GBP payout, totals amount/fees/net and compares the contributing net to the Stripe payout amount. The request is bounded to 1,000 balance transactions and reports incomplete lists as partial; test-mode provider verification is still outstanding. Manual/instant payout behaviour and Stripe's delayed reconciliation availability require explicit test coverage, and this is not yet a bank-statement or accounting certification.
 - Disputes are recorded and displayed with evidence deadlines. Evidence upload/submission, automated business notifications and dispute-resolution actions are not built; businesses currently handle evidence in their Full Stripe Dashboard.
 - Stripe automatic tax is off. Saved VAT registration preferences are not verified provider registrations; do not enable Stripe Tax until the merchant's tax responsibility, tax registrations, price tax behavior, refund reversals and reporting flow are confirmed and built.
 - Stripe test-mode receipt email delivery is not automatic. The Checkout adapter passes the supplied address as receipt_email; receipt URLs are exposed when Stripe provides them.
