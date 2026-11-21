@@ -46,6 +46,12 @@ type Overview = {
   providers: { provider: string; connection_status: string; details_submitted: boolean; charges_enabled: boolean; payouts_enabled: boolean; tax_enabled: boolean; livemode: boolean }[];
   metrics: { activeStaff: number; activeQrCodes: number; transactions: number; locations: { id: string; name: string; address_line_1: string | null; address_line_2: string | null; city: string | null; postcode: string | null; country_code: string; is_default: boolean }[] };
 };
+type ProviderStatus = {
+  provider: string; hasConnectedAccount: boolean; accountReferenceLast4: string | null;
+  connection_status: string; details_submitted: boolean; charges_enabled: boolean; payouts_enabled: boolean;
+  livemode: boolean; account_api_version: string; dashboard: string | null; fees_collector: string | null;
+  losses_collector: string | null; requirements_due: unknown[]; disabled_reason: string | null; last_synced_at: string | null;
+};
 type PaymentRow = {
   id: string; amountPence: number; subtotalPence: number; taxAmountPence: number; totalAmountPence: number;
   refundedPence: number; currency: string; status: string; reference: string | null; staffName: string;
@@ -89,6 +95,9 @@ export default function BusinessDashboardPage() {
   const [businesses, setBusinesses] = useState<Business[]>([]);
   const [business, setBusiness] = useState<Business | null>(null);
   const [overview, setOverview] = useState<Overview | null>(null);
+  const [providerStatus, setProviderStatus] = useState<ProviderStatus | null>(null);
+  const [stripeConnectEnabled, setStripeConnectEnabled] = useState(false);
+  const [stripeConnectTestOnly, setStripeConnectTestOnly] = useState(true);
   const [staff, setStaff] = useState<StaffMember[]>([]);
   const [payments, setPayments] = useState<PaymentRow[]>([]);
   const [paymentSummary, setPaymentSummary] = useState({ transactionCount: 0, paidCount: 0, grossPence: 0, refundedPence: 0, taxRecordedPence: 0, netPence: 0 });
@@ -259,19 +268,26 @@ export default function BusinessDashboardPage() {
 
   const loadBusiness = useCallback(async (token: string, businessId: string) => {
     const headers = requestHeaders(token, businessId);
-    const [overviewResponse, teamResponse, paymentsResponse, operationsResponse, invitationsResponse] = await Promise.all([
+    const [overviewResponse, teamResponse, paymentsResponse, operationsResponse, invitationsResponse, providerResponse] = await Promise.all([
       fetch("/api/businesses/current", { headers }),
       fetch("/api/businesses/team", { headers }),
       fetch("/api/businesses/payments?page=1&pageSize=100", { headers }),
       fetch("/api/businesses/operations", { headers }),
-      fetch("/api/businesses/invitations", { headers })
+      fetch("/api/businesses/invitations", { headers }),
+      fetch("/api/businesses/provider", { headers })
     ]);
-    const [overviewData, teamData, paymentsData, operationsData, invitationsData] = await Promise.all([overviewResponse.json(), teamResponse.json(), paymentsResponse.json(), operationsResponse.json(), invitationsResponse.json()]);
+    const [overviewData, teamData, paymentsData, operationsData, invitationsData, providerData] = await Promise.all([
+      overviewResponse.json(), teamResponse.json(), paymentsResponse.json(), operationsResponse.json(),
+      invitationsResponse.json(), providerResponse.json()
+    ]);
     if (!overviewResponse.ok) throw new Error(overviewData.error || "Unable to load this business.");
     if (!teamResponse.ok) throw new Error(teamData.error || "Unable to load the staff team.");
     if (!paymentsResponse.ok) throw new Error(paymentsData.error || "Unable to load business payments.");
     if (!operationsResponse.ok) throw new Error(operationsData.error || "Unable to load business tools.");
     setOverview(overviewData);
+    setProviderStatus(providerResponse.ok ? (providerData.providers || []).find((item: ProviderStatus) => item.provider === "stripe") || null : null);
+    setStripeConnectEnabled(providerResponse.ok && providerData.connectEnabled === true);
+    setStripeConnectTestOnly(providerResponse.ok ? providerData.testModeOnly === true : true);
     setBusiness({ ...overviewData.business, role: overviewData.role });
     setStaff(teamData.staff || []);
     setPendingInvitations(invitationsResponse.ok ? invitationsData.invitations || [] : []);
@@ -314,6 +330,45 @@ export default function BusinessDashboardPage() {
     if (selected) await loadBusiness(token, selected.id);
     else setOverview(null);
   }, [loadBusiness, requestHeaders]);
+
+  async function startStripeOnboarding() {
+    if (!session || !business || business.role === "manager") return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const response = await fetch("/api/businesses/provider/connect", {
+        method: "POST",
+        headers: requestHeaders(session.access_token, business.id)
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not start Stripe onboarding.");
+      if (typeof data.url !== "string" || !data.url.startsWith("https://")) {
+        throw new Error("Stripe returned an invalid onboarding address.");
+      }
+      window.location.assign(data.url);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not start Stripe onboarding.");
+      setBusy(false);
+    }
+  }
+
+  async function refreshStripeProviderStatus() {
+    if (!session || !business || business.role === "manager") return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const response = await fetch("/api/businesses/provider/refresh", {
+        method: "POST",
+        headers: requestHeaders(session.access_token, business.id)
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not refresh Stripe status.");
+      setProviderStatus(data.provider || null);
+      setNotice(data.provider?.connection_status === "active"
+        ? "Stripe test account is ready for payment-flow testing."
+        : "Stripe status refreshed. Complete any outstanding setup in Stripe.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not refresh Stripe status.");
+    } finally { setBusy(false); }
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -1174,6 +1229,47 @@ export default function BusinessDashboardPage() {
                   <div className="qp-tax-explainer"><ShieldCheck size={19}/><div><strong>These are records, not a tax calculation.</strong><p>Only the final four characters of a registration reference are stored here. QuickPay does not determine whether you must register, calculate VAT or submit returns. Automatic tax is inactive until a verified payment provider and tax setup are connected.</p></div></div>
                   <button className="qp-primary-button" type="submit" disabled={busy || !canManageTax}>Save tax settings <ArrowUpRight size={17}/></button>
                 </form>
+              </section>}
+
+              {tab==="settings" && <section className="qp-panel qp-connect-panel">
+                <div className="qp-panel-head">
+                  <div><span className="qp-eyebrow">PAYMENT PROVIDER</span><h2>Connect your business payments</h2>
+                    <p className="qp-panel-copy">Each business connects its own Stripe account. Direct charges are created on that business account, not in a shared QuickPay balance.</p>
+                  </div>
+                  <span className={"qp-badge "+(providerStatus?.connection_status==="active"?"ready":"pending")}>
+                    {providerStatus?.connection_status==="active"?"Connected":providerStatus?.hasConnectedAccount?"Setup required":"Not connected"}
+                  </span>
+                </div>
+                <div className="qp-connect-summary">
+                  <span className="qp-connect-provider-icon"><CreditCard size={21}/></span>
+                  <div className="qp-connect-summary-copy">
+                    <strong>Stripe payments</strong>
+                    <p>{providerStatus?.hasConnectedAccount
+                      ? "A connected account exists for this business."
+                      : "Use your existing Stripe login during secure onboarding, or create a Stripe account there."}</p>
+                    {providerStatus?.accountReferenceLast4 && <small>Connected account ending ···· {providerStatus.accountReferenceLast4}</small>}
+                  </div>
+                  <span className={"qp-badge "+(providerStatus?.connection_status==="active"?"ready":"pending")}>
+                    {providerStatus?.connection_status==="active"?"Ready":providerStatus?.connection_status==="restricted"?"Action required":providerStatus?.connection_status==="pending"?"Pending":"Not started"}
+                  </span>
+                </div>
+                {providerStatus?.requirements_due?.length ? <div className="qp-connect-requirements">
+                  <ShieldCheck size={16}/><span>Stripe reports {providerStatus.requirements_due.length} outstanding requirement{providerStatus.requirements_due.length===1?"":"s"}. Complete them in Stripe's secure onboarding.</span>
+                </div> : null}
+                <div className="qp-connect-safety-note">
+                  <ShieldCheck size={17}/>
+                  <p><strong>Test environment only.</strong> This integration is locked to Stripe test mode. No real customer payments or payouts can be made. Only an eligible adult who is authorised to represent the business should complete any real-world provider verification; do not enter real identity or banking information into test mode.</p>
+                </div>
+                <div className="qp-connect-actions">
+                  {!isManager && <button className="qp-primary-button" type="button" onClick={()=>void startStripeOnboarding()} disabled={busy || !stripeConnectEnabled || !stripeConnectTestOnly}>
+                    {busy?"Opening Stripe…":providerStatus?.hasConnectedAccount?"Continue Stripe setup":"Connect Stripe"} <ArrowUpRight size={16}/>
+                  </button>}
+                  {!isManager && providerStatus?.hasConnectedAccount && <button className="qp-secondary-button" type="button" onClick={()=>void refreshStripeProviderStatus()} disabled={busy}>
+                    Refresh provider status <Activity size={15}/>
+                  </button>}
+                  {!stripeConnectEnabled && <small className="qp-connect-disabled">Connect is not enabled in this deployment yet.</small>}
+                </div>
+                <p className="qp-connect-footnote">Configuration: Stripe Accounts v2 · Full Stripe Dashboard · Stripe collects its processing fees · Stripe manages connected-account negative balances · Direct charges.</p>
               </section>}
 
               {tab==="settings" && <section className="qp-panel qp-form-panel">
