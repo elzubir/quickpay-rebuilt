@@ -17,9 +17,9 @@ The source of truth is this GitHub repository, and **Vercel is the hosting and d
 
 ## Database setup
 
-The repository contains `supabase/schema.sql`, but it is a **partial historical snapshot, not a verified blank-project bootstrap**. The linked Supabase project currently has 27 public tables; the snapshot only defines 15 and omits later developer-audit/content/feedback, device-session, rate-limit and Stripe webhook tables, along with some later-added columns and function definitions. Its header now explicitly warns against using it alone to provision a new project.
+The repository contains `supabase/schema.sql`, but it is a **partial historical snapshot, not a verified blank-project bootstrap**. The linked Supabase project currently has 28 public tables; the snapshot only defines 15 and omits later developer-audit/content/feedback, device-session, rate-limit and Stripe webhook tables, along with some later-added columns and function definitions. Its header now explicitly warns against using it alone to provision a new project.
 
-The live Supabase migration history currently contains 30 recorded migrations. Four historical migrations present in the live project are not currently tracked in the repository:
+The live Supabase migration history currently contains 31 recorded migrations. Four historical migrations present in the live project are not currently tracked in the repository:
 
 - `20261024211949_quickpay_staff_payment_schema`
 - `20261026150857_pin_only_staff_auth_compat`
@@ -59,16 +59,17 @@ QuickPay does not pool business customer funds into a shared QuickPay balance. Q
 - Business-scoped transaction details, staff attribution and available Stripe receipt links.
 - Full and partial refunds with idempotency, database balance reservations and verified refund webhook projection.
 - CSV export with spreadsheet-formula injection protection.
-- Connected-account dispute lifecycle tracking, status and evidence deadlines.
-- Connected-account payout balance and recent payout visibility, with webhook-projected GBP payout history and on-demand itemised balance-transaction breakdowns that compare the contributing net with the payout amount. This is a first-pass reconciliation check, not a bank-statement or accounting certification.
+- Connected-account dispute lifecycle tracking, status and evidence deadlines, with in-app alerts when disputes open or close.
+- Connected-account payout balance and recent payout visibility, with webhook-projected GBP payout history, failed-payout alerts and on-demand itemised balance-transaction breakdowns that compare contributing net with payout amount. This is a first-pass reconciliation check, not a bank-statement or accounting certification.
 - A provider adapter contract, currently implemented for Stripe only.
 
-The new payment operations tables are business_payment_checkouts, business_payment_refund_attempts, business_payment_disputes and business_provider_payouts. They are service-role-only, have RLS enabled and no direct anon/authenticated table access. Business API routes verify the signed-in user's active membership before accessing these records.
+The new payment operations tables are business_payment_checkouts, business_payment_refund_attempts, business_payment_disputes, business_provider_payouts and business_payment_notifications. They are service-role-only, have RLS enabled and no direct anon/authenticated table access. Business API routes verify the signed-in user's active membership before accessing these records.
 
-The linked Supabase project currently contains 27 public tables and 30 recorded migrations. The connected-payment migrations are:
+The linked Supabase project currently contains 28 public tables and 31 recorded migrations. The connected-payment migrations are:
 - 20261121150643_quickpay_connect_direct_payments
 - 20261121153248_quickpay_payment_link_checkout_attribution_and_tips
 - 20261121161537_quickpay_payment_disputes_and_payout_tracking
+- 20261121163920_quickpay_payment_notifications
 
 ### Test-mode configuration gate
 
@@ -101,7 +102,7 @@ The adapter passes a supplied customer email to Stripe as a receipt email addres
 - Complete the adult-authorised Stripe test-mode platform setup and configure the two Connect webhook destinations.
 - Run end-to-end tests for onboarding, QR, payment links, delayed/failed/expired Checkout, duplicate webhook delivery, partial/full refunds, payout events, disputes and cross-business access boundaries.
 - Extend payout views into balance-transaction, fee and settlement reconciliation; the current view is a first-pass balance snapshot and recent payout history.
-- Add dispute notifications and an evidence workflow; the current UI tracks disputes and deadlines but leaves evidence submission to the business's Full Stripe Dashboard.
+- Add email/push notifications and an evidence workflow; the dashboard now shows in-app alerts for dispute opening/closure and failed payouts, while evidence submission remains in the business's Full Stripe Dashboard.
 - Implement and verify the correct tax flow for the chosen business and tax-responsibility model.
 - Add automated browser tests and security regression tests for payment routes and tenant isolation.
 - Add monitoring and operational runbooks for webhook retries, ambiguous refund reservations, payout discrepancies and provider outages.
