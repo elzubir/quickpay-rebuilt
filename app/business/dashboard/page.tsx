@@ -281,10 +281,10 @@ export default function BusinessDashboardPage() {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     if (motionTimerRef.current) window.clearTimeout(motionTimerRef.current);
     const nextScene: QuickPayMotionScene =
-      ["payments", "tap", "payouts", "links", "invoices"].includes(nextTab) ? "rush" :
+      ["payments", "disputes", "tap", "payouts", "links", "invoices"].includes(nextTab) ? "rush" :
       ["team", "qr", "locations"].includes(nextTab) ? "tide" : "tear";
     const captions: Record<TabId, string> = {
-      overview: "The whole business, at a glance.", payments: "Review completed transactions and refunds.", tap: "Explore the planned mobile contactless payment experience.", payouts: "A clearer view of money moving to your business.",
+      overview: "The whole business, at a glance.", payments: "Review completed transactions and refunds.", disputes: "Track provider-reported disputes and evidence deadlines.", tap: "Explore the planned mobile contactless payment experience.", payouts: "A clearer view of money moving to your business.",
       links: "Build a payment request, ready to share.", invoices: "Keep invoice drafts organised.", customers: "Understand the people behind each sale.",
       products: "Your catalogue, ready for the next sale.", team: "People and access, under control.", qr: "Every staff QR, connected to its owner.",
       locations: "Every branch, in its right place.", reports: "See the numbers that matter.", activity: "A clear trail of important workspace changes.",
