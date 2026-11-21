@@ -1,4 +1,5 @@
 import { supabaseAdmin } from "@/lib/supabase-admin";
+import { hasAccessibleContrastOnWhite } from "@/lib/color-contrast.mjs";
 export type PublicSection={id:string;title:string;description:string;enabled:boolean};
 export type PublicSiteContent={brandName:string;logoUrl:string;primaryColor:string;accentColor:string;heroEyebrow:string;heroTitleLine1:string;heroTitleLine2:string;heroDescription:string;primaryCta:string;secondaryCta:string;footerDescription:string;announcement:string;journeyHeadingLine1:string;journeyHeadingLine2:string;journeyDescription:string;workspaceHeadingLine1:string;workspaceHeadingLine2:string;workspaceDescription:string;tapHeadingLine1:string;tapHeadingLine2:string;tapDescription:string;finalHeadingLine1:string;finalHeadingLine2:string;finalDescription:string;journeySteps:{title:string;description:string}[];sections:PublicSection[]};
 export const defaultPublicSiteContent:PublicSiteContent={
@@ -22,6 +23,13 @@ export async function getPublicSiteContent():Promise<PublicSiteContent>{
  try{
   const db=supabaseAdmin();
   const {data}=await db.from("quickpay_site_content").select("content").eq("content_key","public_site").maybeSingle();
-  return {...defaultPublicSiteContent,...(data?.content||{}),sections:Array.isArray(data?.content?.sections)?data.content.sections:defaultPublicSiteContent.sections,journeySteps:Array.isArray(data?.content?.journeySteps)?data.content.journeySteps:defaultPublicSiteContent.journeySteps};
+  const content={...defaultPublicSiteContent,...(data?.content||{})} as PublicSiteContent;
+  return {
+   ...content,
+   primaryColor:hasAccessibleContrastOnWhite(content.primaryColor)?content.primaryColor:defaultPublicSiteContent.primaryColor,
+   accentColor:typeof content.accentColor==="string"&&/^#[0-9a-fA-F]{6}$/.test(content.accentColor)?content.accentColor:defaultPublicSiteContent.accentColor,
+   sections:Array.isArray(data?.content?.sections)?data.content.sections:defaultPublicSiteContent.sections,
+   journeySteps:Array.isArray(data?.content?.journeySteps)?data.content.journeySteps:defaultPublicSiteContent.journeySteps
+  };
  }catch{return defaultPublicSiteContent;}
 }

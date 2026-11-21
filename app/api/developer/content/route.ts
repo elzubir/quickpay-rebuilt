@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getQuickPayDeveloper } from "@/lib/developer-auth";
+import { hasAccessibleContrastOnWhite } from "@/lib/color-contrast.mjs";
 
 export const runtime = "nodejs";
 const defaults = {
@@ -56,6 +57,7 @@ function validate(input: unknown) {
   for (const key of ["primaryColor","accentColor"] as const) if (key in body) {
     const value = cleanText(body[key], 7);
     if (!/^#[0-9a-fA-F]{6}$/.test(value)) throw new Error("Enter valid six-digit hex colours.");
+    if (key === "primaryColor" && !hasAccessibleContrastOnWhite(value)) throw new Error("Choose a darker primary colour with at least 4.5:1 contrast against white.");
     result[key] = value;
   }
   if ("journeySteps" in body) {
@@ -78,7 +80,10 @@ export async function GET(request: Request) {
   if (!auth.ok) return auth.error;
   const { data, error } = await auth.db.from("quickpay_site_content").select("content,updated_at").eq("content_key","public_site").maybeSingle();
   if (error) return NextResponse.json({ error: "Website settings are not available. Apply the site-editor database migration first." }, { status: 503 });
-  return NextResponse.json({ content: { ...defaults, ...(data?.content || {}) }, updatedAt: data?.updated_at || null });
+  const content = { ...defaults, ...(data?.content || {}) };
+  if (!hasAccessibleContrastOnWhite(content.primaryColor)) content.primaryColor = defaults.primaryColor;
+  if (typeof content.accentColor !== "string" || !/^#[0-9a-fA-F]{6}$/.test(content.accentColor)) content.accentColor = defaults.accentColor;
+  return NextResponse.json({ content, updatedAt: data?.updated_at || null });
 }
 export async function PUT(request: Request) {
   const auth = await getQuickPayDeveloper(request);
