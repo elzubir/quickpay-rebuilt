@@ -332,7 +332,7 @@ export default function BusinessDashboardPage() {
   }, [loadBusiness, requestHeaders]);
 
   async function startStripeOnboarding() {
-    if (!session || !business || business.role === "manager") return;
+    if (!session || !business || isManager) return;
     setBusy(true); setError(""); setNotice("");
     try {
       const response = await fetch("/api/businesses/provider/connect", {
