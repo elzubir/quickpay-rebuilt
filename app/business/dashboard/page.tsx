@@ -1294,7 +1294,7 @@ export default function BusinessDashboardPage() {
                     <strong>Stripe payments</strong>
                     <p>{providerStatus?.hasConnectedAccount
                       ? "A connected account exists for this business."
-                      : "Use your existing Stripe login during secure onboarding, or create a Stripe account there."}</p>
+                      : "Use your existing Stripe sign-in to create a dedicated QuickPay connected account, or create a new Stripe sign-in. Stripe may let you reuse your legal-entity details."}</p>
                     {providerStatus?.accountReferenceLast4 && <small>Connected account ending ···· {providerStatus.accountReferenceLast4}</small>}
                   </div>
                   <span className={"qp-badge "+(providerStatus?.connection_status==="active"?"ready":"pending")}>
