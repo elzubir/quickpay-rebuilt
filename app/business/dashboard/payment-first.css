@@ -44,3 +44,5 @@
   .qp-connect-actions{align-items:stretch;flex-direction:column}
   .qp-connect-actions .qp-primary-button,.qp-connect-actions .qp-secondary-button{width:100%;justify-content:center}
 }
+
+.qp-refund-pending{display:inline-flex;align-items:center;gap:6px;padding:6px 9px;border:1px solid #ecd9b0;border-radius:8px;background:#fff9ed;color:#956c25;font:700 10px "DM Sans";white-space:nowrap}
