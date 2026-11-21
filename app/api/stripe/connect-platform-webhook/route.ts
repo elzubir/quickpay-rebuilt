@@ -86,14 +86,9 @@ export async function POST(request: Request) {
     leaseToken = typeof claim.lease_token === "string" ? claim.lease_token : null;
     if (!leaseToken) throw new Error("Webhook event claim did not provide a processing lease.");
 
-    if (!supportedAccountEvent || !accountId?.startsWith("acct_") || !notification.fetchRelatedObject) {
+    if (!supportedAccountEvent || !accountId?.startsWith("acct_")) {
       await finishEvent(db, notification.id, leaseToken, "ignored", "This endpoint only handles connected Accounts v2 account events.");
       return NextResponse.json({ received: true, ignored: true });
-    }
-
-    const account = await notification.fetchRelatedObject() as StripeConnectAccountSnapshot | null;
-    if (!account || account.id !== accountId || account.livemode !== false) {
-      throw new Error("Stripe returned an account that does not match this test-mode event.");
     }
 
     const { data: linked, error: lookupError } = await db.from("business_provider_accounts")
@@ -108,20 +103,40 @@ export async function POST(request: Request) {
       return NextResponse.json({ received: true, ignored: true });
     }
 
-    if (account.metadata?.quickpay_business_id && account.metadata.quickpay_business_id !== linked.business_id) {
-      throw new Error("The connected-account business metadata does not match the saved QuickPay relationship.");
-    }
+    let state: ReturnType<typeof connectedAccountState> | {
+      connectionStatus: "restricted";
+      detailsSubmitted: false;
+      chargesEnabled: false;
+      payoutsEnabled: false;
+      requirementsDue: { id: string; description: string }[];
+      disabledReason: string;
+      livemode?: false;
+    };
 
-    const state = notification.type === "v2.core.account.closed"
-      ? {
-          connectionStatus: "restricted" as const,
-          detailsSubmitted: false,
-          chargesEnabled: false,
-          payoutsEnabled: false,
-          requirementsDue: [{ id: "account_closed", description: "This Stripe connected account has been closed." }],
-          disabledReason: "account_closed"
-        }
-      : connectedAccountState(account);
+    if (notification.type === "v2.core.account.closed") {
+      state = {
+        connectionStatus: "restricted",
+        detailsSubmitted: false,
+        chargesEnabled: false,
+        payoutsEnabled: false,
+        requirementsDue: [{ id: "account_closed", description: "This Stripe connected account has been closed." }],
+        disabledReason: "account_closed",
+        livemode: false
+      };
+    } else {
+      if (!notification.fetchRelatedObject) {
+        throw new Error("The Accounts v2 event does not include a related account fetch method.");
+      }
+      const account = await notification.fetchRelatedObject() as StripeConnectAccountSnapshot | null;
+      if (!account || account.id !== accountId || account.livemode !== false) {
+        throw new Error("Stripe returned an account that does not match this test-mode event.");
+      }
+
+      if (account.metadata?.quickpay_business_id && account.metadata.quickpay_business_id !== linked.business_id) {
+        throw new Error("The connected-account business metadata does not match the saved QuickPay relationship.");
+      }
+      state = connectedAccountState(account);
+    }
 
     const { error: updateError } = await db.from("business_provider_accounts").update({
       connection_status: state.connectionStatus,
