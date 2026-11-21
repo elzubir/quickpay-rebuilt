@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
 import { useParams } from "next/navigation";
 import { LockKeyhole, QrCode, ShieldCheck, Store } from "lucide-react";
 import "../../business/business.css";
@@ -52,7 +52,7 @@ export default function PublicStaffPayPage() {
     setPaymentReturn(status);
   }, []);
 
-  async function startCheckout(event: React.FormEvent<HTMLFormElement>) {
+  async function startCheckout(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSubmitting(true);
     setCheckoutError("");
