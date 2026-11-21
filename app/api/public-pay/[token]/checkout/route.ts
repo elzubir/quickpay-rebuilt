@@ -61,13 +61,17 @@ export async function POST(request: Request, context: { params: Promise<{ token:
       .eq("public_token", token).eq("active", true).maybeSingle();
     if (qrError || !qr) return NextResponse.json({ error: "This payment code is not active." }, { status: 404 });
 
-    const [businessResult, providerResult] = await Promise.all([
+    const [businessResult, staffResult, providerResult] = await Promise.all([
       db.from("businesses").select("id,name,status").eq("id", qr.business_id).maybeSingle(),
+      db.from("staff_profiles").select("id,active,role,business_id").eq("id", qr.staff_id).eq("business_id", qr.business_id).maybeSingle(),
       db.from("business_provider_accounts")
         .select("provider_account_id,connection_status,charges_enabled,payouts_enabled,livemode,account_api_version,fees_collector,losses_collector")
         .eq("business_id", qr.business_id).eq("provider", "stripe").maybeSingle()
     ]);
-    if (businessResult.error || providerResult.error || !businessResult.data || businessResult.data.status === "suspended") {
+    if (businessResult.error || staffResult.error || providerResult.error ||
+        !businessResult.data || businessResult.data.status !== "active" ||
+        !staffResult.data || staffResult.data.active !== true || staffResult.data.role !== "staff" ||
+        staffResult.data.business_id !== qr.business_id) {
       return NextResponse.json({ error: "This business payment profile is currently unavailable." }, { status: 404 });
     }
 
@@ -125,7 +129,7 @@ export async function POST(request: Request, context: { params: Promise<{ token:
       throw attemptError;
     }
 
-    return NextResponse.json({ url: session.checkoutUrl, mode: "test" });
+    return NextResponse.json({ url: session.checkoutUrl, mode: "test" }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("business_qr_checkout_error", error instanceof Error ? error.message : "unknown");
     return NextResponse.json({
