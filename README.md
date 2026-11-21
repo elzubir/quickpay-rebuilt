@@ -38,7 +38,7 @@ It creates business workspaces, memberships, locations, payment-provider account
 
 ## Payment and tax activation status
 
-**Business payments are implemented as a test-only Stripe Connect integration. They are not enabled in the current Vercel environment and have not passed an end-to-end provider test transaction.** The existing root checkout is a separate legacy single-platform Stripe flow and is not the payment path for multi-business workspaces.
+**All QuickPay checkout and webhook paths are locked to Stripe test mode.** Business payments use the test-only Stripe Connect integration, which is not enabled in the current Vercel environment and has not passed an end-to-end provider test transaction. The root service checkout and fundraiser checkout are separate legacy platform-level flows, and their routes now also reject anything other than a Stripe test secret.
 
 Each business has its own Stripe Accounts v2 merchant connected account. The integration uses:
 - Full Stripe Dashboard access for the connected business.
@@ -53,6 +53,7 @@ QuickPay does not pool business customer funds into a shared QuickPay balance. Q
 ### Current business payment features
 
 - Staff QR Checkout with staff and business attribution.
+- Legacy root service/fundraiser checkout routes require a Stripe test secret, and the legacy webhook rejects live-mode events.
 - Reusable fixed-amount and customer-choice payment links, expiry and optional tips.
 - Server-side transaction search, status/date filtering and pagination across the full business ledger.
 - Business-scoped transaction details, staff attribution and available Stripe receipt links.
