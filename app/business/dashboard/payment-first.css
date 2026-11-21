@@ -94,3 +94,12 @@
  .qp-dispute-row{grid-template-columns:1fr;gap:12px}
  .qp-dispute-amount{display:flex;align-items:center;justify-content:space-between}
 }
+
+.qp-payout-reconciliation{display:grid;gap:5px;margin:12px 0;padding:12px 14px;border:1px solid #dfe9e2;border-radius:10px;background:#f6faf7}
+.qp-payout-reconciliation strong{font-size:11px;color:#284b3d}
+.qp-payout-reconciliation span{font-size:10px;line-height:1.6;color:#718078}
+.qp-payout-reconciliation.is-matched{background:#f0f8f2;border-color:#cce5d2}
+.qp-payout-reconciliation.needs-review{background:#fff8ee;border-color:#f0dfbd}
+.qp-payout-reconciliation.is-partial{background:#f3f7fa;border-color:#dce5ed}
+.qp-payout-detail-modal{width:min(100%,980px)}
+.qp-payout-detail-modal .qp-table-wrap{max-height:340px;overflow:auto}

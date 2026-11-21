@@ -74,6 +74,18 @@ type PayoutSnapshot = {
     available: PayoutAmount[]; pending: PayoutAmount[]; instantAvailable: PayoutAmount[];
   } | null; payouts: PayoutRow[]; stale: boolean;
 };
+type PayoutBreakdown = {
+  payout: { id: string; amountPence: number; currency: string; status: string; arrivalDate: string | null };
+  summary: {
+    transactionCount: number; totalAmountPence: number; totalFeesPence: number; totalNetPence: number;
+    payoutAmountPence: number; differencePence: number; complete: boolean; matched: boolean;
+  };
+  transactions: {
+    id: string; type: string; description: string | null; sourceId: string | null;
+    amountPence: number; feePence: number; netPence: number; currency: string;
+    status: string; createdAt: string; availableAt: string | null;
+  }[];
+};
 type PaymentDetails = {
   payment: {
     id: string; amountPence: number; subtotalPence: number; taxAmountPence: number; totalAmountPence: number;
@@ -135,6 +147,9 @@ export default function BusinessDashboardPage() {
   const [payoutSnapshot, setPayoutSnapshot] = useState<PayoutSnapshot | null>(null);
   const [payoutLoading, setPayoutLoading] = useState(false);
   const [payoutError, setPayoutError] = useState("");
+  const [payoutBreakdown, setPayoutBreakdown] = useState<PayoutBreakdown | null>(null);
+  const [payoutBreakdownLoading, setPayoutBreakdownLoading] = useState(false);
+  const [payoutBreakdownError, setPayoutBreakdownError] = useState("");
   const [refundDraft, setRefundDraft] = useState<{ payment: PaymentRow; amount: string } | null>(null);
   const [paymentDetails, setPaymentDetails] = useState<PaymentDetails | null>(null);
   const [paymentDetailLoading, setPaymentDetailLoading] = useState(false);
@@ -358,6 +373,27 @@ export default function BusinessDashboardPage() {
       setPayoutLoading(false);
     }
   }
+
+  async function openPayoutBreakdown(payoutId: string) {
+    if (!session || !business) return;
+    setPayoutBreakdownLoading(true);
+    setPayoutBreakdownError("");
+    setPayoutBreakdown(null);
+    try {
+      const response = await fetch("/api/businesses/payouts/" + encodeURIComponent(payoutId) + "/transactions", {
+        headers: requestHeaders(session.access_token, business.id),
+        cache: "no-store"
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Unable to load payout transactions.");
+      setPayoutBreakdown(data as PayoutBreakdown);
+    } catch (error) {
+      setPayoutBreakdownError(error instanceof Error ? error.message : "Unable to load payout transactions.");
+    } finally {
+      setPayoutBreakdownLoading(false);
+    }
+  }
+
 
   useEffect(() => {
     if (tab === "payouts" && session && business) void refreshPayouts();
@@ -1309,7 +1345,7 @@ export default function BusinessDashboardPage() {
                     <article><small>Data refreshed</small><strong>{new Date(payoutSnapshot.refreshedAt).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})}</strong></article>
                   </div>
                   <div className="qp-panel-head qp-ops-subhead"><div><span className="qp-eyebrow">PAYOUT HISTORY</span><h3>Recent provider payouts</h3><p className="qp-panel-copy">The latest payouts reported by Stripe, including failed attempts.</p></div></div>
-                  {payoutSnapshot.payouts.length ? <div className="qp-table-wrap"><table className="qp-payments-table"><thead><tr><th>Created</th><th>Arrival</th><th>Amount</th><th>Method</th><th>Status</th><th>Failure reason</th></tr></thead><tbody>
+                  {payoutSnapshot.payouts.length ? <div className="qp-table-wrap"><table className="qp-payments-table"><thead><tr><th>Created</th><th>Arrival</th><th>Amount</th><th>Method</th><th>Status</th><th>Failure reason</th><th>Items</th></tr></thead><tbody>
                     {payoutSnapshot.payouts.map(payout=><tr key={payout.id}>
                       <td>{payout.createdAt?new Date(payout.createdAt).toLocaleDateString("en-GB"):"—"}</td>
                       <td>{payout.arrivalAt?new Date(payout.arrivalAt).toLocaleDateString("en-GB"):"—"}</td>
@@ -1317,6 +1353,7 @@ export default function BusinessDashboardPage() {
                       <td>{payout.method||payout.type||"—"}</td>
                       <td><span className={"qp-payment-status "+(payout.status==="paid"?"paid":payout.status==="failed"?"pending":"refunded")}>{payout.status.replace("_"," ")}</span></td>
                       <td>{payout.failureCode||"—"}</td>
+                      <td>{payout.currency==="GBP" ? <button className="qp-payment-detail-button" type="button" onClick={()=>void openPayoutBreakdown(payout.id)}>View breakdown</button> : "—"}</td>
                     </tr>)}
                   </tbody></table></div> : <div className="qp-empty-state"><Banknote size={23}/><strong>No payout records yet</strong><span>Stripe has not reported any payouts for this connected test account.</span></div>}
                   <p className="qp-ops-report-note">Payout status and balances are supplied by Stripe. Bank settlement timing and availability can differ from the test-mode data shown here.</p>
@@ -1581,6 +1618,42 @@ export default function BusinessDashboardPage() {
       </section></div>}
 
 
+      {payoutBreakdownLoading && <div className="qp-modal-backdrop" role="presentation"><section className="qp-editor-modal qp-payment-detail-modal" role="dialog" aria-modal="true"><div className="qp-spinner"/><p>Loading payout transactions…</p></section></div>}
+      {payoutBreakdownError && !payoutBreakdown && <div className="qp-modal-backdrop" role="presentation" onClick={()=>setPayoutBreakdownError("")}><section className="qp-editor-modal qp-payment-detail-modal" role="dialog" aria-modal="true" onClick={event=>event.stopPropagation()}><button className="qp-modal-close" type="button" onClick={()=>setPayoutBreakdownError("")} aria-label="Close"><X size={18}/></button><span className="qp-eyebrow">PAYOUT RECONCILIATION</span><h2>Unable to load breakdown</h2><p>{payoutBreakdownError}</p></section></div>}
+      {payoutBreakdown && <div className="qp-modal-backdrop" role="presentation" onClick={()=>setPayoutBreakdown(null)}>
+        <section className="qp-editor-modal qp-payment-detail-modal qp-payout-detail-modal" role="dialog" aria-modal="true" aria-labelledby="qp-payout-detail-title" onClick={event=>event.stopPropagation()}>
+          <button className="qp-modal-close" type="button" onClick={()=>setPayoutBreakdown(null)} aria-label="Close"><X size={18}/></button>
+          <span className="qp-eyebrow">PROVIDER PAYOUT</span><h2 id="qp-payout-detail-title">Payout transaction breakdown</h2>
+          <div className="qp-payment-detail-summary"><strong>{currency(payoutBreakdown.payout.amountPence)}</strong><span className={"qp-payment-status "+(payoutBreakdown.payout.status==="paid"?"paid":"refunded")}>{payoutBreakdown.payout.status.replace(/_/g," ")}</span></div>
+          <div className="qp-payment-detail-grid">
+            <div><small>Payout reference</small><strong>{payoutBreakdown.payout.id}</strong></div>
+            <div><small>Arrival date</small><strong>{payoutBreakdown.payout.arrivalDate?new Date(payoutBreakdown.payout.arrivalDate).toLocaleDateString("en-GB"):"Not reported"}</strong></div>
+            <div><small>Source amount total</small><strong>{currency(payoutBreakdown.summary.totalAmountPence)}</strong></div>
+            <div><small>Stripe fees</small><strong>{currency(payoutBreakdown.summary.totalFeesPence)}</strong></div>
+            <div><small>Net from included transactions</small><strong>{currency(payoutBreakdown.summary.totalNetPence)}</strong></div>
+            <div><small>Difference to payout</small><strong>{currency(payoutBreakdown.summary.differencePence)}</strong></div>
+          </div>
+          <div className={"qp-payout-reconciliation "+(payoutBreakdown.summary.matched?"is-matched":payoutBreakdown.summary.complete?"needs-review":"is-partial")}>
+            <strong>{payoutBreakdown.summary.matched?"Payout reconciled":payoutBreakdown.summary.complete?"Payout needs review":"Partial transaction list"}</strong>
+            <span>{payoutBreakdown.summary.matched
+              ? "The net of the listed contributing balance transactions matches the payout amount."
+              : payoutBreakdown.summary.complete
+                ? "The full list was retrieved, but the contributing transaction net differs from the payout amount. Check the Stripe Dashboard before treating this as reconciled."
+                : "More than 1,000 balance transactions may be associated with this payout. The visible breakdown is incomplete and must not be treated as reconciled."}</span>
+          </div>
+          <div className="qp-payment-detail-history">
+            <h3>Included balance transactions ({payoutBreakdown.summary.transactionCount})</h3>
+            {payoutBreakdown.transactions.length ? <div className="qp-table-wrap"><table className="qp-payments-table"><thead><tr><th>Type</th><th>Description</th><th>Created</th><th>Amount</th><th>Fee</th><th>Net</th></tr></thead><tbody>
+              {payoutBreakdown.transactions.map(item=><tr key={item.id}>
+                <td>{item.type.replace(/_/g," ")}</td><td><strong>{item.description||item.sourceId||"Balance activity"}</strong><small>{item.sourceId||item.id}</small></td>
+                <td>{new Date(item.createdAt).toLocaleDateString("en-GB")}</td>
+                <td>{currency(item.amountPence)}</td><td>{currency(item.feePence)}</td><td><strong>{currency(item.netPence)}</strong></td>
+              </tr>)}
+            </tbody></table></div> : <p>No contributing balance transactions were returned for this payout yet.</p>}
+          </div>
+          <p className="qp-ops-report-note">Stripe can delay payout reconciliation data. Manual and instant payouts might not have an automatic itemised match. Stripe remains the source of truth.</p>
+        </section>
+      </div>}
       {paymentDetailLoading && <div className="qp-modal-backdrop" role="presentation"><section className="qp-editor-modal qp-payment-detail-modal" role="dialog" aria-modal="true"><div className="qp-spinner"/><p>Loading payment details…</p></section></div>}
       {paymentDetails && <div className="qp-modal-backdrop" role="presentation" onClick={()=>setPaymentDetails(null)}>
         <section className="qp-editor-modal qp-payment-detail-modal" role="dialog" aria-modal="true" aria-labelledby="qp-payment-detail-title" onClick={event=>event.stopPropagation()}>
