@@ -49,12 +49,15 @@ The branch `feature/connect-direct-payments-2026-11-21` adds the first test-only
 - Accounts v2 merchant connected account creation with a full Stripe Dashboard.
 - Direct charges with Stripe-managed processing fees and Stripe-managed negative-balance liability.
 - Stripe-hosted onboarding and a server-side status refresh route.
-- A customer-facing staff QR checkout that creates Checkout Sessions on that business's connected account.
+- A customer-facing staff QR checkout and public payment-link checkout, both creating direct Checkout Sessions on that business's connected account.
+- Fixed-price and customer-choice payment links with optional tips, base/tip attribution, customer status polling, and tip-aware ledger/export rows.
 - A provider-independent checkout/refund interface, with a Stripe adapter as the first implementation.
 - Connected-account webhook handling for paid/failed/expired Checkout Sessions and cumulative refunds.
 - Business-scoped ledger rows and owner/admin test refund actions.
 
 The Supabase migration has been applied to the linked project as version `20261121150643` and the GitHub migration filename now matches that recorded version: `supabase/migrations/20261121150643_quickpay_connect_direct_payments.sql`.
+
+The follow-up migration `20261121153248_quickpay_payment_link_checkout_attribution_and_tips` is applied and checked in under the same versioned filename. It adds payment-link attribution, base/tip amounts and supporting indexes. The application requires both Accounts v2 card-payments and payouts capabilities before a connected account is marked active.
 
 Before the branch can be used for end-to-end test payments:
 
@@ -64,8 +67,8 @@ Before the branch can be used for end-to-end test payments:
 4. Configure a separate **Your account** event destination at `/api/stripe/connect-platform-webhook` for Accounts v2 thin account notifications using `STRIPE_CONNECT_PLATFORM_WEBHOOK_SECRET`. Keep `/api/stripe/webhook` for the legacy platform Checkout webhook.
 5. Test connected-account onboarding, payment QR checkout, fixed and customer-choice payment links, signed success/failure/expiry events, full and partial refunds, duplicate webhook delivery, refund reservation concurrency, retry behavior, and cross-business isolation using Stripe test data only.
 
-The code path now includes public checkout-status polling for QR and payment-link returns, and Checkout request retries reuse idempotency keys. The customer return URL is never treated as proof of payment; the signed provider webhook updates the ledger.
+The code path includes public checkout-status polling for QR and payment-link returns, and Checkout request retries reuse idempotency keys. Payment links with recorded checkout attempts cannot be deleted; they can be paused without losing payment attribution. The customer return URL is never treated as proof of payment; the signed provider webhook updates the ledger.
 
-Not yet implemented: OAuth or migration of an existing standalone Stripe account as an account in its own right (this flow creates a new connected account and can reuse existing legal-entity details during Stripe-hosted onboarding); payment-link tip collection; dispute lifecycle, evidence submission and dispute notifications; full payout reconciliation; automated support tooling for ambiguous refund reservations; native Tap to Pay; additional provider adapters.
+Not yet implemented: OAuth or migration of an existing standalone Stripe account as an account in its own right (this flow creates a new connected account and can reuse existing legal-entity details during Stripe-hosted onboarding); dispute lifecycle, evidence submission and dispute notifications; full payout reconciliation; automated support tooling for ambiguous refund reservations; native Tap to Pay; additional provider adapters.
 
 **Live payments remain explicitly disabled.** Do not replace the test secret with a live key or disable the test-only guard. Provider verification and legal/platform eligibility require an authorised adult business representative and direct provider approval.
