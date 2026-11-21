@@ -30,7 +30,7 @@ export async function GET(request: Request) {
     const cutoffIso = cutoff ? new Date(cutoff).toISOString() : null;
     for (let offset = 0; offset < hardLimit; offset += batchSize) {
       let query = context.db.from("payment_transactions")
-        .select("id,amount_pence,subtotal_pence,tax_amount_pence,total_amount_pence,refunded_pence,currency,status,reference,staff_id,customer_email,paid_at,created_at")
+        .select("id,amount_pence,subtotal_pence,tax_amount_pence,total_amount_pence,tip_amount_pence,refunded_pence,currency,status,reference,staff_id,customer_email,paid_at,created_at")
         .eq("business_id", context.business.id)
         .order("created_at", { ascending: false });
       if (status !== "all") query = query.eq("status", status);
@@ -61,7 +61,7 @@ export async function GET(request: Request) {
       return true;
     });
 
-    const header = ["Date", "Reference", "Staff member", "Customer email", "Subtotal GBP", "Tax GBP", "Total GBP", "Refunded GBP", "Status"];
+    const header = ["Date", "Reference", "Staff member", "Customer email", "Subtotal GBP", "Tax GBP", "Tip GBP", "Total GBP", "Refunded GBP", "Status"];
     const lines = [header.map(csvCell).join(",")];
     for (const row of filtered) {
       const stamp = row.paid_at || row.created_at;
@@ -71,6 +71,7 @@ export async function GET(request: Request) {
         row.reference || "Service payment", staffName, row.customer_email || "",
         (Number(row.subtotal_pence || row.amount_pence || 0) / 100).toFixed(2),
         (Number(row.tax_amount_pence || 0) / 100).toFixed(2),
+        (Number(row.tip_amount_pence || 0) / 100).toFixed(2),
         (Number(row.total_amount_pence || row.amount_pence || 0) / 100).toFixed(2),
         (Number(row.refunded_pence || 0) / 100).toFixed(2), row.status
       ].map(csvCell).join(","));

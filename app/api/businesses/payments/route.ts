@@ -12,11 +12,29 @@ export async function GET(request: Request) {
   const pageSize = Math.max(1, Math.min(100, Math.floor(Number(url.searchParams.get("pageSize")) || 100)));
   const from = (page - 1) * pageSize;
   let paymentQuery = context.db.from("payment_transactions")
-    .select("id,stripe_session_id,stripe_payment_intent_id,amount_pence,subtotal_pence,tax_amount_pence,total_amount_pence,refunded_pence,currency,status,reference,staff_id,customer_email,paid_at,created_at", { count: "exact" })
+    .select("id,stripe_session_id,stripe_payment_intent_id,amount_pence,subtotal_pence,tax_amount_pence,total_amount_pence,tip_amount_pence,refunded_pence,currency,status,reference,staff_id,customer_email,paid_at,created_at", { count: "exact" })
     .eq("business_id", context.business.id);
   if (context.membership.role === "collector") paymentQuery = paymentQuery.eq("staff_id", context.user.id);
   const { data: rows, error, count } = await paymentQuery.order("created_at", { ascending: false }).range(from, from + pageSize - 1);
   if (error) return NextResponse.json({ error: "Unable to load business payments." }, { status: 500 });
+
+  const canRefund = context.membership.role === "owner" || context.membership.role === "admin";
+  const paymentIds = (rows || []).map(row => row.id);
+  const { data: refundAttempts, error: refundAttemptsError } = canRefund && paymentIds.length
+    ? await context.db.from("business_payment_refund_attempts")
+        .select("payment_transaction_id,amount_pence,status")
+        .eq("business_id", context.business.id)
+        .in("payment_transaction_id", paymentIds)
+    : { data: [], error: null };
+  if (refundAttemptsError) return NextResponse.json({ error: "Unable to load refund reservations." }, { status: 500 });
+
+  const refundTotals = new Map<string, { succeededPence: number; pendingPence: number }>();
+  for (const attempt of refundAttempts || []) {
+    const current = refundTotals.get(attempt.payment_transaction_id) || { succeededPence: 0, pendingPence: 0 };
+    if (attempt.status === "succeeded") current.succeededPence += Number(attempt.amount_pence || 0);
+    if (attempt.status === "pending") current.pendingPence += Number(attempt.amount_pence || 0);
+    refundTotals.set(attempt.payment_transaction_id, current);
+  }
 
   const staffIds = [...new Set((rows || []).map(row => row.staff_id).filter((id): id is string => Boolean(id)))];
   const { data: staffRows, error: staffError } = staffIds.length
@@ -25,21 +43,32 @@ export async function GET(request: Request) {
   if (staffError) return NextResponse.json({ error: "Unable to load staff payment attribution." }, { status: 500 });
 
   const staffNames = new Map((staffRows || []).map(person => [person.id, person.display_name]));
-  const payments = (rows || []).map(row => ({
+  const payments = (rows || []).map(row => {
+    const refundTotal = refundTotals.get(row.id) || { succeededPence: 0, pendingPence: 0 };
+    const ledgerRefundedPence = Number(row.refunded_pence || 0);
+    const refundedForAvailability = Math.max(ledgerRefundedPence, refundTotal.succeededPence);
+    const refundablePence = canRefund
+      ? Math.max(0, Number(row.amount_pence || 0) - refundedForAvailability - refundTotal.pendingPence)
+      : 0;
+    return {
     id: row.id,
     amountPence: Number(row.amount_pence || 0),
     subtotalPence: Number(row.subtotal_pence || row.amount_pence || 0),
     taxAmountPence: Number(row.tax_amount_pence || 0),
     totalAmountPence: Number(row.total_amount_pence || row.amount_pence || 0),
-    refundedPence: Number(row.refunded_pence || 0),
+    tipPence: Number(row.tip_amount_pence || 0),
+    refundedPence: ledgerRefundedPence,
+    refundPending: canRefund && refundTotal.pendingPence > 0,
+    refundablePence,
     currency: String(row.currency || "GBP").toUpperCase(),
     status: row.status,
     reference: row.reference,
     staffName: row.staff_id ? staffNames.get(row.staff_id) || "Former staff member" : "Not attributed",
-    customerEmail: row.customer_email,
+    customerEmail: canRefund ? row.customer_email : null,
     paidAt: row.paid_at,
     createdAt: row.created_at
-  }));
+  };
+  });
 
   const { data: summaryRows, error: summaryError } = context.membership.role === "collector"
     ? await context.db.rpc("quickpay_staff_financial_summary", { p_business_id: context.business.id, p_staff_id: context.user.id })

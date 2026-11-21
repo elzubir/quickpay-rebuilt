@@ -17,9 +17,9 @@ The source of truth is this GitHub repository, and **Vercel is the hosting and d
 
 ## Database setup
 
-The repository contains `supabase/schema.sql`, but it is a **partial historical snapshot, not a verified blank-project bootstrap**. The linked Supabase project currently has 22 public tables; the snapshot only defines 15 and omits later developer-audit/content/feedback, device-session, rate-limit and Stripe webhook tables, along with some later-added columns and function definitions. Its header now explicitly warns against using it alone to provision a new project.
+The repository contains `supabase/schema.sql`, but it is a **partial historical snapshot, not a verified blank-project bootstrap**. The linked Supabase project currently has 25 public tables; the snapshot only defines 15 and omits later developer-audit/content/feedback, device-session, rate-limit and Stripe webhook tables, along with some later-added columns and function definitions. Its header now explicitly warns against using it alone to provision a new project.
 
-The live Supabase migration history currently contains 22 recorded migrations. Four historical migrations present in the live project are not currently tracked in the repository:
+The live Supabase migration history currently contains 28 recorded migrations. Four historical migrations present in the live project are not currently tracked in the repository:
 
 - `20261024211949_quickpay_staff_payment_schema`
 - `20261026150857_pin_only_staff_auth_compat`
@@ -40,7 +40,15 @@ It creates business workspaces, memberships, locations, payment-provider account
 
 **The new business workspace does not yet accept live merchant payments.** The existing root checkout is the legacy single-account Stripe Checkout flow and must not be used as the payment route for newly onboarded businesses.
 
-The new platform stores a separate provider account reference per business, but Connect onboarding and connected-account checkout remain disabled pending an eligible platform owner/legal entity, Stripe approval and a confirmed Connect charge/responsibility configuration. Do not enable live payment credentials until those requirements are complete.
+The Connect direct-payment implementation is being introduced on the feature branch and is **test-mode only**. It creates a Stripe Accounts v2 merchant connected account per business, uses full Stripe Dashboard access, direct charges, Stripe-managed processing fees and Stripe-managed negative-balance liability. QR payments are created on the individual connected account; QuickPay does not collect customer funds into one shared platform balance.
+
+The feature branch now contains hosted connected-account onboarding, account-status refresh, customer-facing QR Checkout and fixed/customer-choice payment-link Checkout, public payment-status polling, connected-account webhook handling, a business-scoped payment ledger and a provider adapter contract for future processors. A payment is recorded only after a signature-verified Connect webhook reconciles it to a saved checkout attempt and the correct business. Checkout retries reuse an idempotency key, return pages poll the server-side status endpoint, and the page never treats a Stripe redirect as proof of payment. Refund requests use the connected account, reserve the refundable amount in the database, and update ledger totals from verified provider events.
+
+The additive Connect migration has been applied to the linked Supabase project as migration version `20261121150643` and is tracked in GitHub as `supabase/migrations/20261121150643_quickpay_connect_direct_payments.sql`. It creates service-role-only checkout and refund reservation tables, adds provider-independent references to the payment ledger, and installs atomic refund reservation/projection functions. The source migration filename matches the recorded Supabase version, so it will not be re-applied by the normal migration runner.
+
+**The Connect flow is still disabled in Vercel.** The current preview branch has no Connect test secret or webhook signing secrets configured, and the existing Stripe account context available to this session is live-mode. Do not copy production Stripe credentials into Preview. An authorized adult platform representative must configure a dedicated Stripe test-mode secret and webhook signing secrets directly in Vercel after confirming the provider account's eligibility. Keep `STRIPE_CONNECT_TEST_MODE_ONLY=true`; the code rejects live keys and live webhook events. The linked database currently has no connected merchant accounts or payment records, and its existing business/QR/staff setup is inactive, so no payment can currently be initiated.
+
+This implementation creates a new connected-account relationship through Stripe-hosted onboarding. A business can use its existing Stripe sign-in and may be able to reuse its legal-entity details, but the flow creates a dedicated connected account for QuickPay; it does not attach an existing standalone Stripe account itself. OAuth-based linking of existing standalone accounts is not included in this Accounts v2 implementation and needs a separate Stripe-supported compatibility review. Payment-link checkout now supports fixed and customer-choice amounts. Still not implemented: tip collection, dispute lifecycle/evidence, complete payout reconciliation, native Tap to Pay and additional provider adapters. Do not use live keys or enable live payments. Any real provider verification and legal/provider onboarding must be completed by an eligible adult who is authorised to represent the business, after platform eligibility and provider approval are established.
 
 Tax registration preferences can be saved per business. Automatic tax calculation is deliberately marked inactive until each connected business account has the required tax registration and Stripe Tax configuration. A saved registration preference is not proof of registration and does not submit tax returns or remit tax.
 
@@ -56,8 +64,12 @@ The root page and `/fundraise` remain the pre-existing QuickPay checkout and ind
 - `NEXT_PUBLIC_SUPABASE_URL`
 - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (preferred) or `NEXT_PUBLIC_SUPABASE_ANON_KEY` (legacy fallback)
 - `SUPABASE_SERVICE_ROLE_KEY` — server only
-- `STRIPE_SECRET_KEY` — legacy checkout only; keep test mode until verified
-- `STRIPE_WEBHOOK_SECRET` — legacy checkout only
+- `STRIPE_SECRET_KEY` — server-only key; this branch requires an `sk_test_` key for Connect
+- `STRIPE_WEBHOOK_SECRET` — legacy platform checkout webhook
+- `STRIPE_CONNECT_ENABLED` — set to `true` only in a private test environment
+- `STRIPE_CONNECT_TEST_MODE_ONLY` — must remain `true`; Connect routes reject live keys and live webhook events
+- `STRIPE_CONNECT_WEBHOOK_SECRET` — signing secret for connected-account snapshot events at `/api/stripe/connect-webhook`
+- `STRIPE_CONNECT_PLATFORM_WEBHOOK_SECRET` — signing secret for platform Accounts v2 thin notifications at `/api/stripe/connect-platform-webhook`
 
 Never expose a Supabase service-role key or Stripe secret in browser code or a `NEXT_PUBLIC_*` variable.
 
@@ -76,7 +88,7 @@ Before live payments, complete eligible platform ownership and provider onboardi
 - A database RPC atomically claims each event with an expiring lease. A concurrent delivery cannot claim the same live lease; failed and abandoned deliveries can be reclaimed, and only the current lease owner can finish an event.
 - Cumulative refunds are projected through a single database transaction that locks both related ledger rows and uses monotonic refund amounts. This prevents an older out-of-order Stripe refund snapshot from reducing a previously recorded refund. After Checkout ledger creation, the handler re-reads the provider's latest charge refund state to cover a refund event that arrived before the payment record existed.
 - Completed/ignored deliveries are acknowledged on retry; failed deliveries remain retryable and store a bounded diagnostic message.
-- The legacy platform webhook explicitly ignores connected-account events. A separate Connect webhook and connected-account reconciliation flow must be implemented before Connect payments are enabled.
+- The legacy platform webhook continues to ignore connected-account payment events. The Connect branch adds `/api/stripe/connect-webhook` for connected-account Checkout and refund snapshot events, and `/api/stripe/connect-platform-webhook` for platform-scope Accounts v2 thin account notifications.
 - Refund accounting is stored in integer pence and distinguishes paid, partially refunded and fully refunded states. Combined legacy checkout refunds are allocated to the service payment first and then the optional fundraiser contribution.
 - Financial, customer, staff and dashboard summary functions include partially refunded payments as settled transactions and calculate net value after refunds. The staff payment-summary RPC has its own unique name; it no longer overloads the zero-argument platform summary.
 - The database enforces refund bounds and uniqueness of non-null payment-intent references for the legacy payment ledger.

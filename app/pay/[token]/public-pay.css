@@ -6,3 +6,21 @@
 .qp-public-pay-state strong{display:block;margin-bottom:7px;color:#a64f38;font:700 12px "Space Grotesk"}.qp-public-pay-state p{margin:0;color:#795b53;font:400 10px/1.75 "DM Sans"}
 .qp-public-pay-footer{display:inline-flex;align-items:center;justify-content:center;gap:7px;color:#747c94;font:650 9px "DM Sans"}.qp-public-pay-footer svg{color:#405cf5}
 @media(max-width:460px){.qp-public-pay-card{padding:24px 19px;border-radius:13px}}
+.qp-public-pay-test{display:flex;flex-direction:column;gap:5px;margin:0 0 18px;padding:12px 14px;border:1px solid #e7c77a;border-radius:10px;background:#fff8e7;text-align:left}
+.qp-public-pay-test strong{color:#78510b;font:800 10px "Space Grotesk";letter-spacing:.08em}
+.qp-public-pay-test span{color:#806c45;font:500 10px/1.5 "DM Sans"}
+.qp-public-pay-form{display:grid;gap:15px;text-align:left}
+.qp-public-pay-form label{display:grid;gap:7px;color:#333b55;font:700 11px "DM Sans"}
+.qp-public-pay-form input{width:100%;min-width:0;height:44px;padding:0 13px;border:1px solid #dfe3ed;border-radius:9px;background:#fbfcff;color:#17203a;font:600 13px "DM Sans";outline:none;box-sizing:border-box}
+.qp-public-pay-form input:focus{border-color:#5268e9;box-shadow:0 0 0 3px #5268e91a}
+.qp-public-pay-amount{display:flex;align-items:center;height:54px;padding:0 14px;border:1px solid #dfe3ed;border-radius:10px;background:#fbfcff}
+.qp-public-pay-amount:focus-within{border-color:#5268e9;box-shadow:0 0 0 3px #5268e91a}
+.qp-public-pay-amount b{color:#64708a;font:700 18px "Space Grotesk"}
+.qp-public-pay-amount input{height:100%;border:0;background:transparent;box-shadow:none!important;font:700 22px "Space Grotesk"}
+.qp-public-pay-optional{margin-left:5px;color:#9098aa;font:500 10px "DM Sans"}
+.qp-public-pay-submit{height:48px;border:0;border-radius:10px;background:#405cf5;color:#fff;font:700 12px "DM Sans";cursor:pointer;box-shadow:0 8px 18px #405cf52b;transition:transform .18s ease,box-shadow .18s ease,opacity .18s ease}
+.qp-public-pay-submit:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 11px 22px #405cf535}
+.qp-public-pay-submit:disabled{opacity:.58;cursor:wait}
+.qp-public-pay-security{display:flex;align-items:center;justify-content:center;gap:7px;margin:0;color:#858da2;font:500 9px/1.55 "DM Sans";text-align:center}
+.qp-public-pay-security svg{flex:0 0 auto;color:#405cf5}
+.qp-public-pay-error{margin:0;padding:10px 12px;border:1px solid #f0c8c8;border-radius:8px;background:#fff4f4;color:#a33838;font:600 10px/1.5 "DM Sans"}

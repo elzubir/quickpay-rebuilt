@@ -207,7 +207,17 @@ export async function DELETE(request: Request) {
     if (!id) return NextResponse.json({ error: "Choose an item to remove." }, { status: 400 });
     let result;
     if (type === "product") result = await context.db.from("business_products").delete().eq("id", id).eq("business_id", context.business.id);
-    else if (type === "payment_link") result = await context.db.from("business_payment_links").delete().eq("id", id).eq("business_id", context.business.id);
+    else if (type === "payment_link") {
+      const { count, error: checkoutLookupError } = await context.db.from("business_payment_checkouts")
+        .select("id", { count: "exact", head: true })
+        .eq("business_id", context.business.id)
+        .eq("payment_link_id", id);
+      if (checkoutLookupError) throw checkoutLookupError;
+      if ((count || 0) > 0) {
+        return NextResponse.json({ error: "This payment link has checkout history. Pause it instead so its payment records and customer status links remain intact." }, { status: 409 });
+      }
+      result = await context.db.from("business_payment_links").delete().eq("id", id).eq("business_id", context.business.id);
+    }
     else if (type === "invoice") result = await context.db.from("business_invoices").delete().eq("id", id).eq("business_id", context.business.id).eq("status", "draft");
     else return NextResponse.json({ error: "Only products, payment links and draft invoices can be removed." }, { status: 400 });
     if (result.error) throw result.error;
