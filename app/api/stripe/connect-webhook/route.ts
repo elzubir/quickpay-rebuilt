@@ -27,7 +27,7 @@ async function applyConnectedRefund(
   paymentIntentId: string,
   refundedPence: number
 ) {
-  const { data, error } = await db.schema("private").rpc("quickpay_apply_connected_refund", {
+  const { data, error } = await db.rpc("quickpay_apply_connected_refund", {
     p_provider: "stripe",
     p_provider_account_id: providerAccountId,
     p_provider_payment_id: paymentIntentId,
@@ -40,7 +40,6 @@ async function applyConnectedRefund(
 async function recordPaidCheckout(
   db: ReturnType<typeof supabaseAdmin>,
   stripe: Stripe,
-  event: Stripe.Event,
   providerAccountId: string,
   session: Stripe.Checkout.Session
 ) {
@@ -177,7 +176,7 @@ export async function POST(request: Request) {
 
     if (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") {
       const session = event.data.object as Stripe.Checkout.Session;
-      await recordPaidCheckout(db, stripe, event, providerAccountId, session);
+      await recordPaidCheckout(db, stripe, providerAccountId, session);
     } else if (event.type === "checkout.session.async_payment_failed") {
       const session = event.data.object as Stripe.Checkout.Session;
       await db.from("business_payment_checkouts").update({
