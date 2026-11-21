@@ -85,8 +85,19 @@ export async function POST(request: Request) {
       const amountPence = amountMode === "fixed" ? money(body.amountPence) : null;
       const minimum = amountMode === "customer_choice" && body.minimumAmountPence !== "" && body.minimumAmountPence != null ? money(body.minimumAmountPence) : null;
       const maximum = amountMode === "customer_choice" && body.maximumAmountPence !== "" && body.maximumAmountPence != null ? money(body.maximumAmountPence) : null;
-      if (title.length < 2 || (amountMode === "fixed" && (!amountPence || amountPence < 50)) || (minimum !== null && minimum < 50) || (maximum !== null && maximum < 50) || (minimum !== null && maximum !== null && minimum > maximum)) {
-        return NextResponse.json({ error: "Enter a title and valid amount range. Fixed payments must be at least £0.50." }, { status: 400 });
+      const expiresAt = clean(body.expiresAt, 40) || null;
+      const expiryDate = expiresAt ? new Date(expiresAt) : null;
+      if (
+        title.length < 2 ||
+        (amountMode === "fixed" && (!amountPence || amountPence < 50 || amountPence > 1_000_000)) ||
+        (minimum !== null && (minimum < 50 || minimum > 1_000_000)) ||
+        (maximum !== null && (maximum < 50 || maximum > 1_000_000)) ||
+        (minimum !== null && maximum !== null && minimum > maximum) ||
+        (expiresAt && (!expiryDate || Number.isNaN(expiryDate.getTime()) || expiryDate.getTime() <= Date.now()))
+      ) {
+        return NextResponse.json({
+          error: "Enter a valid title and amount range. Payments must be between £0.50 and £10,000, and expiry must be a future date."
+        }, { status: 400 });
       }
       const { data, error } = await context.db.from("business_payment_links").insert({
         business_id: context.business.id, created_by: context.user.id, title,
@@ -94,7 +105,7 @@ export async function POST(request: Request) {
         amount_mode: amountMode, amount_pence: amountPence,
         minimum_amount_pence: minimum, maximum_amount_pence: maximum,
         public_token: randomBytes(32).toString("hex"), allow_tips: body.allowTips === true,
-        expires_at: clean(body.expiresAt, 40) || null
+        expires_at: expiresAt
       }).select("id,title,description,amount_mode,amount_pence,minimum_amount_pence,maximum_amount_pence,currency,public_token,allow_tips,expires_at,active,created_at").single();
       if (error) throw error;
       await audit(context, "payment_link.created", "payment_link", data.id, { title });
