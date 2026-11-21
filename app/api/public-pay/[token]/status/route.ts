@@ -24,7 +24,7 @@ export async function GET(request: Request, context: { params: Promise<{ token: 
     // Keep the status lookup tied to the unguessable QR token's business.
     // The QR may have since been disabled, so do not require it to remain active.
     const { data: qr, error: qrError } = await db.from("staff_qr_codes")
-      .select("business_id")
+      .select("business_id,staff_id")
       .eq("public_token", token)
       .maybeSingle();
     if (qrError || !qr) {
@@ -34,6 +34,7 @@ export async function GET(request: Request, context: { params: Promise<{ token: 
     const { data: attempt, error: attemptError } = await db.from("business_payment_checkouts")
       .select("status,completed_at,updated_at")
       .eq("business_id", qr.business_id)
+      .eq("staff_id", qr.staff_id)
       .eq("provider", "stripe")
       .eq("provider_checkout_id", sessionId)
       .maybeSingle();
