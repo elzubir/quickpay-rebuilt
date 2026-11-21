@@ -37,6 +37,40 @@ async function applyConnectedRefund(
   return data === true;
 }
 
+async function syncRefundAttempt(
+  db: ReturnType<typeof supabaseAdmin>,
+  providerAccountId: string,
+  refund: Stripe.Refund
+) {
+  const attemptId = refund.metadata?.quickpay_refund_attempt_id;
+  if (!attemptId) return;
+
+  const status = refund.status === "succeeded"
+    ? "succeeded"
+    : (refund.status === "failed" || refund.status === "canceled" ? "failed" : "pending");
+  const { error } = await db.from("business_payment_refund_attempts").update({
+    provider_refund_id: refund.id,
+    status,
+    updated_at: new Date().toISOString()
+  }).eq("id", attemptId).eq("provider", "stripe").eq("provider_account_id", providerAccountId);
+  if (error) throw error;
+}
+
+async function syncRefundLedgerForCharge(
+  db: ReturnType<typeof supabaseAdmin>,
+  providerAccountId: string,
+  charge: Stripe.Charge
+) {
+  const paymentIntentId = typeof charge.payment_intent === "string"
+    ? charge.payment_intent : charge.payment_intent?.id || "";
+  if (paymentIntentId && Number.isSafeInteger(charge.amount_refunded) && charge.amount_refunded >= 0) {
+    await applyConnectedRefund(db, providerAccountId, paymentIntentId, charge.amount_refunded);
+  }
+  for (const refund of charge.refunds?.data || []) {
+    await syncRefundAttempt(db, providerAccountId, refund);
+  }
+}
+
 async function recordPaidCheckout(
   db: ReturnType<typeof supabaseAdmin>,
   stripe: Stripe,
@@ -71,7 +105,7 @@ async function recordPaidCheckout(
   if (providerResult.error || attemptResult.error) throw providerResult.error || attemptResult.error;
   const provider = providerResult.data;
   const attempt = attemptResult.data;
-  if (!provider || !attempt || provider.connection_status !== "active" || provider.livemode !== false ||
+  if (!provider || !attempt || provider.livemode !== false ||
       attempt.business_id !== metadata.business_id || provider.business_id !== metadata.business_id ||
       Number(attempt.amount_pence) !== session.amount_total) {
     throw new Error("The provider account or checkout attempt could not be reconciled to this business.");
@@ -100,6 +134,7 @@ async function recordPaidCheckout(
     reference: attempt.reference || null,
     customer_email: email?.toLowerCase() || null,
     refunded_pence: 0,
+    provider_livemode: false,
     paid_at: paidAt,
     updated_at: new Date().toISOString()
   }, { onConflict: "stripe_session_id", ignoreDuplicates: true });
@@ -179,45 +214,33 @@ export async function POST(request: Request) {
       await recordPaidCheckout(db, stripe, providerAccountId, session);
     } else if (event.type === "checkout.session.async_payment_failed") {
       const session = event.data.object as Stripe.Checkout.Session;
-      await db.from("business_payment_checkouts").update({
+      const { error } = await db.from("business_payment_checkouts").update({
         status: "failed",
         updated_at: new Date().toISOString()
       }).eq("provider", "stripe").eq("provider_account_id", providerAccountId).eq("provider_checkout_id", session.id);
+      if (error) throw error;
     } else if (event.type === "checkout.session.expired") {
       const session = event.data.object as Stripe.Checkout.Session;
-      await db.from("business_payment_checkouts").update({
+      const { error } = await db.from("business_payment_checkouts").update({
         status: "expired",
         updated_at: new Date().toISOString()
       }).eq("provider", "stripe").eq("provider_account_id", providerAccountId).eq("provider_checkout_id", session.id)
         .neq("status", "completed");
+      if (error) throw error;
     } else if (event.type === "charge.refunded") {
       const charge = event.data.object as Stripe.Charge;
-      const paymentIntentId = typeof charge.payment_intent === "string"
-        ? charge.payment_intent : charge.payment_intent?.id || "";
-      if (paymentIntentId && Number.isSafeInteger(charge.amount_refunded) && charge.amount_refunded >= 0) {
-        // If checkout.completed has not arrived yet, this is safely reconciled
-        // after the paid session webhook inserts the ledger row.
-        await applyConnectedRefund(db, providerAccountId, paymentIntentId, charge.amount_refunded);
-      }
-    } else if (event.type === "account.updated") {
-      // Accounts v1 compatibility events can still be delivered for connected
-      // Accounts v2; the platform webhook remains the source for v2.core events.
-      const account = event.data.object as Stripe.Account;
-      const { data: linked, error } = await db.from("business_provider_accounts")
-        .select("business_id").eq("provider", "stripe")
-        .eq("provider_account_id", providerAccountId).maybeSingle();
-      if (error) throw error;
-      if (linked) {
-        const { error: updateError } = await db.from("business_provider_accounts").update({
-          charges_enabled: account.charges_enabled === true,
-          payouts_enabled: account.payouts_enabled === true,
-          details_submitted: account.details_submitted === true,
-          connection_status: account.charges_enabled && account.payouts_enabled ? "active" : "restricted",
-          livemode: false,
-          last_synced_at: new Date().toISOString(),
-          updated_at: new Date().toISOString()
-        }).eq("business_id", linked.business_id).eq("provider", "stripe");
-        if (updateError) throw updateError;
+      // The charge carries the cumulative refund amount, so applying this
+      // projection is safe even when Stripe sends out-of-order refund events.
+      await syncRefundLedgerForCharge(db, providerAccountId, charge);
+    } else if (event.type === "refund.created" || event.type === "refund.updated" || event.type === "refund.failed") {
+      const refund = event.data.object as Stripe.Refund;
+      await syncRefundAttempt(db, providerAccountId, refund);
+
+      const chargeId = typeof refund.charge === "string"
+        ? refund.charge : refund.charge?.id || "";
+      if (chargeId) {
+        const charge = await stripe.charges.retrieve(chargeId, {}, { stripeAccount: providerAccountId });
+        await syncRefundLedgerForCharge(db, providerAccountId, charge);
       }
     }
 
