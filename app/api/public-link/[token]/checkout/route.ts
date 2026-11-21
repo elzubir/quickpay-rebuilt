@@ -62,7 +62,7 @@ export async function POST(request: Request, context: { params: Promise<{ token:
     const [businessResult, providerResult] = await Promise.all([
       db.from("businesses").select("id,name,status").eq("id", link.business_id).maybeSingle(),
       db.from("business_provider_accounts")
-        .select("provider_account_id,connection_status,charges_enabled,livemode,account_api_version,fees_collector,losses_collector")
+        .select("provider_account_id,connection_status,charges_enabled,payouts_enabled,livemode,account_api_version,fees_collector,losses_collector")
         .eq("business_id", link.business_id).eq("provider", "stripe").maybeSingle()
     ]);
     if (businessResult.error || providerResult.error || !businessResult.data || businessResult.data.status !== "active") {
@@ -71,7 +71,7 @@ export async function POST(request: Request, context: { params: Promise<{ token:
 
     const provider = providerResult.data;
     if (!provider?.provider_account_id || provider.connection_status !== "active" ||
-        provider.charges_enabled !== true || provider.livemode !== false ||
+        provider.charges_enabled !== true || provider.payouts_enabled !== true || provider.livemode !== false ||
         provider.account_api_version !== "v2" || provider.fees_collector !== "stripe" ||
         provider.losses_collector !== "stripe") {
       return NextResponse.json({ error: "This business has not completed payment-provider verification yet." }, { status: 409 });
