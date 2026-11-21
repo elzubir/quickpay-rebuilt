@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import Stripe from "stripe";
 import { getBusinessContext } from "@/lib/business-auth";
 import { getStripeConnectSecret, stripeCheckoutClient } from "@/lib/stripe-connect";
 
@@ -24,7 +23,7 @@ export async function POST(request: Request, context: { params: Promise<{ paymen
   try {
     const body = await request.json().catch(() => ({})) as { amountPence?: unknown };
     const { data: payment, error: paymentError } = await businessContext.db.from("payment_transactions")
-      .select("id,provider,provider_account_id,provider_payment_id,stripe_payment_intent_id,amount_pence,refunded_pence,status,livemode")
+      .select("id,provider,provider_account_id,provider_payment_id,stripe_payment_intent_id,amount_pence,refunded_pence,status,provider_livemode")
       .eq("id", paymentId).eq("business_id", businessContext.business.id).maybeSingle();
     if (paymentError) throw paymentError;
     if (!payment) return NextResponse.json({ error: "Payment not found in this business." }, { status: 404 });
