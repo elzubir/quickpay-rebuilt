@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getBusinessContext, hasBusinessPermission } from "@/lib/business-auth";
+import { isStripeTestSecret } from "@/lib/stripe-test-mode.mjs";
 
 export const runtime = "nodejs";
 
@@ -34,7 +35,9 @@ export async function GET(request: Request) {
       disabled_reason: provider.disabled_reason,
       last_synced_at: provider.last_synced_at
     })),
-    connectEnabled: process.env.STRIPE_CONNECT_ENABLED === "true",
+    connectEnabled: process.env.STRIPE_CONNECT_ENABLED === "true" &&
+      process.env.STRIPE_CONNECT_TEST_MODE_ONLY === "true" &&
+      isStripeTestSecret(process.env.STRIPE_SECRET_KEY),
     testModeOnly: process.env.STRIPE_CONNECT_TEST_MODE_ONLY === "true"
   });
 }

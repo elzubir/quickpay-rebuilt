@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
+import { isStripeTestSecret } from "@/lib/stripe-test-mode.mjs";
 
 export const runtime = "nodejs";
 
@@ -28,6 +29,7 @@ export async function GET(_request: Request, context: { params: Promise<{ token:
     const provider = providerResult.data;
     const paymentReady = process.env.STRIPE_CONNECT_ENABLED === "true" &&
       process.env.STRIPE_CONNECT_TEST_MODE_ONLY === "true" &&
+      isStripeTestSecret(process.env.STRIPE_SECRET_KEY) &&
       Boolean(provider?.provider_account_id) &&
       provider?.connection_status === "active" &&
       provider?.charges_enabled === true &&
