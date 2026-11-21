@@ -1,8 +1,14 @@
 User-agent: *
 Allow: /
+Disallow: /api/
+Disallow: /business/dashboard
+Disallow: /developer
+Disallow: /staff/accept
 
 User-agent: Mediapartners-Google
 Allow: /
 
 User-agent: Google-Display-Ads-Bot
 Allow: /
+
+Sitemap: https://quickpay-rebuilt.vercel.app/sitemap.xml

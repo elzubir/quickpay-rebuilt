@@ -38,7 +38,7 @@ It creates business workspaces, memberships, locations, payment-provider account
 
 ## Payment and tax activation status
 
-**The current main-branch source locks every QuickPay checkout and webhook path to Stripe test mode.** The current Vercel production alias still serves the earlier commit `72ea0d015253219bcd0532ddb38654da4207a95b`, so the latest test-mode guards, payout/dispute improvements and payment alerts have not yet been deployed there. Do not use the existing production payment endpoints for testing. Business Connect is also not enabled in the current Vercel environment, and no end-to-end provider test transaction has been performed. The root service checkout and fundraiser routes in main also reject anything other than a Stripe test secret.
+**The main-branch source keeps QuickPay checkout and webhook flows in Stripe test mode.** Vercel automatically builds from the connected Git branch, but this document does not claim that any particular commit is currently live: check the Vercel deployment inspector before relying on a release. Business Connect remains unavailable until its test-mode environment settings and signed webhook destinations are configured by an authorised adult platform representative. No end-to-end provider transaction has been completed. Root service checkout and fundraiser routes also reject anything other than a Stripe test secret.
 
 Each business has its own Stripe Accounts v2 merchant connected account. The integration uses:
 - Full Stripe Dashboard access for the connected business.

@@ -9,9 +9,27 @@ import QuickPayTransition from "@/components/QuickPayTransition";
 import PrivacyConsent from "@/components/PrivacyConsent";
 
 export const metadata: Metadata = {
-  title: "QuickPay | Business payments and team tools",
-  description: "Manage staff, QR payment profiles and business activity in one workspace. Tap to Pay is being developed for the QuickPay mobile app.",
+  metadataBase: new URL("https://quickpay-rebuilt.vercel.app"),
+  title: {
+    default: "QuickPay — Business payments and team tools",
+    template: "%s | QuickPay",
+  },
+  description: "Organise staff access, QR payment profiles and business activity in one clear workspace. Tap to Pay is in development for the QuickPay mobile app.",
   applicationName: "QuickPay",
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    locale: "en_GB",
+    url: "/",
+    siteName: "QuickPay",
+    title: "QuickPay — Business payments and team tools",
+    description: "Organise staff access, QR payment profiles and business activity in one clear workspace.",
+  },
+  twitter: {
+    card: "summary",
+    title: "QuickPay — Business payments and team tools",
+    description: "Organise staff access, QR payment profiles and business activity in one clear workspace.",
+  },
   other: {
     "google-adsense-account": "ca-pub-3804673073889274",
   },
