@@ -59,7 +59,7 @@ QuickPay does not pool business customer funds into a shared QuickPay balance. Q
 - Full and partial refunds with idempotency, database balance reservations and verified refund webhook projection.
 - CSV export with spreadsheet-formula injection protection.
 - Connected-account dispute lifecycle tracking, status and evidence deadlines.
-- Connected-account payout balance and recent payout visibility, with webhook-projected GBP payout history.
+- Connected-account payout balance and recent payout visibility, with webhook-projected GBP payout history and on-demand itemised balance-transaction breakdowns that compare the contributing net with the payout amount. This is a first-pass reconciliation check, not a bank-statement or accounting certification.
 - A provider adapter contract, currently implemented for Stripe only.
 
 The new payment operations tables are business_payment_checkouts, business_payment_refund_attempts, business_payment_disputes and business_provider_payouts. They are service-role-only, have RLS enabled and no direct anon/authenticated table access. Business API routes verify the signed-in user's active membership before accessing these records.
@@ -142,7 +142,7 @@ Before live payments, complete eligible platform ownership and provider onboardi
 - A database RPC atomically claims each event with an expiring lease. A concurrent delivery cannot claim the same live lease; failed and abandoned deliveries can be reclaimed, and only the current lease owner can finish an event.
 - Cumulative refunds are projected through a single database transaction that locks both related ledger rows and uses monotonic refund amounts. This prevents an older out-of-order Stripe refund snapshot from reducing a previously recorded refund. After Checkout ledger creation, the handler re-reads the provider's latest charge refund state to cover a refund event that arrived before the payment record existed.
 - Completed/ignored deliveries are acknowledged on retry; failed deliveries remain retryable and store a bounded diagnostic message.
-- The legacy platform webhook continues to ignore connected-account payment events. The Connect branch adds `/api/stripe/connect-webhook` for connected-account Checkout and refund snapshot events, and `/api/stripe/connect-platform-webhook` for platform-scope Accounts v2 thin account notifications.
+- The legacy platform webhook continues to ignore connected-account payment events. The main branch provides `/api/stripe/connect-webhook` for connected-account Checkout, refund, dispute and payout snapshot events, and `/api/stripe/connect-platform-webhook` for platform-scope Accounts v2 thin account notifications.
 - Refund accounting is stored in integer pence and distinguishes paid, partially refunded and fully refunded states. Combined legacy checkout refunds are allocated to the service payment first and then the optional fundraiser contribution.
 - Financial, customer, staff and dashboard summary functions include partially refunded payments as settled transactions and calculate net value after refunds. The staff payment-summary RPC has its own unique name; it no longer overloads the zero-argument platform summary.
 - The database enforces refund bounds and uniqueness of non-null payment-intent references for the legacy payment ledger.
@@ -150,7 +150,7 @@ Before live payments, complete eligible platform ownership and provider onboardi
 
 ## Production activation gates
 
-Do not enable live merchant payments until an eligible platform legal entity and Stripe Connect configuration have been approved, the charge/responsibility model is confirmed, connected-account onboarding and webhook handling are implemented, refund/dispute flows are tested, tenant isolation and RLS grants are reviewed, and end-to-end tests pass in Stripe test mode. This repository does not itself establish regulatory authorisation or replace legal, tax, or payment-provider review.
+Do not enable live merchant payments until an eligible platform legal entity and Stripe Connect configuration have been approved by Stripe, the charge/responsibility model and tax obligations are confirmed, connected-account onboarding and both webhook destinations are configured, the complete QR/link/refund/dispute/payout paths pass end-to-end tests in Stripe test mode, and tenant isolation, operational monitoring, incident response, backups and reconciliation are reviewed. Live activation also requires an authorised adult legal/business representative. This repository does not establish regulatory authorisation or replace legal, tax, or payment-provider review.
 
 
 ## Database regression tests
