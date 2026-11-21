@@ -820,7 +820,9 @@ export default function BusinessDashboardPage() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not start the refund.");
       setNotice(`Refund request sent to Stripe (${currency(Number(data.amountPence || remainingPence))}). The refund remains reserved until Stripe confirms its final status.`);
-      await loadBusiness();
+      setPayments(current => current.map(item => item.id === payment.id
+        ? { ...item, refundPending: true, refundablePence: 0 }
+        : item));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not start the refund.");
     } finally { setBusy(false); }
