@@ -59,7 +59,8 @@ export async function GET(request: Request) {
     const filtered = rows.filter(row => {
       if (search) {
         const staffName = row.staff_id ? staffNames.get(row.staff_id) || "Former staff member" : "Not attributed";
-        const haystack = [row.reference, row.customer_email, staffName].filter(Boolean).join(" ").toLowerCase();
+        const canViewCustomerEmail = context.membership.role === "owner" || context.membership.role === "admin";
+        const haystack = [row.reference, canViewCustomerEmail ? row.customer_email : null, staffName].filter(Boolean).join(" ").toLowerCase();
         if (!haystack.includes(search)) return false;
       }
       return true;
