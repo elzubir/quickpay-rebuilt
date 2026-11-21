@@ -17,9 +17,9 @@ The source of truth is this GitHub repository, and **Vercel is the hosting and d
 
 ## Database setup
 
-The repository contains `supabase/schema.sql`, but it is a **partial historical snapshot, not a verified blank-project bootstrap**. The linked Supabase project currently has 25 public tables; the snapshot only defines 15 and omits later developer-audit/content/feedback, device-session, rate-limit and Stripe webhook tables, along with some later-added columns and function definitions. Its header now explicitly warns against using it alone to provision a new project.
+The repository contains `supabase/schema.sql`, but it is a **partial historical snapshot, not a verified blank-project bootstrap**. The linked Supabase project currently has 27 public tables; the snapshot only defines 15 and omits later developer-audit/content/feedback, device-session, rate-limit and Stripe webhook tables, along with some later-added columns and function definitions. Its header now explicitly warns against using it alone to provision a new project.
 
-The live Supabase migration history currently contains 28 recorded migrations. Four historical migrations present in the live project are not currently tracked in the repository:
+The live Supabase migration history currently contains 30 recorded migrations. Four historical migrations present in the live project are not currently tracked in the repository:
 
 - `20261024211949_quickpay_staff_payment_schema`
 - `20261026150857_pin_only_staff_auth_compat`
@@ -38,22 +38,76 @@ It creates business workspaces, memberships, locations, payment-provider account
 
 ## Payment and tax activation status
 
-**The new business workspace does not yet accept live merchant payments.** The existing root checkout is the legacy single-account Stripe Checkout flow and must not be used as the payment route for newly onboarded businesses.
+**Business payments are implemented as a test-only Stripe Connect integration. They are not enabled in the current Vercel environment and have not passed an end-to-end provider test transaction.** The existing root checkout is a separate legacy single-platform Stripe flow and is not the payment path for multi-business workspaces.
 
-The Connect direct-payment implementation is being introduced on the feature branch and is **test-mode only**. It creates a Stripe Accounts v2 merchant connected account per business, uses full Stripe Dashboard access, direct charges, Stripe-managed processing fees and Stripe-managed negative-balance liability. QR payments are created on the individual connected account; QuickPay does not collect customer funds into one shared platform balance.
+Each business has its own Stripe Accounts v2 merchant connected account. The integration uses:
+- Full Stripe Dashboard access for the connected business.
+- Direct charges created on that connected account.
+- Stripe-managed processing fee collection.
+- Stripe-managed negative-balance responsibility.
+- Stripe-hosted onboarding and account-status refresh.
+- Test-only guards that reject missing Connect configuration, a non-test secret key and live-mode Connect webhook events.
 
-The feature branch now contains hosted connected-account onboarding, account-status refresh, customer-facing QR Checkout and fixed/customer-choice payment-link Checkout, public payment-status polling, connected-account webhook handling, a business-scoped payment ledger and a provider adapter contract for future processors. A payment is recorded only after a signature-verified Connect webhook reconciles it to a saved checkout attempt and the correct business. Checkout retries reuse an idempotency key, return pages poll the server-side status endpoint, and the page never treats a Stripe redirect as proof of payment. Refund requests use the connected account, reserve the refundable amount in the database, and update ledger totals from verified provider events.
+QuickPay does not pool business customer funds into a shared QuickPay balance. QR and payment-link Checkout Sessions are created on the appropriate connected account. A signed connected-account webhook must reconcile a Checkout Session to its stored business checkout attempt before it is added to the ledger; the customer return redirect is never proof of payment.
 
-The additive Connect migration has been applied to the linked Supabase project as migration version `20261121150643` and is tracked in GitHub as `supabase/migrations/20261121150643_quickpay_connect_direct_payments.sql`. It creates service-role-only checkout and refund reservation tables, adds provider-independent references to the payment ledger, and installs atomic refund reservation/projection functions. The source migration filename matches the recorded Supabase version, so it will not be re-applied by the normal migration runner.
+### Current business payment features
 
-**The Connect flow is still disabled in Vercel.** The current preview branch has no Connect test secret or webhook signing secrets configured, and the existing Stripe account context available to this session is live-mode. Do not copy production Stripe credentials into Preview. An authorized adult platform representative must configure a dedicated Stripe test-mode secret and webhook signing secrets directly in Vercel after confirming the provider account's eligibility. Keep `STRIPE_CONNECT_TEST_MODE_ONLY=true`; the code rejects live keys and live webhook events. The linked database currently has no connected merchant accounts or payment records, and its existing business/QR/staff setup is inactive, so no payment can currently be initiated.
+- Staff QR Checkout with staff and business attribution.
+- Reusable fixed-amount and customer-choice payment links, expiry and optional tips.
+- Server-side transaction search, status/date filtering and pagination across the full business ledger.
+- Business-scoped transaction details, staff attribution and available Stripe receipt links.
+- Full and partial refunds with idempotency, database balance reservations and verified refund webhook projection.
+- CSV export with spreadsheet-formula injection protection.
+- Connected-account dispute lifecycle tracking, status and evidence deadlines.
+- Connected-account payout balance and recent payout visibility, with webhook-projected GBP payout history.
+- A provider adapter contract, currently implemented for Stripe only.
 
-This implementation creates a new connected-account relationship through Stripe-hosted onboarding. A business can use its existing Stripe sign-in and may be able to reuse its legal-entity details, but the flow creates a dedicated connected account for QuickPay; it does not attach an existing standalone Stripe account itself. OAuth-based linking of existing standalone accounts is not included in this Accounts v2 implementation and needs a separate Stripe-supported compatibility review. Payment-link checkout now supports fixed and customer-choice amounts. Still not implemented: tip collection, dispute lifecycle/evidence, complete payout reconciliation, native Tap to Pay and additional provider adapters. Do not use live keys or enable live payments. Any real provider verification and legal/provider onboarding must be completed by an eligible adult who is authorised to represent the business, after platform eligibility and provider approval are established.
+The new payment operations tables are business_payment_checkouts, business_payment_refund_attempts, business_payment_disputes and business_provider_payouts. They are service-role-only, have RLS enabled and no direct anon/authenticated table access. Business API routes verify the signed-in user's active membership before accessing these records.
 
-Tax registration preferences can be saved per business. Automatic tax calculation is deliberately marked inactive until each connected business account has the required tax registration and Stripe Tax configuration. A saved registration preference is not proof of registration and does not submit tax returns or remit tax.
+The linked Supabase project currently contains 27 public tables and 30 recorded migrations. The connected-payment migrations are:
+- 20261121150643_quickpay_connect_direct_payments
+- 20261121153248_quickpay_payment_link_checkout_attribution_and_tips
+- 20261121161537_quickpay_payment_disputes_and_payout_tracking
 
-The Android Tap to Pay app is not included in this web foundation. It requires a native Android integration using Stripe Terminal and Tap to Pay SDKs, plus Stripe's platform enablement and supported-device checks.
+### Test-mode configuration gate
 
+The current Vercel project inventory does not contain the Connect-specific settings. Connect remains disabled until an authorised adult platform representative has confirmed Stripe platform eligibility, selected a dedicated Stripe test-mode setup and configured the required webhook destinations and signing secrets directly in the provider and Vercel dashboards.
+
+Required server environment settings:
+- STRIPE_SECRET_KEY: a dedicated test secret beginning sk_test_. Do not copy a production secret into Preview.
+- STRIPE_CONNECT_ENABLED=true: set only after the test key and webhooks are configured.
+- STRIPE_CONNECT_TEST_MODE_ONLY=true: must remain true.
+- STRIPE_CONNECT_WEBHOOK_SECRET: signing secret for /api/stripe/connect-webhook.
+- STRIPE_CONNECT_PLATFORM_WEBHOOK_SECRET: signing secret for /api/stripe/connect-platform-webhook.
+- NEXT_PUBLIC_APP_URL: canonical HTTPS URL for redirects.
+
+Configure two separate Stripe Connect event destinations:
+1. Connected accounts, snapshot events, at /api/stripe/connect-webhook for direct-charge Checkout, refunds, disputes and payouts.
+2. Your account, thin events, at /api/stripe/connect-platform-webhook for Accounts v2 account status and requirements updates.
+
+The legacy /api/stripe/webhook remains for legacy platform-level Checkout and fundraiser events only. Do not route connected direct-charge events to it.
+
+No end-to-end QR payment, payment-link payment, refund, dispute or payout test has been performed against a configured Stripe test connected account. CI passing means the source type-checks, unit tests pass and the Next.js build completes; it is not evidence of a successful provider transaction. The linked database currently has no connected merchant account or business payment transactions. Keep the app visibly in test mode until a full provider test run is completed.
+
+### Tax and receipts
+
+The tax registration settings are currently business records, not a tax calculator. Stripe automatic tax is disabled in the connected Checkout adapter; the payment ledger records tax as zero until the connected business's tax responsibility, registrations, provider configuration, inclusive/exclusive price handling, refund allocation and reporting have been implemented together. Do not enable tax calculation based only on a saved VAT preference.
+
+The adapter passes a supplied customer email to Stripe as a receipt email address, and transaction details can expose the connected-account Stripe receipt URL when Stripe provides one. Stripe does not automatically email receipts for test-mode payments. Real receipt delivery depends on the connected merchant's Stripe receipt settings and must be verified in an authorised provider test setup.
+
+### Remaining payment work
+
+- Complete the adult-authorised Stripe test-mode platform setup and configure the two Connect webhook destinations.
+- Run end-to-end tests for onboarding, QR, payment links, delayed/failed/expired Checkout, duplicate webhook delivery, partial/full refunds, payout events, disputes and cross-business access boundaries.
+- Extend payout views into balance-transaction, fee and settlement reconciliation; the current view is a first-pass balance snapshot and recent payout history.
+- Add dispute notifications and an evidence workflow; the current UI tracks disputes and deadlines but leaves evidence submission to the business's Full Stripe Dashboard.
+- Implement and verify the correct tax flow for the chosen business and tax-responsibility model.
+- Add automated browser tests and security regression tests for payment routes and tenant isolation.
+- Add monitoring and operational runbooks for webhook retries, ambiguous refund reservations, payout discrepancies and provider outages.
+
+Native Tap to Pay is not implemented. It requires a native iOS/Android app with the Stripe Terminal SDK, device/location setup, payment webhooks and device testing. Additional payment-provider adapters are also not implemented.
+
+**Live payments remain disabled.** Do not add a live Stripe key or switch off the test-only guard. Provider onboarding, legal/tax decisions and any real identity or banking verification must be completed by an eligible adult authorised to represent the relevant legal business, and only after Stripe has approved the configuration.
 ## Existing legacy checkout
 
 The root page and `/fundraise` remain the pre-existing QuickPay checkout and independent fundraiser. The legacy checkout uses the existing platform Stripe account and is not the multi-business direct-payment flow. QR scanning is not proof that a payment succeeded; the ledger is updated only from signature-verified provider webhooks.
