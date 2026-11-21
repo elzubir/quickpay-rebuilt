@@ -66,7 +66,8 @@ The root page and `/fundraise` remain the pre-existing QuickPay checkout and ind
 - `STRIPE_WEBHOOK_SECRET` — legacy platform checkout webhook
 - `STRIPE_CONNECT_ENABLED` — set to `true` only in a private test environment
 - `STRIPE_CONNECT_TEST_MODE_ONLY` — must remain `true`; Connect routes reject live keys and live webhook events
-- `STRIPE_CONNECT_WEBHOOK_SECRET` — signing secret for `/api/stripe/connect-webhook`
+- `STRIPE_CONNECT_WEBHOOK_SECRET` — signing secret for connected-account snapshot events at `/api/stripe/connect-webhook`
+- `STRIPE_CONNECT_PLATFORM_WEBHOOK_SECRET` — signing secret for platform Accounts v2 thin notifications at `/api/stripe/connect-platform-webhook`
 
 Never expose a Supabase service-role key or Stripe secret in browser code or a `NEXT_PUBLIC_*` variable.
 
@@ -85,7 +86,7 @@ Before live payments, complete eligible platform ownership and provider onboardi
 - A database RPC atomically claims each event with an expiring lease. A concurrent delivery cannot claim the same live lease; failed and abandoned deliveries can be reclaimed, and only the current lease owner can finish an event.
 - Cumulative refunds are projected through a single database transaction that locks both related ledger rows and uses monotonic refund amounts. This prevents an older out-of-order Stripe refund snapshot from reducing a previously recorded refund. After Checkout ledger creation, the handler re-reads the provider's latest charge refund state to cover a refund event that arrived before the payment record existed.
 - Completed/ignored deliveries are acknowledged on retry; failed deliveries remain retryable and store a bounded diagnostic message.
-- The legacy platform webhook continues to ignore connected-account payment events. The Connect branch adds `/api/stripe/connect-webhook` for connected-account Checkout and refund events and handles platform-scope `v2.core.account.updated` events in the legacy webhook.
+- The legacy platform webhook continues to ignore connected-account payment events. The Connect branch adds `/api/stripe/connect-webhook` for connected-account Checkout and refund snapshot events, and `/api/stripe/connect-platform-webhook` for platform-scope Accounts v2 thin account notifications.
 - Refund accounting is stored in integer pence and distinguishes paid, partially refunded and fully refunded states. Combined legacy checkout refunds are allocated to the service payment first and then the optional fundraiser contribution.
 - Financial, customer, staff and dashboard summary functions include partially refunded payments as settled transactions and calculate net value after refunds. The staff payment-summary RPC has its own unique name; it no longer overloads the zero-argument platform summary.
 - The database enforces refund bounds and uniqueness of non-null payment-intent references for the legacy payment ledger.
