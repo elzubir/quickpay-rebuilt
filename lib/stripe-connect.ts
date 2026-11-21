@@ -1,0 +1,168 @@
+import Stripe from "stripe";
+
+export const STRIPE_CONNECT_API_VERSION = "2026-07-29.dahlia";
+
+export type StripeConnectAccountSnapshot = {
+  id: string;
+  livemode: boolean;
+  configuration?: {
+    merchant?: {
+      capabilities?: {
+        card_payments?: { status?: string; status_details?: unknown[] };
+        stripe_balance?: { payouts?: { status?: string; status_details?: unknown[] } };
+      };
+    };
+  };
+  requirements?: {
+    currently_due?: unknown[];
+    eventually_due?: unknown[];
+    past_due?: unknown[];
+    errors?: unknown[];
+    disabled_reason?: string | null;
+  };
+  future_requirements?: unknown;
+  identity?: { country?: string };
+  dashboard?: string;
+  defaults?: { responsibilities?: { fees_collector?: string; losses_collector?: string } };
+  metadata?: Record<string, string>;
+};
+
+export function getStripeConnectSecret(): string {
+  if (process.env.STRIPE_CONNECT_ENABLED !== "true") {
+    throw new Error("Stripe Connect is not enabled for this environment.");
+  }
+  if (process.env.STRIPE_CONNECT_TEST_MODE_ONLY !== "true") {
+    throw new Error("QuickPay Connect is locked to test mode until the platform has completed its required approvals.");
+  }
+  const secret = process.env.STRIPE_SECRET_KEY || "";
+  if (!secret.startsWith("sk_test_")) {
+    throw new Error("QuickPay Connect requires a Stripe test secret key.");
+  }
+  return secret;
+}
+
+async function stripeV2Request<T>(
+  secret: string,
+  path: string,
+  options: { method?: "GET" | "POST"; body?: Record<string, unknown>; idempotencyKey?: string } = {}
+): Promise<T> {
+  const headers: Record<string, string> = {
+    Authorization: `Bearer ${secret}`,
+    "Stripe-Version": STRIPE_CONNECT_API_VERSION
+  };
+  if (options.body) headers["Content-Type"] = "application/json";
+  if (options.idempotencyKey) headers["Idempotency-Key"] = options.idempotencyKey;
+
+  const response = await fetch(`https://api.stripe.com/v2/${path}`, {
+    method: options.method || "GET",
+    headers,
+    ...(options.body ? { body: JSON.stringify(options.body) } : {}),
+    cache: "no-store"
+  });
+  const payload = await response.json().catch(() => ({})) as {
+    error?: { message?: string; code?: string };
+    id?: string;
+    url?: string;
+    [key: string]: unknown;
+  };
+
+  if (!response.ok) {
+    const providerMessage = typeof payload.error?.message === "string" ? payload.error.message : "";
+    // Keep the provider's message bounded, but never return request credentials.
+    throw new Error(providerMessage ? `Stripe: ${providerMessage.slice(0, 240)}` : "Stripe could not complete the connected-account request.");
+  }
+  return payload as T;
+}
+
+export async function createStripeConnectedAccount(secret: string, input: {
+  businessId: string;
+  businessName: string;
+  ownerEmail: string;
+}) {
+  return stripeV2Request<StripeConnectAccountSnapshot>(secret, "core/accounts", {
+    method: "POST",
+    idempotencyKey: `quickpay_business_connect_${input.businessId}`,
+    body: {
+      display_name: input.businessName.slice(0, 100),
+      contact_email: input.ownerEmail,
+      identity: { country: "gb" },
+      configuration: {
+        merchant: {
+          capabilities: {
+            card_payments: { requested: true }
+          }
+        }
+      },
+      defaults: {
+        responsibilities: {
+          fees_collector: "stripe",
+          losses_collector: "stripe"
+        },
+        currency: "gbp",
+        locales: ["en-GB"]
+      },
+      dashboard: "full",
+      include: ["configuration.merchant", "identity", "defaults", "requirements"],
+      metadata: {
+        quickpay_business_id: input.businessId,
+        quickpay_integration: "direct_charges"
+      }
+    }
+  });
+}
+
+export async function createStripeOnboardingLink(secret: string, accountId: string, baseUrl: string) {
+  return stripeV2Request<{ url?: string }>(secret, "core/account_links", {
+    method: "POST",
+    body: {
+      account: accountId,
+      use_case: {
+        type: "account_onboarding",
+        account_onboarding: {
+          configurations: ["merchant"],
+          refresh_url: `${baseUrl}/business/dashboard?view=settings&connect=refresh`,
+          return_url: `${baseUrl}/business/dashboard?view=settings&connect=return`
+        }
+      }
+    }
+  });
+}
+
+export async function retrieveStripeConnectedAccount(secret: string, accountId: string) {
+  const query = new URLSearchParams();
+  query.append("include[]", "configuration.merchant");
+  query.append("include[]", "identity");
+  query.append("include[]", "defaults");
+  query.append("include[]", "requirements");
+  return stripeV2Request<StripeConnectAccountSnapshot>(
+    secret,
+    `core/accounts/${encodeURIComponent(accountId)}?${query.toString()}`
+  );
+}
+
+export function connectedAccountState(account: StripeConnectAccountSnapshot) {
+  const merchant = account.configuration?.merchant;
+  const cardStatus = merchant?.capabilities?.card_payments?.status || "inactive";
+  const payoutStatus = merchant?.capabilities?.stripe_balance?.payouts?.status || "inactive";
+  const requirements = account.requirements || {};
+  const due = [
+    ...(Array.isArray(requirements.currently_due) ? requirements.currently_due : []),
+    ...(Array.isArray(requirements.past_due) ? requirements.past_due : [])
+  ];
+  const chargesEnabled = cardStatus === "active";
+  const payoutsEnabled = payoutStatus === "active";
+  const active = chargesEnabled && payoutsEnabled && due.length === 0;
+  return {
+    detailsSubmitted: due.length === 0,
+    chargesEnabled,
+    payoutsEnabled,
+    connectionStatus: active ? "active" : (cardStatus === "inactive" && due.length === 0 ? "pending" : "restricted"),
+    requirementsDue: due,
+    disabledReason: requirements.disabled_reason || null,
+    livemode: account.livemode === true
+  } as const;
+}
+
+export function stripeCheckoutClient(secret: string) {
+  return new Stripe(secret, { maxNetworkRetries: 2, timeout: 20_000 });
+}
