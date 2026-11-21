@@ -78,7 +78,7 @@ Connect is deliberately disabled unless all the following conditions are met in 
 | STRIPE_CONNECT_PLATFORM_WEBHOOK_SECRET | Secret for the Accounts v2 thin-event destination |
 | NEXT_PUBLIC_APP_URL | Canonical HTTPS app URL |
 
-The current Vercel project inventory does not contain the Connect-specific environment variables, so Connect remains disabled. The legacy platform checkout and webhook routes have also been changed to reject live-mode Stripe secrets/events, so no QuickPay checkout route can use a live Stripe key in the current code. An authorised adult platform representative must configure the dedicated test setup directly in Vercel and Stripe. Never copy production credentials into Preview, retrieve/decrypt secret values, or disable the test-only guard.
+The current Vercel project inventory does not contain the Connect-specific environment variables, so Connect remains disabled. The production alias still points to commit 72ea0d015253219bcd0532ddb38654da4207a95b, which predates the latest test-mode guards and dashboard work; the main-branch safeguards are not yet deployed to production. The legacy platform checkout and webhook routes have also been changed to reject live-mode Stripe secrets/events, so no QuickPay checkout route can use a live Stripe key in the current code. An authorised adult platform representative must configure the dedicated test setup directly in Vercel and Stripe. Never copy production credentials into Preview, retrieve/decrypt secret values, or disable the test-only guard.
 
 ### Stripe webhook destinations
 
@@ -126,4 +126,4 @@ CI currently covers dependency auditing, fourteen unit tests across payment-ledg
 - Four historic Supabase migrations remain untracked in GitHub; supabase/schema.sql is a partial snapshot, not a fresh-project bootstrap.
 - The repository still has no package-lock.json; CI uses npm install rather than deterministic npm ci.
 
-**Live payments remain disabled.** Do not use a live key or remove the test-mode guard. An eligible adult legal/business representative must own the provider setup and complete any real-world verification only after Stripe confirms platform eligibility and approval.
+**No live transaction was created or tested in this work.** The current main branch rejects live Stripe keys, but production still runs an older deployment without the latest guard. Do not use production checkout or assume the new protections are active until the production deployment is updated and checked. Do not use a live key or remove the test-mode guard. An eligible adult legal/business representative must own the provider setup and complete any real-world verification only after Stripe confirms platform eligibility and approval.
