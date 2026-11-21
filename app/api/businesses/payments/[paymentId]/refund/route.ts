@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getBusinessContext } from "@/lib/business-auth";
-import { getStripeConnectSecret, stripeCheckoutClient } from "@/lib/stripe-connect";
+import { getStripeConnectSecret } from "@/lib/stripe-connect";
+import { createStripePaymentProvider } from "@/lib/payment-providers/stripe";
 
 export const runtime = "nodejs";
 
@@ -54,26 +55,19 @@ export async function POST(request: Request, context: { params: Promise<{ paymen
     }
 
     const secret = getStripeConnectSecret();
-    const stripe = stripeCheckoutClient(secret);
-    const refund = await stripe.refunds.create({
-      payment_intent: paymentIntentId,
-      amount: amountPence,
+    const paymentProvider = createStripePaymentProvider(secret, providerAccountId);
+    const refund = await paymentProvider.createRefund({
+      paymentId: paymentIntentId,
+      amountPence,
       metadata: {
         quickpay_business_id: businessContext.business.id,
         quickpay_payment_id: payment.id
-      }
-    }, {
-      stripeAccount: providerAccountId,
-      idempotencyKey: `qp_refund_${idempotencyKey}`
+      },
+      idempotencyKey
     });
 
     // The verified Connect webhook, not this API response, updates the ledger.
-    return NextResponse.json({
-      refundId: refund.id,
-      status: refund.status || "pending",
-      amountPence: refund.amount,
-      currency: refund.currency.toUpperCase()
-    });
+    return NextResponse.json(refund);
   } catch (error) {
     console.error("quickpay_connected_refund_error", error instanceof Error ? error.message : "unknown");
     return NextResponse.json({ error: "The refund could not be started. Check the connected account and try again." }, { status: 502 });
