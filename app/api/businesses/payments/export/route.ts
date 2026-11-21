@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getBusinessContext, hasBusinessPermission } from "@/lib/business-auth";
+import { paymentDateCutoff, sanitizePaymentSearch } from "@/lib/payment-reporting.mjs";
 
 export const runtime = "nodejs";
 
@@ -17,7 +18,7 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const status = url.searchParams.get("status") || "all";
   const range = url.searchParams.get("range") || "all";
-  const search = (url.searchParams.get("search") || "").trim().toLowerCase();
+  const search = sanitizePaymentSearch(url.searchParams.get("search") || "").toLowerCase();
   if (!["all", "paid", "partially_refunded", "refunded", "failed", "payment_failed"].includes(status) || !["all", "7d", "30d"].includes(range)) {
     return NextResponse.json({ error: "Invalid export filters." }, { status: 400 });
   }
@@ -26,8 +27,7 @@ export async function GET(request: Request) {
     const rows: Record<string, any>[] = [];
     const batchSize = 1000;
     const hardLimit = 50000;
-    const cutoff = range === "all" ? null : Date.now() - (range === "7d" ? 7 : 30) * 24 * 60 * 60 * 1000;
-    const cutoffIso = cutoff ? new Date(cutoff).toISOString() : null;
+    const cutoffIso = paymentDateCutoff(range);
     for (let offset = 0; offset < hardLimit; offset += batchSize) {
       let query = context.db.from("payment_transactions")
         .select("id,amount_pence,subtotal_pence,tax_amount_pence,total_amount_pence,tip_amount_pence,refunded_pence,currency,status,reference,staff_id,customer_email,paid_at,created_at")

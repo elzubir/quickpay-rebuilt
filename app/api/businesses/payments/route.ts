@@ -1,18 +1,11 @@
 import { NextResponse } from "next/server";
 import { getBusinessContext, hasBusinessPermission } from "@/lib/business-auth";
+import { paymentDateCutoff, sanitizePaymentSearch } from "@/lib/payment-reporting.mjs";
 
 export const runtime = "nodejs";
 
 const PAYMENT_STATUSES = new Set(["all", "paid", "partially_refunded", "refunded", "failed", "payment_failed"]);
 const PAYMENT_RANGES = new Set(["all", "7d", "30d"]);
-
-function safeSearch(value: string) {
-  return value
-    .slice(0, 80)
-    .replace(/[,%*()\\"]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
 
 export async function GET(request: Request) {
   const context = await getBusinessContext(request);
@@ -26,7 +19,7 @@ export async function GET(request: Request) {
   const pageSize = Math.max(1, Math.min(100, Math.floor(Number(url.searchParams.get("pageSize")) || 100)));
   const requestedStatus = url.searchParams.get("status") || "all";
   const range = url.searchParams.get("range") || "all";
-  const search = safeSearch(url.searchParams.get("search") || "");
+  const search = sanitizePaymentSearch(url.searchParams.get("search") || "");
   if (!PAYMENT_STATUSES.has(requestedStatus) || !PAYMENT_RANGES.has(range)) {
     return NextResponse.json({ error: "Invalid payment filters." }, { status: 400 });
   }
@@ -42,9 +35,10 @@ export async function GET(request: Request) {
   }
   if (status !== "all") paymentQuery = paymentQuery.eq("status", status);
   if (range !== "all") {
-    const days = range === "7d" ? 7 : 30;
-    const cutoff = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
-    paymentQuery = paymentQuery.gte("created_at", cutoff);
+    const cutoff = paymentDateCutoff(range);
+    if (cutoff) {
+      paymentQuery = paymentQuery.or(`paid_at.gte.${cutoff},and(paid_at.is.null,created_at.gte.${cutoff})`);
+    }
   }
   if (search) {
     const staffQuery = context.db.from("staff_profiles")
