@@ -796,6 +796,34 @@ export default function BusinessDashboardPage() {
     }
   }
 
+  async function refundPayment(payment: PaymentRow) {
+    if (!session || !business || isManager || !providerStatus || providerStatus.connection_status !== "active") return;
+    const remainingPence = Math.max(0, payment.amountPence - payment.refundedPence);
+    if (remainingPence <= 0) return;
+    const confirmed = window.confirm(
+      `Send a test-mode refund of ${currency(remainingPence)} to the original payment method? The payment record updates after Stripe confirms the refund.`
+    );
+    if (!confirmed) return;
+
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const response = await fetch(`/api/businesses/payments/${encodeURIComponent(payment.id)}/refund`, {
+        method: "POST",
+        headers: {
+          ...requestHeaders(session.access_token, business.id),
+          "Content-Type": "application/json",
+          "Idempotency-Key": crypto.randomUUID()
+        },
+        body: JSON.stringify({})
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not start the refund.");
+      setNotice(`Refund request sent to Stripe (${currency(Number(data.amountPence || remainingPence))}). The ledger will update when Stripe confirms it.`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not start the refund.");
+    } finally { setBusy(false); }
+  }
+
   async function downloadPaymentsCsv() {
     if (!session || !business) return;
     setBusy(true); setError("");
@@ -1199,12 +1227,15 @@ export default function BusinessDashboardPage() {
                     <select value={paymentStatusFilter} onChange={e=>setPaymentStatusFilter(e.target.value)} aria-label="Filter payment status"><option value="all">All statuses</option><option value="paid">Paid</option><option value="partially_refunded">Partially refunded</option><option value="refunded">Refunded</option><option value="payment_failed">Failed</option></select>
                     <select value={paymentRange} onChange={e=>setPaymentRange(e.target.value)} aria-label="Filter payment date"><option value="all">All dates</option><option value="7d">Last 7 days</option><option value="30d">Last 30 days</option></select>
                   </div>
-                  <div className="qp-table-wrap"><table className="qp-payments-table"><thead><tr><th>Payment</th><th>Staff member</th><th>Subtotal</th><th>Tax</th><th>Total</th><th>Status</th><th>Date</th></tr></thead><tbody>
+                  <div className="qp-table-wrap"><table className="qp-payments-table"><thead><tr><th>Payment</th><th>Staff member</th><th>Subtotal</th><th>Tax</th><th>Total</th><th>Status</th><th>Date</th>{!isManager&&<th>Actions</th>}</tr></thead><tbody>
                     {filteredPayments.map(payment=><tr key={payment.id}>
                       <td><strong>{payment.reference || "Service payment"}</strong><small>{payment.customerEmail || "No receipt email"}</small></td>
                       <td>{payment.staffName}</td><td>{currency(payment.subtotalPence)}</td><td>{currency(payment.taxAmountPence)}</td><td><strong>{currency(payment.totalAmountPence)}</strong></td>
                       <td><span className={"qp-payment-status "+(payment.status==="paid"?"paid":payment.status==="partially_refunded"||payment.status==="refunded"?"refunded":"pending")}>{payment.status.replace("_"," ")}</span></td>
                       <td>{new Date(payment.paidAt || payment.createdAt).toLocaleDateString("en-GB")}</td>
+                      {!isManager&&<td>{(payment.status==="paid"||payment.status==="partially_refunded")&&payment.amountPence>payment.refundedPence&&providerStatus?.connection_status==="active"&&stripeConnectTestOnly
+                        ? <button className="qp-refund-button" type="button" disabled={busy} onClick={()=>void refundPayment(payment)}>Refund remaining</button>
+                        : <span className="qp-ops-muted">—</span>}</td>}
                     </tr>)}
                   </tbody></table></div>
                   {filteredPayments.length===0 && <div className="qp-filter-empty">No transactions match these filters.</div>}
