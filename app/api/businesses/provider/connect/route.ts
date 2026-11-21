@@ -26,6 +26,22 @@ export async function POST(request: Request) {
   }
 
   try {
+    const entityType = context.business.business_type === "sole_trader"
+      ? "individual"
+      : context.business.business_type === "charity"
+        ? "non_profit"
+        : ["limited_company", "partnership", "llp"].includes(context.business.business_type)
+          ? "company"
+          : null;
+    if (!entityType) {
+      return NextResponse.json({
+        error: "Choose a supported legal business structure in Business settings before connecting Stripe."
+      }, { status: 400 });
+    }
+    if (!context.user.email) {
+      return NextResponse.json({ error: "Your verified QuickPay account needs an email address before Stripe can be connected." }, { status: 400 });
+    }
+
     const secret = getStripeConnectSecret();
     const { data: existing, error: lookupError } = await context.db.from("business_provider_accounts")
       .select("id,provider_account_id,account_api_version")
@@ -40,7 +56,8 @@ export async function POST(request: Request) {
       const account = await createStripeConnectedAccount(secret, {
         businessId: context.business.id,
         businessName: context.business.name,
-        ownerEmail: context.user.email || ""
+        ownerEmail: context.user.email,
+        entityType
       });
       if (!account.id) throw new Error("Stripe did not return a connected-account ID.");
       accountId = account.id;
