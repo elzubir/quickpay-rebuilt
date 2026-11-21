@@ -98,7 +98,7 @@ async function recordPaidCheckout(
       .eq("provider", "stripe").eq("provider_account_id", providerAccountId)
       .maybeSingle(),
     db.from("business_payment_checkouts")
-      .select("id,business_id,staff_id,amount_pence,reference,status")
+      .select("id,business_id,staff_id,payment_link_id,amount_pence,base_amount_pence,tip_amount_pence,reference,status")
       .eq("provider", "stripe").eq("provider_account_id", providerAccountId)
       .eq("provider_checkout_id", session.id).maybeSingle()
   ]);
@@ -106,13 +106,31 @@ async function recordPaidCheckout(
   if (providerResult.error || attemptResult.error) throw providerResult.error || attemptResult.error;
   const provider = providerResult.data;
   const attempt = attemptResult.data;
+  const attemptTotalPence = Number(attempt?.amount_pence);
+  const baseAmountPence = Number(attempt?.base_amount_pence ?? attempt?.amount_pence);
+  const tipAmountPence = Number(attempt?.tip_amount_pence ?? 0);
+  const isPaymentLink = metadata.quickpay_checkout === "business_link";
   if (!provider || !attempt || provider.livemode !== false ||
       attempt.business_id !== metadata.business_id || provider.business_id !== metadata.business_id ||
-      Number(attempt.amount_pence) !== session.amount_total) {
-    throw new Error("The provider account or checkout attempt could not be reconciled to this business.");
+      !Number.isSafeInteger(attemptTotalPence) || attemptTotalPence !== session.amount_total ||
+      !Number.isSafeInteger(baseAmountPence) || !Number.isSafeInteger(tipAmountPence) ||
+      baseAmountPence < 50 || tipAmountPence < 0 ||
+      baseAmountPence + tipAmountPence !== session.amount_total ||
+      (isPaymentLink && (!attempt.payment_link_id || attempt.payment_link_id !== metadata.link_id)) ||
+      (!isPaymentLink && attempt.payment_link_id !== null)) {
+    throw new Error("The provider account, payment link or checkout attempt could not be reconciled to this business.");
+  }
+  if (metadata.base_amount_pence && Number(metadata.base_amount_pence) !== baseAmountPence) {
+    throw new Error("The checkout base amount does not match the stored payment attempt.");
+  }
+  if (metadata.tip_amount_pence && Number(metadata.tip_amount_pence) !== tipAmountPence) {
+    throw new Error("The checkout tip amount does not match the stored payment attempt.");
   }
   if (attempt.staff_id && metadata.staff_id !== attempt.staff_id) {
     throw new Error("The staff attribution does not match the original payment request.");
+  }
+  if (!attempt.staff_id && metadata.staff_id && metadata.staff_id !== "") {
+    throw new Error("The payment attempt must not be attributed to a different staff member.");
   }
 
   const paidAt = new Date(session.created * 1000).toISOString();
@@ -125,8 +143,10 @@ async function recordPaidCheckout(
     provider_payment_id: paymentIntentId,
     provider_account_id: providerAccountId,
     business_id: attempt.business_id,
+    payment_link_id: attempt.payment_link_id,
     amount_pence: session.amount_total,
-    subtotal_pence: session.amount_total,
+    subtotal_pence: baseAmountPence,
+    tip_amount_pence: tipAmountPence,
     tax_amount_pence: 0,
     total_amount_pence: session.amount_total,
     currency: "gbp",
