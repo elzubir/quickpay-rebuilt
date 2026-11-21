@@ -1,25 +1,28 @@
-/* Home page final visual layer */
+/* Public homepage finishing layer. Brand tokens are supplied by the website editor. */
 .qps-home.qps-home{background:var(--qp-canvas)!important;color:var(--qp-ink)!important}
 .qps-home.qps-home .qps-nav{position:sticky!important;top:0!important;z-index:80!important;background:rgba(248,250,245,.92)!important;border-color:#1e3e371a!important;backdrop-filter:blur(20px) saturate(145%)!important}
-.qps-home.qps-home .qps-managed-brand-mark{background:var(--qp-night)!important;color:var(--qp-lime)!important;border-radius:12px!important}
+.qps-home.qps-home .qps-managed-brand-mark{background:var(--qps-managed-primary)!important;color:var(--qps-managed-primary-foreground,#fff)!important;border-radius:12px!important}
 .qps-home.qps-home .qps-hero{width:min(1440px,calc(100% - 72px))!important;min-height:650px!important;gap:clamp(25px,4vw,64px)!important}
-.qps-home.qps-home .qps-hero:before{background:radial-gradient(ellipse,rgba(207,247,106,.23),rgba(145,228,208,.17) 42%,transparent 72%)!important}
+.qps-home.qps-home .qps-hero:before{background:radial-gradient(ellipse,color-mix(in srgb,var(--qps-managed-accent) 45%,transparent),color-mix(in srgb,var(--qps-managed-primary) 10%,transparent) 42%,transparent 72%)!important}
 .qps-home.qps-home .qps-hero h1{color:var(--qp-night)!important;font-family:"Space Grotesk",sans-serif!important}
-.qps-home.qps-home .qps-hero h1 em{background:linear-gradient(100deg,#176b58,#4d8b6b 65%,#7f9f55)!important;-webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent!important}
+.qps-home.qps-home .qps-hero h1 em{background:linear-gradient(100deg,var(--qps-managed-primary),color-mix(in srgb,var(--qps-managed-primary) 72%,var(--qps-managed-accent)))!important;-webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent!important}
 .qps-home.qps-home .qps-stage-sheet{border:1px solid #ffffffeb!important;border-radius:24px!important;background:#fffffff0!important;box-shadow:0 38px 90px #18372929!important;animation:qpSheetArrive .85s .12s both cubic-bezier(.18,.75,.22,1)!important}
 .qps-home.qps-home .qps-stage-sheet:hover{transform:rotate(0) translateY(-7px) scale(1.008)!important}
 .qps-home.qps-home .qps-floating-chip{border:1px solid #ffffffeb!important;border-radius:14px!important;background:#fffffff0!important;box-shadow:0 15px 36px #102f2b1f!important;animation:qpFloat 5.5s ease-in-out infinite!important}
 .qps-home.qps-home .qps-chip-two{animation-delay:-2.6s!important}
-.qps-home.qps-home .qps-nav-cta,.qps-home.qps-home .qps-button-primary{border:1px solid var(--qp-lime)!important;border-radius:12px!important;background:var(--qp-lime)!important;color:var(--qp-night)!important;box-shadow:0 10px 24px #8fb14e30!important}
-.qps-home.qps-home .qps-nav-cta:hover,.qps-home.qps-home .qps-button-primary:hover{background:#dcff8c!important;transform:translateY(-3px)!important;box-shadow:0 16px 30px #8fb14e45!important}
+.qps-home.qps-home .qps-sheet-mark,.qps-home.qps-home .qps-tile-icon{background:var(--qps-managed-primary)!important;color:var(--qps-managed-primary-foreground,#fff)!important}
+.qps-home.qps-home .qps-floating-chip>span,.qps-home.qps-home .qps-step-icon,.qps-home.qps-home .qps-map-icon{background:color-mix(in srgb,var(--qps-managed-accent) 24%,white)!important;color:var(--qps-managed-primary)!important}
+.qps-home.qps-home .qps-nav-cta,.qps-home.qps-home .qps-button-primary{border:1px solid var(--qps-managed-primary)!important;border-radius:12px!important;background:var(--qps-managed-primary)!important;color:var(--qps-managed-primary-foreground,#fff)!important;box-shadow:0 10px 24px color-mix(in srgb,var(--qps-managed-primary) 25%,transparent)!important}
+.qps-home.qps-home .qps-nav-cta:hover,.qps-home.qps-home .qps-button-primary:hover{background:color-mix(in srgb,var(--qps-managed-primary) 88%,black)!important;filter:none!important;transform:translateY(-3px)!important;box-shadow:0 16px 30px color-mix(in srgb,var(--qps-managed-primary) 32%,transparent)!important}
 .qps-home.qps-home .qps-tap{background:linear-gradient(130deg,#102b32,#143c39 65%,#235541)!important;border-radius:28px!important;box-shadow:0 28px 80px #0b202821!important}
 .qps-home.qps-home .qps-tap-copy h2{color:#f4f7ed!important}
 .qps-home.qps-home .qps-tap-copy p{color:#c1d3c9!important}
-.qps-home.qps-home .qps-button-light{background:var(--qp-lime)!important;color:var(--qp-night)!important;border-radius:12px!important}
+.qps-home.qps-home .qps-button-light{background:var(--qps-managed-primary)!important;color:var(--qps-managed-primary-foreground,#fff)!important;border-radius:12px!important}
+.qps-home.qps-home .qps-button-light:hover{filter:brightness(.92)!important}
 .qps-home.qps-home .qps-final{border:1px solid #2343381a!important;border-radius:28px!important;background:#fff!important;box-shadow:var(--qp-shadow-soft)!important}
 .qps-home.qps-home .qps-footer{background:var(--qp-night)!important;color:#bfcec6!important}
 .qps-home.qps-home .qps-footer a{color:#e4f0e8!important}
-.qps-home.qps-home .qps-footer a:hover{color:var(--qp-lime)!important}
+.qps-home.qps-home .qps-footer a:hover{color:color-mix(in srgb,var(--qps-managed-accent) 60%,white)!important}
 @media(max-width:1000px){.qps-home.qps-home .qps-hero{width:min(calc(100% - 40px),920px)!important;grid-template-columns:1fr!important;gap:10px!important}}
 @media(max-width:760px){.qps-home.qps-home .qps-nav,.qps-home.qps-home .qps-hero{width:calc(100% - 32px)!important}.qps-home.qps-home .qps-nav{height:68px!important}.qps-home.qps-home .qps-hero{padding:42px 0 35px!important}.qps-home.qps-home .qps-hero h1{font-size:clamp(44px,11vw,62px)!important}.qps-home.qps-home .qps-hero-stage{min-height:355px!important;padding:18px 4px 46px!important}.qps-home.qps-home .qps-stage-sheet{padding:16px!important;border-radius:17px!important}.qps-home.qps-home .qps-tap{border-radius:19px!important}}
 @media(prefers-reduced-motion:reduce){.qps-home.qps-home *,.qps-home.qps-home *:before,.qps-home.qps-home *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
