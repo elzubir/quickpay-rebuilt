@@ -83,8 +83,9 @@ async function recordPaidCheckout(
   }
 
   const metadata = session.metadata || {};
-  if (metadata.quickpay_checkout !== "business_direct" ||
-      !metadata.business_id || metadata.provider_account_id !== providerAccountId) {
+  if (!["business_direct", "business_link"].includes(metadata.quickpay_checkout || "") ||
+      !metadata.business_id || metadata.provider_account_id !== providerAccountId ||
+      (metadata.quickpay_checkout === "business_link" && !metadata.link_id)) {
     throw new Error("Connected checkout metadata does not match a QuickPay business payment.");
   }
   const paymentIntentId = typeof session.payment_intent === "string"
