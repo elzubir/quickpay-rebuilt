@@ -147,24 +147,40 @@ export async function retrieveStripeConnectedAccount(secret: string, accountId: 
 }
 
 export function connectedAccountState(account: StripeConnectAccountSnapshot) {
-  const cardStatus = account.configuration?.merchant?.capabilities?.card_payments?.status || "inactive";
+  const cardCapability = account.configuration?.merchant?.capabilities?.card_payments;
+  const payoutsCapability = account.configuration?.merchant?.capabilities?.stripe_balance?.payouts;
+  const cardStatus = cardCapability?.status || "inactive";
+  const payoutsStatus = payoutsCapability?.status || "inactive";
   const entries = Array.isArray(account.requirements?.entries) ? account.requirements.entries : [];
-  const payoutsStatus = account.configuration?.merchant?.capabilities?.stripe_balance?.payouts?.status || "inactive";
   const chargesEnabled = cardStatus === "active";
   const payoutsEnabled = payoutsStatus === "active";
+  const terminalCapabilityStatuses = new Set(["restricted", "rejected", "unsupported"]);
+  const capabilityBlocked = terminalCapabilityStatuses.has(cardStatus) || terminalCapabilityStatuses.has(payoutsStatus);
   // Do not accept funds until Stripe has activated both card payments and
   // the connected account's ability to pay out its Stripe balance.
   const active = chargesEnabled && payoutsEnabled && entries.length === 0;
+
+  const firstStatusCode = (details?: unknown[]) => {
+    const first = details?.[0];
+    if (!first || typeof first !== "object") return null;
+    const code = (first as { code?: unknown }).code;
+    return typeof code === "string" ? code : null;
+  };
+  const disabledReason = account.requirements?.summary?.disabled_reason ||
+    firstStatusCode(cardCapability?.status_details) ||
+    firstStatusCode(payoutsCapability?.status_details) ||
+    (capabilityBlocked ? `card_payments_${cardStatus}_or_payouts_${payoutsStatus}` : null);
+
   return {
     detailsSubmitted: entries.length === 0,
     chargesEnabled,
     payoutsEnabled,
-    connectionStatus: active ? "active" : (entries.length > 0 ? "restricted" : "pending"),
+    connectionStatus: active ? "active" : (entries.length > 0 || capabilityBlocked ? "restricted" : "pending"),
     requirementsDue: entries.map(entry => ({
       id: entry.id || "requirement",
       description: entry.description || "Additional Stripe information is required."
     })),
-    disabledReason: account.requirements?.summary?.disabled_reason || null,
+    disabledReason,
     livemode: account.livemode === true
   } as const;
 }
