@@ -374,7 +374,8 @@ export async function POST(request: Request) {
       event.type === "payout.created" ||
       event.type === "payout.updated" ||
       event.type === "payout.paid" ||
-      event.type === "payout.failed"
+      event.type === "payout.failed" ||
+      event.type === "payout.reconciliation_completed"
     ) {
       await syncConnectedPayout(db, providerAccountId, event.data.object as Stripe.Payout);
     }

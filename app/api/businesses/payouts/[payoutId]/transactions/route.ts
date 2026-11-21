@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { getBusinessContext, hasBusinessPermission } from "@/lib/business-auth";
 import { getStripeConnectSecret } from "@/lib/stripe-connect";
+import { summarizePayoutTransactions } from "@/lib/payout-reconciliation.mjs";
 
 export const runtime = "nodejs";
 
@@ -82,11 +83,8 @@ export async function GET(
     // Stripe also represents the payout itself as a balance transaction in
     // some reports. Exclude that settlement debit from the contributing items
     // used to compare the batch net with the payout sent to the bank.
+    const summary = summarizePayoutTransactions(payout.amount, transactions, complete);
     const contributing = transactions.filter(item => item.type !== "payout");
-    const totalAmountPence = contributing.reduce((sum, item) => sum + item.amount, 0);
-    const totalFeesPence = contributing.reduce((sum, item) => sum + item.fee, 0);
-    const totalNetPence = contributing.reduce((sum, item) => sum + item.net, 0);
-    const differencePence = totalNetPence - payout.amount;
 
     return NextResponse.json({
       payout: {
@@ -96,16 +94,7 @@ export async function GET(
         status: payout.status,
         arrivalDate: payout.arrival_date ? new Date(payout.arrival_date * 1000).toISOString() : null
       },
-      summary: {
-        transactionCount: contributing.length,
-        totalAmountPence,
-        totalFeesPence,
-        totalNetPence,
-        payoutAmountPence: payout.amount,
-        differencePence,
-        complete,
-        matched: complete && differencePence === 0
-      },
+      summary,
       transactions: contributing.map(item => {
         const source: unknown = item.source;
         const sourceId = typeof source === "string"
