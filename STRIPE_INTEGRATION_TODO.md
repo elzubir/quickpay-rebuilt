@@ -57,10 +57,13 @@ The test-only multi-business direct-payment implementation is now committed to m
 - Accounts v2 thin-event handling for connected-account state updates.
 - Business-scoped transaction ledger, server-side transaction search/filter/pagination, CSV export and payment detail endpoint.
 - Full and partial test refunds using idempotency keys and database refund reservations.
-- Dispute status/deadline tracking and a first-pass connected payout balance/history page.
+- Dispute status/deadline tracking and in-app alert records for dispute opening/closure and payout failures.
+- A first-pass connected payout balance/history page with itemised transaction breakdowns and a net-to-payout reconciliation check.
 - Receipt email address propagation to Checkout and connected Stripe receipt lookup from payment details.
 - Provider adapter contract with Stripe as the first adapter.
 - Database migration 20261121161537_quickpay_payment_disputes_and_payout_tracking adding service-role-only dispute and payout projection tables.
+- Database migration 20261121163920_quickpay_payment_notifications adding a service-role-only, deduplicated in-app alert table.
+- Business dashboard alerts for dispute opened/closed and failed payouts, with read state and a 45-second refresh while the dashboard is open.
 
 ### Stripe environment gate
 
@@ -115,7 +118,7 @@ CI currently covers dependency auditing, fourteen unit tests across payment-ledg
 ### Known remaining scope
 
 - The payout page now fetches itemised balance transactions for an individual GBP payout, totals amount/fees/net and compares the contributing net to the Stripe payout amount. The request is bounded to 1,000 balance transactions and reports incomplete lists as partial; test-mode provider verification is still outstanding. Manual/instant payout behaviour and Stripe's delayed reconciliation availability require explicit test coverage, and this is not yet a bank-statement or accounting certification.
-- Disputes are recorded and displayed with evidence deadlines. Evidence upload/submission, automated business notifications and dispute-resolution actions are not built; businesses currently handle evidence in their Full Stripe Dashboard.
+- Disputes are recorded and displayed with evidence deadlines. In-app alerts are created for dispute opened/closed events and failed payouts, but email/push delivery, evidence upload/submission and dispute-resolution actions are not built; businesses currently handle evidence in their Full Stripe Dashboard.
 - Stripe automatic tax is off. Saved VAT registration preferences are not verified provider registrations; do not enable Stripe Tax until the merchant's tax responsibility, tax registrations, price tax behavior, refund reversals and reporting flow are confirmed and built.
 - Stripe test-mode receipt email delivery is not automatic. The Checkout adapter passes the supplied address as receipt_email; receipt URLs are exposed when Stripe provides them.
 - OAuth/migration of a standalone Stripe account as an account in its own right is not included in the current Accounts v2 hosted-onboarding path.
