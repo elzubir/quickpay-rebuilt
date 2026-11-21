@@ -56,6 +56,7 @@ export async function GET(request: Request) {
     subtotalPence: Number(row.subtotal_pence || row.amount_pence || 0),
     taxAmountPence: Number(row.tax_amount_pence || 0),
     totalAmountPence: Number(row.total_amount_pence || row.amount_pence || 0),
+    tipPence: Number(row.tip_amount_pence || 0),
     refundedPence: ledgerRefundedPence,
     refundPending: canRefund && refundTotal.pendingPence > 0,
     refundablePence,
