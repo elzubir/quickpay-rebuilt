@@ -1,5 +1,6 @@
 export type ProviderCheckoutInput = {
   amountPence: number;
+  tipAmountPence?: number;
   currency: string;
   businessName: string;
   reference: string;
