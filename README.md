@@ -38,7 +38,7 @@ It creates business workspaces, memberships, locations, payment-provider account
 
 ## Payment and tax activation status
 
-**All QuickPay checkout and webhook paths are locked to Stripe test mode.** Business payments use the test-only Stripe Connect integration, which is not enabled in the current Vercel environment and has not passed an end-to-end provider test transaction. The root service checkout and fundraiser checkout are separate legacy platform-level flows, and their routes now also reject anything other than a Stripe test secret.
+**The current main-branch source locks every QuickPay checkout and webhook path to Stripe test mode.** The current Vercel production alias still serves the earlier commit `72ea0d015253219bcd0532ddb38654da4207a95b`, so the latest test-mode guards, payout/dispute improvements and payment alerts have not yet been deployed there. Do not use the existing production payment endpoints for testing. Business Connect is also not enabled in the current Vercel environment, and no end-to-end provider test transaction has been performed. The root service checkout and fundraiser routes in main also reject anything other than a Stripe test secret.
 
 Each business has its own Stripe Accounts v2 merchant connected account. The integration uses:
 - Full Stripe Dashboard access for the connected business.
@@ -109,7 +109,7 @@ The adapter passes a supplied customer email to Stripe as a receipt email addres
 
 Native Tap to Pay is not implemented. It requires a native iOS/Android app with the Stripe Terminal SDK, device/location setup, payment webhooks and device testing. Additional payment-provider adapters are also not implemented.
 
-**Live payments remain disabled.** Do not add a live Stripe key or switch off the test-only guard. Provider onboarding, legal/tax decisions and any real identity or banking verification must be completed by an eligible adult authorised to represent the relevant legal business, and only after Stripe has approved the configuration.
+**No live payment was created or tested as part of this work.** The main-branch source rejects live Stripe keys, but that protection is not yet on the current production deployment. Do not use production checkout until Vercel is updated and the deployed source and environment have been reviewed. Do not add a live Stripe key or switch off the test-only guard. Provider onboarding, legal/tax decisions and any real identity or banking verification must be completed by an eligible adult authorised to represent the relevant legal business, and only after Stripe has approved the configuration.
 ## Existing legacy checkout
 
 The root page and `/fundraise` remain the pre-existing QuickPay checkout and independent fundraiser. The legacy checkout uses the existing platform Stripe account and is not the multi-business direct-payment flow. QR scanning is not proof that a payment succeeded; the ledger is updated only from signature-verified provider webhooks.
