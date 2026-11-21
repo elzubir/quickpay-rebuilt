@@ -18,7 +18,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tok
       .eq("id", link.business_id).neq("status", "suspended").maybeSingle();
     if (businessError || !business) return NextResponse.json({ error: "This business is not currently available." }, { status: 404 });
     const { data: provider, error: providerError } = await db.from("business_provider_accounts")
-      .select("provider_account_id,charges_enabled,details_submitted,connection_status,livemode,account_api_version,fees_collector,losses_collector")
+      .select("provider_account_id,charges_enabled,payouts_enabled,details_submitted,connection_status,livemode,account_api_version,fees_collector,losses_collector")
       .eq("business_id", link.business_id).eq("provider", "stripe").maybeSingle();
     if (providerError) throw providerError;
     const paymentReady = process.env.STRIPE_CONNECT_ENABLED === "true" &&
@@ -27,6 +27,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tok
       Boolean(provider?.provider_account_id) &&
       provider?.connection_status === "active" &&
       provider?.charges_enabled === true &&
+      provider?.payouts_enabled === true &&
       provider?.livemode === false &&
       provider?.account_api_version === "v2" &&
       provider?.fees_collector === "stripe" &&
