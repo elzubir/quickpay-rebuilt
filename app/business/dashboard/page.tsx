@@ -352,7 +352,7 @@ export default function BusinessDashboardPage() {
   }
 
   async function refreshStripeProviderStatus() {
-    if (!session || !business || business.role === "manager") return;
+    if (!session || !business || isManager) return;
     setBusy(true); setError(""); setNotice("");
     try {
       const response = await fetch("/api/businesses/provider/refresh", {
@@ -369,6 +369,17 @@ export default function BusinessDashboardPage() {
       setError(e instanceof Error ? e.message : "Could not refresh Stripe status.");
     } finally { setBusy(false); }
   }
+
+  useEffect(() => {
+    if (!session || !business || isManager) return;
+    const url = new URL(window.location.href);
+    const connectStep = url.searchParams.get("connect");
+    if (!connectStep) return;
+    url.searchParams.delete("connect");
+    window.history.replaceState(window.history.state, "", url);
+    if (connectStep === "refresh") void startStripeOnboarding();
+    if (connectStep === "return") void refreshStripeProviderStatus();
+  }, [session?.access_token, business?.id]);
 
   useEffect(() => {
     let cancelled = false;
