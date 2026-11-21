@@ -78,6 +78,7 @@ export async function createStripeConnectedAccount(secret: string, input: {
   businessId: string;
   businessName: string;
   ownerEmail: string;
+  entityType: "individual" | "company" | "non_profit";
 }) {
   const include = new URLSearchParams();
   for (const value of ["configuration.merchant", "identity", "defaults", "requirements"]) {
@@ -89,7 +90,7 @@ export async function createStripeConnectedAccount(secret: string, input: {
     body: {
       display_name: input.businessName.slice(0, 100),
       contact_email: input.ownerEmail,
-      identity: { country: "gb" },
+      identity: { country: "gb", entity_type: input.entityType },
       configuration: {
         merchant: {
           capabilities: {
