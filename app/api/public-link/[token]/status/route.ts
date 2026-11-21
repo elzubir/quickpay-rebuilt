@@ -23,7 +23,7 @@ export async function GET(request: Request, context: { params: Promise<{ token: 
     // The public token scopes the lookup to one business; inactive or expired
     // links can still display the result of a payment that was already made.
     const { data: link, error: linkError } = await db.from("business_payment_links")
-      .select("business_id")
+      .select("id,business_id")
       .eq("public_token", token)
       .maybeSingle();
     if (linkError || !link) {
@@ -33,6 +33,7 @@ export async function GET(request: Request, context: { params: Promise<{ token: 
     const { data: attempt, error: attemptError } = await db.from("business_payment_checkouts")
       .select("status,completed_at")
       .eq("business_id", link.business_id)
+      .eq("payment_link_id", link.id)
       .eq("provider", "stripe")
       .eq("provider_checkout_id", sessionId)
       .maybeSingle();
