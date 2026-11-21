@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { randomUUID } from "node:crypto";
 import Stripe from "stripe";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { checkPublicRateLimit } from "@/lib/public-rate-limit";
@@ -89,7 +88,6 @@ export async function POST(request: Request, context: { params: Promise<{ token:
 
     const session = await stripe.checkout.sessions.create({
       mode: "payment",
-      currency: "gbp",
       line_items: [{
         price_data: {
           currency: "gbp",
