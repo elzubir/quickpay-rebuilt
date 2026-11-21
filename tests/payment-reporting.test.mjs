@@ -1,6 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { sanitizePaymentSearch, paymentDateCutoff } from "../lib/payment-reporting.mjs";
+import { canSearchCustomerEmail, sanitizePaymentSearch, paymentDateCutoff } from "../lib/payment-reporting.mjs";
+
+test("customer email search is restricted to business owners and admins", () => {
+  assert.equal(canSearchCustomerEmail("owner"), true);
+  assert.equal(canSearchCustomerEmail("admin"), true);
+  assert.equal(canSearchCustomerEmail("manager"), false);
+  assert.equal(canSearchCustomerEmail("collector"), false);
+  assert.equal(canSearchCustomerEmail(null), false);
+});
 
 test("payment search preserves useful reference and email characters", () => {
   assert.equal(sanitizePaymentSearch("  INV-2026.04  "), "INV-2026.04");

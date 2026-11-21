@@ -2,15 +2,17 @@ import Link from "next/link";
 import Stripe from "stripe";
 import { CheckCircle2, ArrowRight } from "lucide-react";
 import { supabaseAdmin } from "@/lib/supabase-admin";
+import { getStripeTestSecret } from "@/lib/stripe-test-mode.mjs";
 export const dynamic = "force-dynamic";
 export default async function FundraiseSuccess({ searchParams }: { searchParams: Promise<{ session_id?: string }> }) {
   const { session_id } = await searchParams;
   let verified = false;
-  if (session_id && process.env.STRIPE_SECRET_KEY) {
+  const stripeSecret = getStripeTestSecret();
+  if (session_id && stripeSecret) {
     try {
-      const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+      const stripe = new Stripe(stripeSecret);
       const session = await stripe.checkout.sessions.retrieve(session_id);
-      verified = session.payment_status === "paid" && session.metadata?.fundraiser === "barcelona_espanyol_2027" && !!session.amount_total;
+      verified = session.livemode === false && session.payment_status === "paid" && session.metadata?.fundraiser === "barcelona_espanyol_2027" && !!session.amount_total;
       if (verified) {
         const email = session.customer_details?.email || session.customer_email || session.metadata?.supporter_email || "";
         if (email) {
@@ -32,5 +34,5 @@ export default async function FundraiseSuccess({ searchParams }: { searchParams:
       }
     } catch { verified = false; }
   }
-  return <main className="fundraise-page fr-success"><div className="fr-success-card"><span className="fr-success-icon"><CheckCircle2 size={34}/></span><h1>{verified ? "Thank you for backing the dream." : "We’re checking your payment."}</h1><p>{verified ? "Stripe confirms your contribution was paid. Your support has been recorded for the Barcelona football training fundraiser." : "This page alone is not proof of payment. If you completed checkout, the payment provider will confirm it and our records may update shortly."}</p><Link className="fr-primary" href="/fundraise">Return to fundraiser <ArrowRight size={17}/></Link><p className="fr-small">Target: £10,000 by 31 March 2027 · Independent fundraiser, not an official RCD Espanyol campaign.</p></div></main>;
+  return <main className="fundraise-page fr-success"><div className="fr-success-card"><span className="fr-success-icon"><CheckCircle2 size={34}/></span><h1>{verified ? "Thank you for backing the dream." : "We’re checking your payment."}</h1><p>{verified ? "Stripe confirms your contribution was paid. Your support has been recorded for the Barcelona football training fundraiser." : "This page alone is not proof of payment. If you completed checkout, the payment provider will confirm it and our records may update shortly."}</p><Link className="fr-primary" href="/fundraise">Return to fundraiser <ArrowRight size={17}/></Link><p className="fr-small">Target: £10,000 · Independent fundraiser, not an official RCD Espanyol campaign.</p></div></main>;
 }

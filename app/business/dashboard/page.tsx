@@ -120,11 +120,22 @@ const navGroups: NavGroup[] = [
   ] },
   { label: "Payments", items: [
     { id: "payments", label: "Transactions", icon: Receipt },
+    { id: "payouts", label: "Payouts", icon: Wallet },
     { id: "disputes", label: "Disputes", icon: ShieldCheck }
   ] },
-  { label: "Menu & items", items: [{ id: "products", label: "Menu & items", icon: Package }] },
+  { label: "Business", items: [
+    { id: "products", label: "Menu & items", icon: Package },
+    { id: "customers", label: "Customers", icon: Users },
+    { id: "invoices", label: "Invoices", icon: FileText },
+    { id: "locations", label: "Locations", icon: MapPin }
+  ] },
+  { label: "Insights", items: [
+    { id: "reports", label: "Reports", icon: BarChart3 },
+    { id: "activity", label: "Activity", icon: Activity }
+  ] },
   { label: "People", items: [{ id: "team", label: "Team access", icon: Users }] },
   { label: "Settings", items: [
+    { id: "tax", label: "Tax settings", icon: Banknote },
     { id: "settings", label: "Business settings", icon: Settings2 },
     { id: "account", label: "Security", icon: ShieldCheck }
   ] }
@@ -1481,7 +1492,7 @@ export default function BusinessDashboardPage() {
                   <div className="qp-empty-state"><Receipt size={25}/><strong>No payments recorded yet</strong><span>Payments will appear here after a business payment has been confirmed by the provider.</span></div>
                 ) : <>
                   <div className="qp-payment-filters">
-                    <input value={paymentSearch} onChange={event=>{setPaymentSearch(event.target.value);setPaymentPage(1);}} placeholder="Search reference, staff or email…" aria-label="Search payments"/>
+                    <input value={paymentSearch} onChange={event=>{setPaymentSearch(event.target.value);setPaymentPage(1);}} placeholder={isManager ? "Search reference or staff…" : "Search reference, staff or customer email…"} aria-label="Search payments"/>
                     <select value={paymentStatusFilter} onChange={event=>{setPaymentStatusFilter(event.target.value);setPaymentPage(1);}} aria-label="Filter payment status">
                       <option value="all">All statuses</option><option value="paid">Paid</option><option value="partially_refunded">Partially refunded</option><option value="refunded">Refunded</option><option value="failed">Failed</option>
                     </select>

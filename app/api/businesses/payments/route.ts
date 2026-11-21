@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getBusinessContext, hasBusinessPermission } from "@/lib/business-auth";
-import { paymentDateCutoff, sanitizePaymentSearch } from "@/lib/payment-reporting.mjs";
+import { canSearchCustomerEmail, paymentDateCutoff, sanitizePaymentSearch } from "@/lib/payment-reporting.mjs";
 
 export const runtime = "nodejs";
 
@@ -53,10 +53,10 @@ export async function GET(request: Request) {
     const staffIds = (matchedStaff || []).map(row => row.id).filter((id: unknown): id is string =>
       typeof id === "string" && /^[0-9a-f-]{36}$/i.test(id)
     );
-    const terms = [
-      `reference.ilike.%${search}%`,
-      `customer_email.ilike.%${search}%`
-    ];
+    const terms = [`reference.ilike.%${search}%`];
+    if (canSearchCustomerEmail(context.membership.role)) {
+      terms.push(`customer_email.ilike.%${search}%`);
+    }
     if (staffIds.length) terms.push(`staff_id.in.(${staffIds.join(",")})`);
     paymentQuery = paymentQuery.or(terms.join(","));
   }
