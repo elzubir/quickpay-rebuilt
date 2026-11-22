@@ -26,6 +26,7 @@ import "./developer-link.css";
 import "./dashboard-redesign.css";
 import "./payment-first.css";
 import "./tutorials.css";
+import "./workspace-polish.css";
 
 type Business = {
   id: string; name: string; legal_name?: string | null; business_type?: string; industry?: string | null; business_description?: string | null;
