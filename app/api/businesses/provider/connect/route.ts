@@ -55,11 +55,26 @@ export async function POST(request: Request) {
 
     let accountId = existing?.provider_account_id || "";
     if (!accountId) {
+      const { data: mainLocation, error: locationError } = await context.db.from("business_locations")
+        .select("address_line_1,address_line_2,city,postcode,country_code")
+        .eq("business_id", context.business.id).eq("is_default", true).maybeSingle();
+      if (locationError) throw locationError;
+
       const account = await createStripeConnectedAccount(secret, {
         businessId: context.business.id,
         businessName: context.business.name,
         ownerEmail: context.user.email,
-        entityType
+        entityType,
+        legalName: context.business.legal_name,
+        supportPhone: context.business.support_phone,
+        industry: context.business.industry,
+        websiteUrl: context.business.website_url,
+        businessAddress: mainLocation ? {
+          line1: mainLocation.address_line_1,
+          line2: mainLocation.address_line_2,
+          city: mainLocation.city,
+          postalCode: mainLocation.postcode
+        } : null
       });
       if (!account.id) throw new Error("Stripe did not return a connected-account ID.");
       accountId = account.id;
