@@ -41,6 +41,7 @@ export async function POST(request: Request) {
     const legalName = clean(body.legalName, 160);
     const businessType = clean(body.businessType, 40);
     const industry = clean(body.industry, 80);
+    const businessDescription = clean(body.businessDescription, 500);
     const companyNumber = clean(body.companyNumber, 32);
     const supportEmail = clean(body.supportEmail, 254).toLowerCase();
     const supportPhone = clean(body.supportPhone, 40);
@@ -54,6 +55,7 @@ export async function POST(request: Request) {
     if (legalName.length < 2) return NextResponse.json({ error: "Enter the legal name registered for this business." }, { status: 400 });
     if (!businessTypes.includes(businessType)) return NextResponse.json({ error: "Choose a valid business structure." }, { status: 400 });
     if (industry.length < 2) return NextResponse.json({ error: "Choose the industry that best describes the business." }, { status: 400 });
+    if (businessDescription.length < 20) return NextResponse.json({ error: "Describe what the business sells or the services it provides (at least 20 characters)." }, { status: 400 });
     if (!validEmail(supportEmail)) return NextResponse.json({ error: "Enter a valid customer contact email address." }, { status: 400 });
     if (websiteUrl) {
       try { if (new URL(websiteUrl).protocol !== "https:") throw new Error(); }
@@ -67,6 +69,7 @@ export async function POST(request: Request) {
       p_legal_name: legalName,
       p_business_type: businessType,
       p_industry: industry,
+      p_business_description: businessDescription,
       p_company_number: companyNumber || null,
       p_website_url: websiteUrl || null,
       p_support_email: supportEmail,
