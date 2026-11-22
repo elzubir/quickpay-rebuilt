@@ -33,17 +33,13 @@ type Business = {
   logo_url?: string | null; brand_primary_color?: string; brand_accent_color?: string;
   support_email?: string | null; support_phone?: string | null;
 };
-type TaxSettings = {
-  tax_country_code: string; registration_status: "not_registered" | "pending" | "registered";
-  registration_id_last4: string | null; tax_behavior: "exclusive" | "inclusive"; vat_scheme?: string | null; automatic_tax_enabled: boolean;
-};
 type StaffMember = {
   id: string; username?: string; display_name: string; email?: string | null; phone?: string | null; job_title?: string | null; active: boolean; created_at: string;
   qr: { public_token: string; active: boolean } | null; business_location_id?: string | null; location_name?: string | null;
   removed_at?: string | null; removed_by?: string | null;
 };
 type Overview = {
-  business: Business; role: string; tax: TaxSettings;
+  business: Business; role: string;
   providers: { provider: string; connection_status: string; details_submitted: boolean; charges_enabled: boolean; payouts_enabled: boolean; tax_enabled: boolean; livemode: boolean }[];
   metrics: { activeStaff: number; activeQrCodes: number; transactions: number; locations: { id: string; name: string; address_line_1: string | null; address_line_2: string | null; city: string | null; postcode: string | null; country_code: string; is_default: boolean }[] };
 };
@@ -108,7 +104,7 @@ type InvoiceRow = { id: string; invoice_number: string; customer_name: string; c
 type CustomerRow = { customer_email: string; transaction_count: number; gross_pence: number; refunded_pence: number; last_paid_at: string | null };
 type LocationRow = { id: string; name: string; address_line_1: string | null; city: string | null; postcode: string | null; is_default: boolean; active: boolean };
 
-type TabId = "overview" | "tutorials" | "payments" | "disputes" | "tap" | "payouts" | "links" | "invoices" | "customers" | "products" | "team" | "qr" | "locations" | "reports" | "activity" | "tax" | "settings" | "account";
+type TabId = "overview" | "tutorials" | "payments" | "disputes" | "tap" | "payouts" | "links" | "invoices" | "customers" | "products" | "team" | "qr" | "locations" | "reports" | "activity" | "settings" | "account";
 type NavItem = { id: TabId; label: string; icon: LucideIcon };
 type NavGroup = { label: string; items: NavItem[] };
 
@@ -137,7 +133,6 @@ const navGroups: NavGroup[] = [
   ] },
   { label: "People", items: [{ id: "team", label: "Team access", icon: Users }] },
   { label: "Settings", items: [
-    { id: "tax", label: "Tax settings", icon: Banknote },
     { id: "settings", label: "Business settings", icon: Settings2 },
     { id: "account", label: "Security", icon: ShieldCheck }
   ] }
@@ -257,10 +252,6 @@ export default function BusinessDashboardPage() {
   const [accentColor, setAccentColor] = useState("#FF805C");
   const [supportEmail, setSupportEmail] = useState("");
   const [supportPhone, setSupportPhone] = useState("");
-  const [registrationStatus, setRegistrationStatus] = useState<TaxSettings["registration_status"]>("not_registered");
-  const [registrationLast4, setRegistrationLast4] = useState("");
-  const [taxBehavior, setTaxBehavior] = useState<TaxSettings["tax_behavior"]>("exclusive");
-  const [vatScheme, setVatScheme] = useState("");
   const [paymentSearch, setPaymentSearch] = useState("");
   const [paymentStatusFilter, setPaymentStatusFilter] = useState("all");
   const [paymentRange, setPaymentRange] = useState("all");
@@ -332,7 +323,7 @@ export default function BusinessDashboardPage() {
       links: "Build a payment request, ready to share.", invoices: "Keep invoice drafts organised.", customers: "Understand the people behind each sale.",
       products: "Your catalogue, ready for the next sale.", team: "People and access, under control.", qr: "Every staff QR, connected to its owner.",
       locations: "Every branch, in its right place.", reports: "See the numbers that matter.", activity: "A clear trail of important workspace changes.",
-      tax: "Business tax details, kept together.", settings: "Your business identity and operating details.", account: "Your account, protected.", tutorials: "Practical walkthroughs to help you use QuickPay with confidence."
+      settings: "Business profile and Stripe connection.", account: "Your account and security.", tutorials: "Quick guides to common tasks."
     };
     setMotionCaption(captions[nextTab]);
     setMotionScene(nextScene);
@@ -915,24 +906,6 @@ export default function BusinessDashboardPage() {
     finally { setBusy(false); }
   }
 
-  async function saveTax(event: FormEvent) {
-    event.preventDefault();
-    if (!session || !business) return;
-    setBusy(true); setError(""); setNotice("");
-    try {
-      const response = await fetch("/api/businesses/tax", {
-        method: "PATCH",
-        headers: { ...requestHeaders(session.access_token, business.id), "Content-Type": "application/json" },
-        body: JSON.stringify({ registrationStatus, registrationIdLast4: registrationLast4, taxBehavior, vatScheme })
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Could not save tax settings.");
-      setNotice(data.message || "Tax settings saved.");
-      await loadBusiness(session.access_token, business.id);
-    } catch (e) { setError(e instanceof Error ? e.message : "Could not save tax settings."); }
-    finally { setBusy(false); }
-  }
-
   async function runOperation(method: "POST" | "PATCH" | "DELETE", body: Record<string, unknown>, type?: string, id?: string) {
     if (!session || !business) throw new Error("Your business session has expired.");
     const url=method==="DELETE"?"/api/businesses/operations?type="+type+"&id="+encodeURIComponent(id||""):"/api/businesses/operations";
@@ -1152,7 +1125,6 @@ export default function BusinessDashboardPage() {
   const setupPercent = Math.round(setupChecks.filter(item => item.done).length / setupChecks.length * 100);
   const isManager = business?.role !== "owner" && business?.role !== "admin";
   const isOwner = business?.role === "owner";
-  const canManageTax = business?.role === "owner";
 
   if (loading) return <main className="qp-dashboard-loading"><div className="qp-spinner"/><span>Opening your business workspace…</span></main>;
 
@@ -1175,7 +1147,6 @@ export default function BusinessDashboardPage() {
         </nav>
         <div className="qp-sidebar-bottom">
           {accountEmail.trim().toLowerCase()==="elzubirkuk@gmail.com"&&<a className="qp-dev-tools-link" href="/developer"><ShieldCheck size={15}/> Website editor <ArrowUpRight size={14}/></a>}
-          <button type="button" className="qp-help-box" onClick={()=>navigateTab("account")}><span className="qp-help-icon"><ShieldCheck size={17}/></span><div><strong>Security</strong><span>Account access and protection.</span></div><ArrowUpRight size={14}/></button>
           <button className="qp-signout" onClick={signOut}><LogOut size={16}/> Sign out</button>
           
         </div>
@@ -1245,7 +1216,7 @@ export default function BusinessDashboardPage() {
           ) : (
             <>
               <div className="qp-page-heading">
-                <div><h1>{tabs.find(item=>item.id===tab)?.label}</h1><p>{tab==="overview" ? "Your payment collection, recent activity and next steps — without the unnecessary business admin." : tab==="tutorials" ? "Step-by-step help for setting up and running your workspace." : tab==="payments" ? "Search, review and export provider-confirmed payment records." : tab==="tap" ? "Prepare for contactless payments through the QuickPay mobile app." : tab==="payouts" ? "Understand settlements and payout status from your provider." : tab==="reports" ? "Explore business performance using transaction data." : tab==="customers" ? "Review customers with recorded payment history." : tab==="team" ? "Manage employees and staff access." : tab==="qr" ? "Manage individual staff QR destinations." : tab==="links" ? "Create and manage reusable payment links." : tab==="products" ? "Build a catalogue of products and services." : tab==="invoices" ? "Create and manage draft invoices." : tab==="locations" ? "Manage branches and default locations." : tab==="tax" ? "Keep tax registration and price treatment records." : tab==="activity" ? "Review recent changes made by people in this workspace." : tab==="account" ? "Manage your personal QuickPay access and account security." : "Manage business identity, contact details and workspace controls."}</p></div>
+                <div><h1>{tabs.find(item=>item.id===tab)?.label}</h1><p>{({overview:"Business at a glance.",tutorials:"Quick guides to common tasks.",payments:"Search and review payments.",disputes:"Review disputes and deadlines.",tap:"Contactless payments on mobile.",payouts:"Provider settlement activity.",links:"Create and manage payment links.",invoices:"Create and track invoices.",customers:"Customer payment history.",products:"Manage your catalogue.",team:"Manage staff and access.",qr:"Staff QR codes.",locations:"Manage business locations.",reports:"Payment performance.",activity:"Recent workspace changes.",settings:"Business profile and Stripe connection.",account:"Login and security."} as Record<TabId,string>)[tab]}</p></div>
                 <div className={"qp-status-chip "+(business.status==="active"?"ready":"setup")}><span/>{business.status==="active"?"Active workspace":"Setup in progress"}</div>
               </div>
 
@@ -1442,7 +1413,7 @@ export default function BusinessDashboardPage() {
                   <div className="qp-tap-safety-note"><ShieldCheck size={17}/><p><strong>No payments can be taken from this screen.</strong> This page is a product and setup view only. Live acceptance must wait until the mobile integration and provider approval are complete.</p></div>
                 </div>
               </section>}
-\n              {tab==="payouts" && <section className="qp-panel qp-ops-panel">
+              {tab==="payouts" && <section className="qp-panel qp-ops-panel">
                 <div className="qp-panel-head">
                   <div><span className="qp-eyebrow">SETTLEMENTS</span><h2>Business payouts</h2><p className="qp-panel-copy">Live provider data is fetched from the connected Stripe test account. QuickPay does not hold or estimate merchant funds.</p></div>
                   <div className="qp-payments-actions"><span className="qp-badge pending">{payoutSnapshot?.stale?"Saved data":payoutSnapshot?"Test mode":"Provider status"}</span><button className="qp-secondary-button" type="button" onClick={()=>void refreshPayouts()} disabled={payoutLoading||busy}>{payoutLoading?"Refreshing…":"Refresh payouts"}</button></div>
@@ -1618,18 +1589,6 @@ export default function BusinessDashboardPage() {
                 <div className="qph-security-note"><ShieldCheck size={18}/><div><strong>Keep access personal</strong><p>Do not share your owner password. Give staff their own Staff ID and passcode, and remove access when they leave the business.</p></div></div>
                 <RememberedDevices endpoint="/api/business/sessions" token={session?.access_token} title="Remembered browsers" description="Review browsers with access to your QuickPay account. You can sign out any device you no longer recognise."/>
                 <div className="qph-danger-zone"><div><span className="qph-overline">DANGER ZONE</span><h3>Delete your QuickPay account</h3><p>Account deletion is separate from business closure. Every business must be closed or transferred and every team membership removed first. Payment records that must be retained are never silently erased.</p></div>{isOwner ? <button className="qph-danger-button" type="button" onClick={()=>{setAccountDeleteEmail("");setAccountDeletePhrase("");setAccountDeletePassword("");setAccountDeleteOpen(true);}}>Delete account <Trash2 size={15}/></button> : <span className="qph-danger-unavailable">Ask the business owner to remove your workspace access first.</span>}</div>
-              </section>}
-
-              {tab==="tax" && <section className="qp-panel qp-form-panel">
-                <div className="qp-panel-head"><div><span className="qp-eyebrow">TAX CONFIGURATION</span><h2>Tax registration</h2><p className="qp-panel-copy">Save your business's tax position. QuickPay will not assume every business must charge VAT.</p></div><span className={"qp-badge "+(overview?.tax.automatic_tax_enabled?"ready":"pending")}>{overview?.tax.automatic_tax_enabled?"Automatic tax active":"Automatic tax inactive"}</span></div>
-                <form className="qp-settings-form" onSubmit={saveTax}>
-                  <label>Business tax registration<select value={registrationStatus} onChange={e=>setRegistrationStatus(e.target.value as TaxSettings["registration_status"])}><option value="not_registered">Not registered</option><option value="pending">Registration pending</option><option value="registered">Registered</option></select></label>
-                  <label>VAT registration reference — final four characters<input value={registrationLast4} onChange={e=>setRegistrationLast4(e.target.value)} maxLength={4} placeholder="Optional; do not enter the full number"/></label>
-                  <label>VAT scheme<select value={vatScheme} onChange={e=>setVatScheme(e.target.value)}><option value="">Not selected</option><option value="standard">Standard accounting</option><option value="flat_rate">Flat Rate Scheme</option><option value="cash_accounting">Cash Accounting Scheme</option><option value="annual_accounting">Annual Accounting Scheme</option></select></label>
-                  <label>How are your prices displayed?<select value={taxBehavior} onChange={e=>setTaxBehavior(e.target.value as TaxSettings["tax_behavior"])}><option value="exclusive">VAT added to displayed price</option><option value="inclusive">Displayed price includes VAT</option></select></label>
-                  <div className="qp-tax-explainer"><ShieldCheck size={19}/><div><strong>These are records, not a tax calculation.</strong><p>Only the final four characters of a registration reference are stored here. QuickPay does not determine whether you must register, calculate VAT or submit returns. Automatic tax is inactive until a verified payment provider and tax setup are connected.</p></div></div>
-                  <button className="qp-primary-button" type="submit" disabled={busy || !canManageTax}>Save tax settings <ArrowUpRight size={17}/></button>
-                </form>
               </section>}
 
               {tab==="settings" && <section className="qp-panel qp-connect-panel">
