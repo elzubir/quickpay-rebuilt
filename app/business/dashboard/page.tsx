@@ -5,7 +5,7 @@ import type { LucideIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
 import {
-  Activity, ArrowDownToLine, ArrowUpRight, Banknote, BarChart3, Building2, Check, ChevronDown, CircleHelp,
+  Activity, ArrowDownToLine, ArrowUpRight, Banknote, BarChart3, Building2, BookOpen, Check, ChevronDown, CircleHelp,
   CreditCard, FileText, LayoutDashboard, Link2, LogOut, MapPin, Package, Palette, Plus, QrCode, Receipt, Settings2,
   ShieldCheck, Store, Trash2, Users, Wallet, X, Menu, KeyRound, Pencil, Printer, Search, Smartphone
 } from "lucide-react";
@@ -107,12 +107,13 @@ type InvoiceRow = { id: string; invoice_number: string; customer_name: string; c
 type CustomerRow = { customer_email: string; transaction_count: number; gross_pence: number; refunded_pence: number; last_paid_at: string | null };
 type LocationRow = { id: string; name: string; address_line_1: string | null; city: string | null; postcode: string | null; is_default: boolean; active: boolean };
 
-type TabId = "overview" | "payments" | "disputes" | "tap" | "payouts" | "links" | "invoices" | "customers" | "products" | "team" | "qr" | "locations" | "reports" | "activity" | "tax" | "settings" | "account";
+type TabId = "overview" | "tutorials" | "payments" | "disputes" | "tap" | "payouts" | "links" | "invoices" | "customers" | "products" | "team" | "qr" | "locations" | "reports" | "activity" | "tax" | "settings" | "account";
 type NavItem = { id: TabId; label: string; icon: LucideIcon };
 type NavGroup = { label: string; items: NavItem[] };
 
 const navGroups: NavGroup[] = [
   { label: "Workspace", items: [{ id: "overview", label: "Overview", icon: LayoutDashboard }] },
+  { label: "Get started", items: [{ id: "tutorials", label: "Guides & tutorials", icon: BookOpen }] },
   { label: "Collect", items: [
     { id: "tap", label: "Tap to Pay", icon: Smartphone },
     { id: "links", label: "Payment links", icon: Link2 },
@@ -189,6 +190,9 @@ export default function BusinessDashboardPage() {
   const [invoiceForm, setInvoiceForm] = useState({ customerName: "", customerEmail: "", subtotal: "", tax: "0", total: "", dueDate: "" });
   const [locationForm, setLocationForm] = useState({ name: "", addressLine1: "", city: "", postcode: "", phone: "", email: "" });
   const [tab, setTab] = useState<TabId>("overview");
+  const [completedGuides, setCompletedGuides] = useState<string[]>([]);
+  const [expandedGuide, setExpandedGuide] = useState<string>("business-profile");
+  useEffect(() => { try { const saved = JSON.parse(window.localStorage.getItem("quickpay-guide-progress") || "[]"); if (Array.isArray(saved)) setCompletedGuides(saved.filter((item): item is string => typeof item === "string")); } catch { setCompletedGuides([]); } }, []);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   useEffect(() => {
     const readViewFromUrl = () => {
@@ -327,7 +331,7 @@ export default function BusinessDashboardPage() {
       links: "Build a payment request, ready to share.", invoices: "Keep invoice drafts organised.", customers: "Understand the people behind each sale.",
       products: "Your catalogue, ready for the next sale.", team: "People and access, under control.", qr: "Every staff QR, connected to its owner.",
       locations: "Every branch, in its right place.", reports: "See the numbers that matter.", activity: "A clear trail of important workspace changes.",
-      tax: "Business tax details, kept together.", settings: "Your business identity and operating details.", account: "Your account, protected."
+      tax: "Business tax details, kept together.", settings: "Your business identity and operating details.", account: "Your account, protected.", tutorials: "Practical walkthroughs to help you use QuickPay with confidence."
     };
     setMotionCaption(captions[nextTab]);
     setMotionScene(nextScene);
@@ -1240,7 +1244,7 @@ export default function BusinessDashboardPage() {
           ) : (
             <>
               <div className="qp-page-heading">
-                <div><h1>{tabs.find(item=>item.id===tab)?.label}</h1><p>{tab==="overview" ? "Your payment collection, recent activity and next steps — without the unnecessary business admin." : tab==="payments" ? "Search, review and export provider-confirmed payment records." : tab==="tap" ? "Prepare for contactless payments through the QuickPay mobile app." : tab==="payouts" ? "Understand settlements and payout status from your provider." : tab==="reports" ? "Explore business performance using transaction data." : tab==="customers" ? "Review customers with recorded payment history." : tab==="team" ? "Manage employees and staff access." : tab==="qr" ? "Manage individual staff QR destinations." : tab==="links" ? "Create and manage reusable payment links." : tab==="products" ? "Build a catalogue of products and services." : tab==="invoices" ? "Create and manage draft invoices." : tab==="locations" ? "Manage branches and default locations." : tab==="tax" ? "Keep tax registration and price treatment records." : tab==="activity" ? "Review recent changes made by people in this workspace." : tab==="account" ? "Manage your personal QuickPay access and account security." : "Manage business identity, contact details and workspace controls."}</p></div>
+                <div><h1>{tabs.find(item=>item.id===tab)?.label}</h1><p>{tab==="overview" ? "Your payment collection, recent activity and next steps — without the unnecessary business admin." : tab==="tutorials" ? "Step-by-step help for setting up and running your workspace." : tab==="payments" ? "Search, review and export provider-confirmed payment records." : tab==="tap" ? "Prepare for contactless payments through the QuickPay mobile app." : tab==="payouts" ? "Understand settlements and payout status from your provider." : tab==="reports" ? "Explore business performance using transaction data." : tab==="customers" ? "Review customers with recorded payment history." : tab==="team" ? "Manage employees and staff access." : tab==="qr" ? "Manage individual staff QR destinations." : tab==="links" ? "Create and manage reusable payment links." : tab==="products" ? "Build a catalogue of products and services." : tab==="invoices" ? "Create and manage draft invoices." : tab==="locations" ? "Manage branches and default locations." : tab==="tax" ? "Keep tax registration and price treatment records." : tab==="activity" ? "Review recent changes made by people in this workspace." : tab==="account" ? "Manage your personal QuickPay access and account security." : "Manage business identity, contact details and workspace controls."}</p></div>
                 <div className={"qp-status-chip "+(business.status==="active"?"ready":"setup")}><span/>{business.status==="active"?"Active workspace":"Setup in progress"}</div>
               </div>
 
@@ -1349,6 +1353,30 @@ export default function BusinessDashboardPage() {
                   </section>
                 </div>
               </div>}
+
+              {tab==="tutorials" && <section className="qpt-guides">
+                <div className="qpt-hero">
+                  <div><span className="qpt-eyebrow">QUICKPAY LEARNING CENTRE</span><h2>Get comfortable with your workspace.</h2><p>Short, practical guides for the everyday tasks that keep your business organised. Work through them in any order.</p></div>
+                  <div className="qpt-progress"><strong>{completedGuides.length}<small>/ 6</small></strong><span>Guides completed</span><div className="qpt-progress-track"><i style={{width:(Math.min(100,completedGuides.length/6*100))+"%"}}/></div></div>
+                </div>
+                <div className="qpt-section-heading"><div><h3>Start here</h3><p>Learn the essentials, one step at a time.</p></div><span>{Math.round(completedGuides.length/6*100)}% complete</span></div>
+                <div className="qpt-guide-grid">
+                  {[
+                    {id:"business-profile",number:"01",title:"Set up your business",time:"3 min",tag:"Getting started",summary:"Make sure your business profile and workspace details are complete.",steps:["Open Business settings and check your public business name and contact details.","Add a clear business description and website, if you have one.","Review your business address and save any changes.","Keep payment-provider onboarding in the provider's secure flow. QuickPay does not ask you to enter card or bank details here."],next:"settings"},
+                    {id:"payment-links",number:"02",title:"Create a payment link",time:"2 min",tag:"Collect payments",summary:"Prepare a reusable payment request that you can share with a customer.",steps:["Open Payment links from the Collect section.","Choose a clear title and the amount type available to your workspace.","Review the details before creating the link.","Copy and share the link. A saved link is not proof that a payment has been collected."],next:"links"},
+                    {id:"qr-codes",number:"03",title:"Understand your QR codes",time:"2 min",tag:"Collect payments",summary:"Find staff QR destinations and learn how to share or print them.",steps:["Open QR codes to see the staff QR destinations available to your business.","Select a staff member to preview their QR code.","Copy the destination or download the QR in a supported format.","Test the destination yourself before displaying it to customers. Payment availability depends on provider approval."],next:"qr"},
+                    {id:"transactions",number:"04",title:"Review transactions",time:"3 min",tag:"Daily operations",summary:"Find a payment record and understand its status.",steps:["Open Transactions to view recorded payment records.","Use search and the available filters to narrow the list.","Open a record to review its amount, status and available details.","Export the records when you need a working copy. QuickPay only displays data returned by its records and provider."],next:"payments"},
+                    {id:"team-access",number:"05",title:"Organise your team",time:"3 min",tag:"People",summary:"Keep staff details, access and locations tidy.",steps:["Open Team access to review the staff directory.","Add staff with the details needed for their workspace access.","Assign a location where appropriate and keep job titles up to date.","Pause or remove access when someone no longer needs it. Share temporary credentials privately."],next:"team"},
+                    {id:"reports-activity",number:"06",title:"Use reports and activity",time:"2 min",tag:"Understand your business",summary:"Know where to look for summaries and a record of workspace changes.",steps:["Open Reports for the available transaction-based business summary.","Open Activity to review supported workspace changes.","Check the date and scope of any exported data before using it.","Treat provider dashboards as the source of truth for provider balances, payouts and account requirements."],next:"reports"}
+                  ].map(guide=><article className={"qpt-guide-card "+(expandedGuide===guide.id?"is-expanded":"")} key={guide.id}>
+                    <button className="qpt-guide-trigger" type="button" aria-expanded={expandedGuide===guide.id} onClick={()=>setExpandedGuide(expandedGuide===guide.id?"":guide.id)}>
+                      <span className="qpt-guide-number">{guide.number}</span><span className="qpt-guide-copy"><small>{guide.tag} · {guide.time}</small><strong>{guide.title}</strong><em>{guide.summary}</em></span><span className={"qpt-guide-check "+(completedGuides.includes(guide.id)?"is-done":"")}>{completedGuides.includes(guide.id)?<Check size={16}/>:<ChevronDown size={17}/>}</span>
+                    </button>
+                    {expandedGuide===guide.id&&<div className="qpt-guide-detail"><ol>{guide.steps.map((step,index)=><li key={index}><span>{index+1}</span><p>{step}</p></li>)}</ol><div className="qpt-guide-actions"><button type="button" className="qpt-guide-link" onClick={()=>navigateTab(guide.next as TabId)}>Open this section <ArrowUpRight size={14}/></button><button type="button" className={completedGuides.includes(guide.id)?"qpt-complete-button is-done":"qpt-complete-button"} onClick={()=>setCompletedGuides(current=>{const next=current.includes(guide.id)?current.filter(id=>id!==guide.id):[...current,guide.id];window.localStorage.setItem("quickpay-guide-progress",JSON.stringify(next));return next;})}>{completedGuides.includes(guide.id)?"Completed":"Mark as complete"} <Check size={14}/></button></div></div>}
+                  </article>)}
+                </div>
+                <div className="qpt-help-note"><CircleHelp size={19}/><div><strong>Need more help?</strong><p>These guides explain the current QuickPay workspace. Some tools are still being developed, and a visible draft or setup screen does not mean payment processing is active.</p></div><button type="button" onClick={()=>navigateTab("activity")}>View activity <ArrowUpRight size={14}/></button></div>
+              </section>}
 
               {tab==="tap" && <section className="qp-tap-page">
                 <div className="qp-tap-hero">
