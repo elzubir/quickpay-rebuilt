@@ -68,6 +68,7 @@ export async function POST(request: Request) {
         legalName: context.business.legal_name,
         supportPhone: context.business.support_phone,
         industry: context.business.industry,
+        businessDescription: context.business.business_description,
         websiteUrl: context.business.website_url,
         businessAddress: mainLocation ? {
           line1: mainLocation.address_line_1,
