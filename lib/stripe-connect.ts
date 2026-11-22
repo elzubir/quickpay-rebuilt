@@ -1,4 +1,5 @@
 import Stripe from "stripe";
+import { getStripeConnectSetupStatus } from "@/lib/stripe-connect-config.mjs";
 
 export const STRIPE_CONNECT_API_VERSION = "2026-10-28.endive";
 
@@ -31,17 +32,12 @@ export type StripeConnectAccountSnapshot = {
 };
 
 export function getStripeConnectSecret(): string {
-  if (process.env.STRIPE_CONNECT_ENABLED !== "true") {
-    throw new Error("Stripe Connect is not enabled for this environment.");
+  const setup = getStripeConnectSetupStatus();
+  if (!setup.ready) {
+    const nextRequirement = setup.missingRequirements[0] || "Complete the QuickPay test-mode Connect configuration.";
+    throw new Error(`Stripe Connect is not enabled for this test deployment. ${nextRequirement}`);
   }
-  if (process.env.STRIPE_CONNECT_TEST_MODE_ONLY !== "true") {
-    throw new Error("QuickPay Connect is locked to test mode until the platform has completed its required approvals.");
-  }
-  const secret = process.env.STRIPE_SECRET_KEY || "";
-  if (!secret.startsWith("sk_test_")) {
-    throw new Error("QuickPay Connect requires a Stripe test secret key.");
-  }
-  return secret;
+  return process.env.STRIPE_SECRET_KEY as string;
 }
 
 async function stripeV2Request<T>(

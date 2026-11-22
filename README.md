@@ -177,3 +177,17 @@ The repository currently has no npm lockfile. CI therefore uses `npm install` ra
 ## Atomic business onboarding
 
 Business workspace creation now runs through `quickpay_create_business_workspace`, which creates the business, owner membership, default UK tax settings, main location and audit event in one database transaction. This prevents a partially provisioned workspace if any dependent insert fails. The API authenticates the owner first and the database function is executable only by `service_role`.
+
+
+## Stripe Connect: test-mode activation
+
+QuickPay's multi-business Connect integration is deliberately locked to Stripe test mode. It will remain disabled until every prerequisite below is configured; the dashboard now lists any missing checks without exposing secret values.
+
+An eligible adult who is authorised to represent the platform must complete provider-side setup. Do not use live keys or real customer/banking details during this test-only stage.
+
+1. In the Stripe **test environment**, create a connected-account webhook destination pointing to `https://quickpay-rebuilt.vercel.app/api/stripe/connect-webhook`. Subscribe it to the checkout-session, refund, charge-refund, dispute and payout events handled by that endpoint. Save its signing secret in Vercel as `STRIPE_CONNECT_WEBHOOK_SECRET`.
+2. Create a separate Stripe **Accounts v2 event destination** pointing to `https://quickpay-rebuilt.vercel.app/api/stripe/connect-platform-webhook` for connected-account status/requirement events. Save its signing secret in Vercel as `STRIPE_CONNECT_PLATFORM_WEBHOOK_SECRET`. Do not reuse the first endpoint's secret.
+3. Set `STRIPE_SECRET_KEY` to a Stripe test secret beginning with `sk_test_`, set `NEXT_PUBLIC_APP_URL=https://quickpay-rebuilt.vercel.app`, and set `STRIPE_CONNECT_TEST_MODE_ONLY=true`.
+4. Only after both test webhook destinations and all other checks are complete, set `STRIPE_CONNECT_ENABLED=true` in the Vercel Production environment and redeploy.
+
+The server checks all prerequisites before creating any connected account. A missing secret, a live-mode key, or a missing test-only switch keeps Connect disabled. This is not authorisation for live processing; live payments remain unsupported by this deployment.

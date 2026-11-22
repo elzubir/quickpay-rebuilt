@@ -156,6 +156,10 @@ export default function BusinessDashboardPage() {
   const [providerStatus, setProviderStatus] = useState<ProviderStatus | null>(null);
   const [stripeConnectEnabled, setStripeConnectEnabled] = useState(false);
   const [stripeConnectTestOnly, setStripeConnectTestOnly] = useState(true);
+  const [stripeConnectSetupIssues, setStripeConnectSetupIssues] = useState<string[]>([]);
+  const [stripeConnectWebhookEndpoints, setStripeConnectWebhookEndpoints] = useState<{
+    connectedAccounts: string; accountStatusEvents: string;
+  } | null>(null);
   const [staff, setStaff] = useState<StaffMember[]>([]);
   const [payments, setPayments] = useState<PaymentRow[]>([]);
   const [paymentLoading, setPaymentLoading] = useState(false);
@@ -441,6 +445,17 @@ export default function BusinessDashboardPage() {
     setProviderStatus(providerResponse.ok ? (providerData.providers || []).find((item: ProviderStatus) => item.provider === "stripe") || null : null);
     setStripeConnectEnabled(providerResponse.ok && providerData.connectEnabled === true);
     setStripeConnectTestOnly(providerResponse.ok ? providerData.testModeOnly === true : true);
+    const connectSetup = providerResponse.ok ? providerData.connectSetup : null;
+    setStripeConnectSetupIssues(Array.isArray(connectSetup?.missingRequirements)
+      ? connectSetup.missingRequirements.filter((item: unknown): item is string => typeof item === "string")
+      : []);
+    setStripeConnectWebhookEndpoints(
+      connectSetup?.webhookEndpoints &&
+      typeof connectSetup.webhookEndpoints.connectedAccounts === "string" &&
+      typeof connectSetup.webhookEndpoints.accountStatusEvents === "string"
+        ? connectSetup.webhookEndpoints
+        : null
+    );
     setBusiness({ ...overviewData.business, role: overviewData.role });
     setStaff(teamData.staff || []);
     setPendingInvitations(invitationsResponse.ok ? invitationsData.invitations || [] : []);
@@ -1620,7 +1635,22 @@ export default function BusinessDashboardPage() {
                   {!isManager && providerStatus?.hasConnectedAccount && <button className="qp-secondary-button" type="button" onClick={()=>void refreshStripeProviderStatus()} disabled={busy}>
                     Refresh provider status <Activity size={15}/>
                   </button>}
-                  {!stripeConnectEnabled && <small className="qp-connect-disabled">Connect is not enabled in this deployment yet.</small>}
+                  {!stripeConnectEnabled && <div className="qp-connect-setup-warning" role="status" aria-live="polite">
+                    <div className="qp-connect-setup-heading">
+                      <strong>Stripe Connect is waiting for deployment setup</strong>
+                      <p>QuickPay keeps connected payments disabled until the test key, both webhook destinations and the test-only safeguards are in place.</p>
+                    </div>
+                    {stripeConnectSetupIssues.length > 0
+                      ? <ol>{stripeConnectSetupIssues.map((item, index) => <li key={index}>{item}</li>)}</ol>
+                      : <p>Setup status could not be loaded. Refresh the page or ask the platform administrator to check the provider configuration.</p>}
+                    {stripeConnectWebhookEndpoints && <div className="qp-connect-webhook-list">
+                      <span>Register these two destinations in the Stripe test environment:</span>
+                      <div><small>Connected-account payments, refunds, disputes and payouts</small><code>{stripeConnectWebhookEndpoints.connectedAccounts}</code></div>
+                      <div><small>Accounts v2 connected-account status events</small><code>{stripeConnectWebhookEndpoints.accountStatusEvents}</code></div>
+                      <p>Keep the two signing secrets separate and store them only in Vercel environment variables. Never paste secret values into QuickPay.</p>
+                    </div>}
+                    <p className="qp-connect-setup-owner-note">An eligible adult authorised to represent the platform must complete provider-side setup. This deployment remains test-mode-only; live payments are not enabled.</p>
+                  </div>}
                 </div>
                 <p className="qp-connect-footnote">Configuration: Stripe Accounts v2 · Full Stripe Dashboard · Stripe collects its processing fees · Stripe manages connected-account negative balances · Direct charges.</p>
               </section>}

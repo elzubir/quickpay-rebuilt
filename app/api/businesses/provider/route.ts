@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getBusinessContext, hasBusinessPermission } from "@/lib/business-auth";
-import { isStripeTestSecret } from "@/lib/stripe-test-mode.mjs";
+import { getStripeConnectSetupStatus } from "@/lib/stripe-connect-config.mjs";
 
 export const runtime = "nodejs";
 
@@ -17,6 +17,7 @@ export async function GET(request: Request) {
     .order("created_at", { ascending: false });
 
   if (error) return NextResponse.json({ error: "Unable to load payment-provider status." }, { status: 500 });
+  const connectSetup = getStripeConnectSetupStatus();
   return NextResponse.json({
     providers: (data || []).map(provider => ({
       provider: provider.provider,
@@ -35,9 +36,12 @@ export async function GET(request: Request) {
       disabled_reason: provider.disabled_reason,
       last_synced_at: provider.last_synced_at
     })),
-    connectEnabled: process.env.STRIPE_CONNECT_ENABLED === "true" &&
-      process.env.STRIPE_CONNECT_TEST_MODE_ONLY === "true" &&
-      isStripeTestSecret(process.env.STRIPE_SECRET_KEY),
-    testModeOnly: process.env.STRIPE_CONNECT_TEST_MODE_ONLY === "true"
+    connectEnabled: connectSetup.ready,
+    testModeOnly: connectSetup.testModeOnly,
+    connectSetup: {
+      ready: connectSetup.ready,
+      missingRequirements: connectSetup.missingRequirements,
+      webhookEndpoints: connectSetup.webhookEndpoints
+    }
   });
 }
