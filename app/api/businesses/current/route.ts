@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getBusinessContext, hasBusinessPermission } from "@/lib/business-auth";
+import { getStripeConnectSecret, updateStripeConnectedAccountProfile } from "@/lib/stripe-connect";
 
 export const runtime = "nodejs";
 const businessTypes = ["sole_trader", "limited_company", "partnership", "llp", "charity", "other"];
@@ -61,6 +62,11 @@ export async function PATCH(request: Request) {
       if (value.length < 2) return NextResponse.json({ error: "Enter the business industry." }, { status: 400 });
       update.industry = value;
     }
+    if (typeof body.businessDescription === "string") {
+      const value = body.businessDescription.trim().replace(/\\s+/g, " ").slice(0, 500);
+      if (value.length < 20) return NextResponse.json({ error: "Business description must contain at least 20 characters." }, { status: 400 });
+      update.business_description = value;
+    }
     if (typeof body.companyNumber === "string" || body.companyNumber === null) update.company_number = clean(body.companyNumber, 32) || null;
     if (typeof body.websiteUrl === "string" || body.websiteUrl === null) {
       const value = clean(body.websiteUrl, 500);
@@ -119,10 +125,34 @@ export async function PATCH(request: Request) {
       }
     }
     const { data, error } = await context.db.from("businesses")
-      .select("id,name,legal_name,business_type,industry,website_url,company_number,slug,status,logo_url,brand_primary_color,brand_accent_color,support_email,support_phone,country_code,currency")
+      .select("id,name,legal_name,business_type,industry,business_description,website_url,company_number,slug,status,logo_url,brand_primary_color,brand_accent_color,support_email,support_phone,country_code,currency")
       .eq("id", context.business.id).single();
     if (error) throw error;
-    return NextResponse.json({ business: data });
+
+    // Keep the connected Stripe profile aligned with QuickPay. This only updates
+    // the non-sensitive business profile fields; verification and bank details
+    // remain under Stripe-hosted onboarding and account management.
+    let stripeProfileSync: "synced" | "pending" | "not_connected" = "not_connected";
+    const { data: providerAccount, error: providerLookupError } = await context.db
+      .from("business_provider_accounts")
+      .select("provider_account_id,account_api_version")
+      .eq("business_id", context.business.id).eq("provider", "stripe").maybeSingle();
+    if (providerLookupError) throw providerLookupError;
+    if (providerAccount?.provider_account_id && providerAccount.account_api_version === "v2") {
+      try {
+        const secret = getStripeConnectSecret();
+        await updateStripeConnectedAccountProfile(secret, providerAccount.provider_account_id, {
+          businessName: data.name,
+          businessDescription: data.business_description || "",
+          websiteUrl: data.website_url
+        });
+        stripeProfileSync = "synced";
+      } catch (syncError) {
+        stripeProfileSync = "pending";
+        console.error("quickpay_stripe_profile_sync_pending", syncError instanceof Error ? syncError.message : "unknown");
+      }
+    }
+    return NextResponse.json({ business: data, stripeProfileSync });
   } catch (error) {
     console.error("business_profile_update_error", error instanceof Error ? error.message : "unknown");
     return NextResponse.json({ error: "Could not save business details. Please try again." }, { status: 500 });
