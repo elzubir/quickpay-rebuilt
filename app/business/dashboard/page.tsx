@@ -483,10 +483,6 @@ export default function BusinessDashboardPage() {
     setAccentColor(overviewData.business.brand_accent_color || "#FF805C");
     setSupportEmail(overviewData.business.support_email || "");
     setSupportPhone(overviewData.business.support_phone || "");
-    setRegistrationStatus(overviewData.tax.registration_status || "not_registered");
-    setRegistrationLast4(overviewData.tax.registration_id_last4 || "");
-    setTaxBehavior(overviewData.tax.tax_behavior || "exclusive");
-    setVatScheme(overviewData.tax.vat_scheme || "");
   }, [requestHeaders]);
 
   const refreshBusinesses = useCallback(async (token: string, preferredId?: string) => {
