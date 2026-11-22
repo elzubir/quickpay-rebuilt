@@ -27,7 +27,7 @@ import "./dashboard-redesign.css";
 import "./payment-first.css";
 
 type Business = {
-  id: string; name: string; legal_name?: string | null; business_type?: string; industry?: string | null;
+  id: string; name: string; legal_name?: string | null; business_type?: string; industry?: string | null; business_description?: string | null;
   website_url?: string | null; company_number?: string | null; slug: string; status: string; role: string;
   logo_url?: string | null; brand_primary_color?: string; brand_accent_color?: string;
   support_email?: string | null; support_phone?: string | null;
@@ -222,6 +222,7 @@ export default function BusinessDashboardPage() {
   const [newBusinessLegalName, setNewBusinessLegalName] = useState("");
   const [newBusinessType, setNewBusinessType] = useState("sole_trader");
   const [newBusinessIndustry, setNewBusinessIndustry] = useState("Retail");
+  const [newBusinessDescription, setNewBusinessDescription] = useState("");
   const [newBusinessEmail, setNewBusinessEmail] = useState("");
   const [newBusinessPhone, setNewBusinessPhone] = useState("");
   const [newBusinessWebsite, setNewBusinessWebsite] = useState("");
@@ -239,6 +240,7 @@ export default function BusinessDashboardPage() {
   const [profileLegalName, setProfileLegalName] = useState("");
   const [profileBusinessType, setProfileBusinessType] = useState("sole_trader");
   const [profileIndustry, setProfileIndustry] = useState("");
+  const [profileDescription, setProfileDescription] = useState("");
   const [websiteUrl, setWebsiteUrl] = useState("");
   const [companyNumber, setCompanyNumber] = useState("");
   const [addressLine1, setAddressLine1] = useState("");
@@ -471,6 +473,7 @@ export default function BusinessDashboardPage() {
     setProfileLegalName(overviewData.business.legal_name || "");
     setProfileBusinessType(overviewData.business.business_type || "sole_trader");
     setProfileIndustry(overviewData.business.industry || "");
+    setProfileDescription(overviewData.business.business_description || "");
     setWebsiteUrl(overviewData.business.website_url || "");
     setCompanyNumber(overviewData.business.company_number || "");
     const primaryLocation = (overviewData.metrics.locations || []).find((location: { is_default: boolean }) => location.is_default) || overviewData.metrics.locations?.[0];
@@ -621,7 +624,7 @@ export default function BusinessDashboardPage() {
         headers: { ...requestHeaders(session.access_token), "Content-Type": "application/json" },
         body: JSON.stringify({
           name: newBusinessName, legalName: newBusinessLegalName, businessType: newBusinessType,
-          industry: newBusinessIndustry, supportEmail: newBusinessEmail, supportPhone: newBusinessPhone,
+          industry: newBusinessIndustry, businessDescription: newBusinessDescription, supportEmail: newBusinessEmail, supportPhone: newBusinessPhone,
           websiteUrl: newBusinessWebsite, companyNumber: newBusinessCompanyNumber,
           addressLine1: newBusinessAddress1, addressLine2: newBusinessAddress2,
           city: newBusinessCity, postcode: newBusinessPostcode
@@ -893,7 +896,7 @@ export default function BusinessDashboardPage() {
         method: "PATCH",
         headers: { ...requestHeaders(session.access_token, business.id), "Content-Type": "application/json" },
         body: JSON.stringify({
-          name: profileName, legalName: profileLegalName, businessType: profileBusinessType, industry: profileIndustry,
+          name: profileName, legalName: profileLegalName, businessType: profileBusinessType, industry: profileIndustry, businessDescription: profileDescription,
           websiteUrl: websiteUrl || null, companyNumber: companyNumber || null,
           addressLine1, addressLine2, city, postcode,
           logoUrl: logoUrl || null, primaryColor, accentColor, supportEmail, supportPhone
@@ -901,7 +904,7 @@ export default function BusinessDashboardPage() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not save your business profile.");
-      setNotice("Business profile saved.");
+      setNotice(data.stripeProfileSync === "pending" ? "Business profile saved. Stripe profile sync is pending; save again after Connect is available to retry." : "Business profile saved and Stripe profile synchronised where connected.");
       await refreshBusinesses(session.access_token, business.id);
     } catch (e) { setError(e instanceof Error ? e.message : "Could not save business profile."); }
     finally { setBusy(false); }
@@ -1207,6 +1210,7 @@ export default function BusinessDashboardPage() {
                       <label>Legal business name <b>Required</b><input value={newBusinessLegalName} onChange={e=>setNewBusinessLegalName(e.target.value)} required minLength={2} maxLength={160} placeholder="Name on official records"/></label>
                       <label>Business structure <b>Required</b><select value={newBusinessType} onChange={e=>setNewBusinessType(e.target.value)}><option value="sole_trader">Sole trader</option><option value="limited_company">Limited company</option><option value="partnership">Partnership</option><option value="llp">Limited liability partnership (LLP)</option><option value="charity">Charity / non-profit</option><option value="other">Other</option></select></label>
                       <label>Industry <b>Required</b><select value={newBusinessIndustry} onChange={e=>setNewBusinessIndustry(e.target.value)}><option>Retail</option><option>Hospitality</option><option>Food &amp; drink</option><option>Professional services</option><option>Beauty &amp; personal care</option><option>Trades &amp; home services</option><option>Online business</option><option>Other</option></select></label>
+                      <label className="qp-field-wide">Business description <b>Required</b><textarea value={newBusinessDescription} onChange={e=>setNewBusinessDescription(e.target.value)} required minLength={20} maxLength={500} rows={4} placeholder="Describe what your business sells or the services it provides. Be specific and accurate."/></label>
                       <label>Companies House number <span>Optional</span><input value={newBusinessCompanyNumber} onChange={e=>setNewBusinessCompanyNumber(e.target.value)} maxLength={32} placeholder="For registered companies"/></label>
                       <label>Business website <span>Optional</span><input type="url" value={newBusinessWebsite} onChange={e=>setNewBusinessWebsite(e.target.value)} placeholder="https://yourbusiness.co.uk"/></label>
                     </div>
@@ -1663,6 +1667,7 @@ export default function BusinessDashboardPage() {
                     <label>Legal business name<input value={profileLegalName} onChange={e=>setProfileLegalName(e.target.value)} required maxLength={160}/></label>
                     <label>Business structure<select value={profileBusinessType} onChange={e=>setProfileBusinessType(e.target.value)}><option value="sole_trader">Sole trader</option><option value="limited_company">Limited company</option><option value="partnership">Partnership</option><option value="llp">Limited liability partnership (LLP)</option><option value="charity">Charity / non-profit</option><option value="other">Other</option></select></label>
                     <label>Industry<input value={profileIndustry} onChange={e=>setProfileIndustry(e.target.value)} maxLength={80}/></label>
+                    <label className="qp-field-wide">Business description<textarea value={profileDescription} onChange={e=>setProfileDescription(e.target.value)} required minLength={20} maxLength={500} rows={4} placeholder="Describe what your business sells or the services it provides."/></label>
                     <label>Companies House number<input value={companyNumber} onChange={e=>setCompanyNumber(e.target.value)} maxLength={32} placeholder="Optional"/></label>
                     <label>Business website<input type="url" value={websiteUrl} onChange={e=>setWebsiteUrl(e.target.value)} placeholder="https://…"/></label>
                   </div></div>
