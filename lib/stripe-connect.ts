@@ -78,10 +78,33 @@ export async function createStripeConnectedAccount(secret: string, input: {
   businessName: string;
   ownerEmail: string;
   entityType: "individual" | "company" | "non_profit";
+  legalName?: string | null;
+  supportPhone?: string | null;
+  industry?: string | null;
+  websiteUrl?: string | null;
+  businessAddress?: { line1?: string | null; line2?: string | null; city?: string | null; postalCode?: string | null } | null;
 }) {
   const include = new URLSearchParams();
   for (const value of ["configuration.merchant", "identity", "defaults", "requirements"]) {
     include.append("include[]", value);
+  }
+  const businessDetails: Record<string, unknown> = {};
+  // Stripe's Accounts v2 identity object accepts a registered legal name and
+  // principal-place-of-business address. Do not send payment credentials or
+  // personal identity data from QuickPay.
+  if (input.entityType !== "individual" && input.legalName) {
+    businessDetails.registered_name = input.legalName.slice(0, 160);
+  }
+  const address = input.businessAddress;
+  if (address?.line1 && address.city && address.postalCode) {
+    businessDetails.additional_addresses = [{
+      purpose: "principal_place_of_business",
+      country: "GB",
+      line1: address.line1.slice(0, 160),
+      ...(address.line2 ? { line2: address.line2.slice(0, 160) } : {}),
+      city: address.city.slice(0, 100),
+      postal_code: address.postalCode.slice(0, 24)
+    }];
   }
   return stripeV2Request<StripeConnectAccountSnapshot>(secret, `core/accounts?${include.toString()}`, {
     method: "POST",
@@ -89,7 +112,12 @@ export async function createStripeConnectedAccount(secret: string, input: {
     body: {
       display_name: input.businessName.slice(0, 100),
       contact_email: input.ownerEmail,
-      identity: { country: "GB", entity_type: input.entityType },
+      ...(input.supportPhone ? { contact_phone: input.supportPhone.slice(0, 40) } : {}),
+      identity: {
+        country: "GB",
+        entity_type: input.entityType,
+        ...(Object.keys(businessDetails).length ? { business_details: businessDetails } : {})
+      },
       configuration: {
         merchant: {
           capabilities: {
@@ -107,7 +135,9 @@ export async function createStripeConnectedAccount(secret: string, input: {
       dashboard: "full",
       metadata: {
         quickpay_business_id: input.businessId,
-        quickpay_integration: "direct_charges"
+        quickpay_integration: "direct_charges",
+        ...(input.industry ? { quickpay_industry: input.industry.slice(0, 80) } : {}),
+        ...(input.websiteUrl ? { quickpay_business_website: input.websiteUrl.slice(0, 500) } : {})
       }
     }
   });
