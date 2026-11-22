@@ -81,6 +81,7 @@ export async function createStripeConnectedAccount(secret: string, input: {
   legalName?: string | null;
   supportPhone?: string | null;
   industry?: string | null;
+  businessDescription?: string | null;
   websiteUrl?: string | null;
   businessAddress?: { line1?: string | null; line2?: string | null; city?: string | null; postalCode?: string | null } | null;
 }) {
@@ -126,6 +127,11 @@ export async function createStripeConnectedAccount(secret: string, input: {
         }
       },
       defaults: {
+        profile: {
+          doing_business_as: input.businessName.slice(0, 500),
+          ...(input.businessDescription ? { product_description: input.businessDescription.slice(0, 500) } : {}),
+          ...(input.websiteUrl ? { business_url: input.websiteUrl.slice(0, 500) } : {})
+        },
         responsibilities: {
           fees_collector: "stripe",
           losses_collector: "stripe"
@@ -138,6 +144,26 @@ export async function createStripeConnectedAccount(secret: string, input: {
         quickpay_integration: "direct_charges",
         ...(input.industry ? { quickpay_industry: input.industry.slice(0, 80) } : {}),
         ...(input.websiteUrl ? { quickpay_business_website: input.websiteUrl.slice(0, 500) } : {})
+      }
+    }
+  });
+}
+
+export async function updateStripeConnectedAccountProfile(secret: string, accountId: string, input: {
+  businessName: string;
+  businessDescription: string;
+  websiteUrl?: string | null;
+}) {
+  return stripeV2Request<StripeConnectAccountSnapshot>(secret, `core/accounts/${encodeURIComponent(accountId)}`, {
+    method: "POST",
+    body: {
+      display_name: input.businessName.slice(0, 100),
+      defaults: {
+        profile: {
+          doing_business_as: input.businessName.slice(0, 500),
+          product_description: input.businessDescription.slice(0, 500),
+          ...(input.websiteUrl ? { business_url: input.websiteUrl.slice(0, 500) } : {})
+        }
       }
     }
   });
