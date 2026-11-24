@@ -28,6 +28,8 @@ import "./payment-first.css";
 import "./tutorials.css";
 import "./workspace-polish.css";
 
+const QUICKPAY_BUILD_COMMIT = process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA || "";
+
 type Business = {
   id: string; name: string; legal_name?: string | null; business_type?: string; industry?: string | null; business_description?: string | null;
   website_url?: string | null; company_number?: string | null; slug: string; status: string; role: string;
@@ -190,6 +192,87 @@ export default function BusinessDashboardPage() {
   const [completedGuides, setCompletedGuides] = useState<string[]>([]);
   const [expandedGuide, setExpandedGuide] = useState<string>("business-profile");
   useEffect(() => { try { const saved = JSON.parse(window.localStorage.getItem("quickpay-guide-progress") || "[]"); if (Array.isArray(saved)) setCompletedGuides(saved.filter((item): item is string => typeof item === "string")); } catch { setCompletedGuides([]); } }, []);
+
+  // Keep an already-open workspace in sync with new production deployments.
+  // Vercel exposes the build SHA at build time and this endpoint reports the
+  // currently active deployment at runtime. Reload only when the versions differ.
+  useEffect(() => {
+    if (!QUICKPAY_BUILD_COMMIT) return;
+
+    let disposed = false;
+    let checking = false;
+    let updatePending = false;
+    let reloadTimer: number | null = null;
+
+    const isEditing = () => {
+      const active = document.activeElement;
+      const focusedInForm = active instanceof HTMLElement && Boolean(active.closest("form"));
+      const editingText = active instanceof HTMLInputElement ||
+        active instanceof HTMLTextAreaElement ||
+        active instanceof HTMLSelectElement ||
+        (active instanceof HTMLElement && active.isContentEditable);
+      return focusedInForm || editingText ||
+        Boolean(document.querySelector(".qp-modal-backdrop, .qp-command-backdrop"));
+    };
+
+    const reloadWhenSafe = () => {
+      if (disposed || !updatePending || document.visibilityState !== "visible" || isEditing()) return;
+      if (reloadTimer !== null) window.clearTimeout(reloadTimer);
+      reloadTimer = window.setTimeout(() => {
+        if (!disposed && updatePending && document.visibilityState === "visible" && !isEditing()) {
+          window.location.reload();
+        }
+      }, 900);
+    };
+
+    const checkForDeployment = async () => {
+      if (disposed || checking || document.visibilityState !== "visible") return;
+      checking = true;
+      try {
+        const response = await fetch("/api/deployment-version", {
+          cache: "no-store",
+          headers: { "Cache-Control": "no-cache" }
+        });
+        if (!response.ok) return;
+        const result = await response.json() as { commitSha?: string | null };
+        if (result.commitSha && result.commitSha !== QUICKPAY_BUILD_COMMIT) {
+          updatePending = true;
+          reloadWhenSafe();
+        }
+      } catch {
+        // A temporary network issue should never interrupt workspace use.
+      } finally {
+        checking = false;
+      }
+    };
+
+    const onFocusOut = () => {
+      if (updatePending) reloadWhenSafe();
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        void checkForDeployment();
+        if (updatePending) reloadWhenSafe();
+      }
+    };
+
+    const interval = window.setInterval(() => {
+      void checkForDeployment();
+      if (updatePending) reloadWhenSafe();
+    }, 60_000);
+
+    document.addEventListener("focusout", onFocusOut);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    void checkForDeployment();
+
+    return () => {
+      disposed = true;
+      window.clearInterval(interval);
+      document.removeEventListener("focusout", onFocusOut);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      if (reloadTimer !== null) window.clearTimeout(reloadTimer);
+    };
+  }, []);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   useEffect(() => {
     const readViewFromUrl = () => {
