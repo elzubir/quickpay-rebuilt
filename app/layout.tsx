@@ -5,6 +5,7 @@ import "./quickpay-experience.css";
 import "./quickpay-transition.css";
 import "./quickpay-brand-system.css";
 import "./quickpay-redesign.css";
+import "./public-information.css";
 import QuickPayTransition from "@/components/QuickPayTransition";
 import PrivacyConsent from "@/components/PrivacyConsent";
 

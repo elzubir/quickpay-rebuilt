@@ -45,11 +45,14 @@ export default function BusinessAccessPage() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [confirmationPending, setConfirmationPending] = useState(false);
+  const [teamAccess, setTeamAccess] = useState(false);
 
   useEffect(() => {
     let active = true;
     const params = new URLSearchParams(window.location.search);
-    if (params.get("mode") === "signup") setMode("signup");
+    const isTeamAccess = params.get("from") === "staff";
+    setTeamAccess(isTeamAccess);
+    if (params.get("mode") === "signup" && !isTeamAccess) setMode("signup");
     if (params.get("confirmed") === "1") setMessage("Email confirmed. Sign in to open your workspace.");
     if (params.get("reason") === "expired") setMessage("Your previous device session ended. Sign in to continue.");
     const restore = async () => {
@@ -170,8 +173,8 @@ export default function BusinessAccessPage() {
       <header className="qpa-v3-header">
         <QuickPayBrand href="/" />
         <div className="qpa-v3-header-actions">
-          <span>Secure access for your business and team.</span>
-          <a href="/">Back to homepage <ArrowUpRight size={14}/></a>
+          <span>{teamAccess ? "Secure team member access." : "Secure access for your business and team."}</span>
+          <a href={teamAccess ? "/staff" : "/"}>{teamAccess ? "Back to staff access" : "Back to homepage"} <ArrowUpRight size={14}/></a>
         </div>
       </header>
 
@@ -182,9 +185,9 @@ export default function BusinessAccessPage() {
             <span className="qpa-v3-encrypted"><i/> SECURE BUSINESS ACCESS</span>
           </div>
           <div className="qpa-v3-form-heading">
-            <span>{mode === "signup" ? "CREATE YOUR ACCOUNT" : "WELCOME BACK"}</span>
-            <h2 id="qpa-v3-form-title">{mode === "signup" ? "Start with your account." : "Sign in to QuickPay."}</h2>
-            <p>{mode === "signup" ? "Create your owner account to start setting up your business workspace." : "Sign in with your business account to continue to your workspace."}</p>
+            <span>{mode === "signup" ? "CREATE YOUR ACCOUNT" : teamAccess ? "TEAM MEMBER ACCESS" : "WELCOME BACK"}</span>
+            <h2 id="qpa-v3-form-title">{mode === "signup" ? "Start with your account." : teamAccess ? "Sign in to your team workspace." : "Sign in to QuickPay."}</h2>
+            <p>{mode === "signup" ? "Create your owner account to start setting up your business workspace." : teamAccess ? "Use the email address and personal password you created when accepting your business invitation. Your owner does not need to share their password." : "Sign in with your business account to continue to your workspace."}</p>
           </div>
 
           <form onSubmit={submit} className="qpa-v3-form">
@@ -200,12 +203,12 @@ export default function BusinessAccessPage() {
             <button className="qpa-v3-submit" type="submit" disabled={busy}>{busy?"Checking your details…":mode==="signup"?"Create owner account":"Continue to your workspace"}<ArrowRight size={17}/></button>
           </form>
           {confirmationPending && <button className="qpa-v3-resend" type="button" disabled={resending} onClick={()=>void resendConfirmation()}>{resending?"Sending confirmation…":"Resend confirmation email"}</button>}
-          <div className="qpa-v3-switch"><span>{mode==="signup"?"Already have an account?":"New to QuickPay?"}</span><button type="button" onClick={()=>{setMode(mode==="signup"?"login":"signup");setError("");setMessage("");setConfirmationPending(false);}}>{mode==="signup"?"Sign in":"Create an account"}</button></div>
-          <div className="qpa-v3-security-note"><ShieldCheck size={15}/><span>Team members use their own verified QuickPay account. Never share your owner password.</span></div>
-          <div className="qpa-v3-help"><CircleHelp size={14}/><span>Need help with access?</span><a href="/privacy">Contact &amp; privacy</a></div>
+          {teamAccess ? <div className="qpa-v3-switch"><span>Have not received or accepted an invitation?</span><a href="/staff">View team access instructions</a></div> : <div className="qpa-v3-switch"><span>{mode==="signup"?"Already have an account?":"New to QuickPay?"}</span><button type="button" onClick={()=>{setMode(mode==="signup"?"login":"signup");setError("");setMessage("");setConfirmationPending(false);}}>{mode==="signup"?"Sign in":"Create an account"}</button></div>}
+          <div className="qpa-v3-security-note"><ShieldCheck size={15}/><span>{teamAccess ? "Your business owner controls your team permissions. Never share your password or use another person’s account." : "Team members use their own verified QuickPay account. Never share your owner password."}</span></div>
+          <div className="qpa-v3-help"><CircleHelp size={14}/><span>Need help with access?</span><a href="/help">Help centre</a></div>
         </section>
       </div>
-      <footer className="qpa-v3-footer"><span>QUICKPAY</span><span>Business access · <a href="/privacy">Privacy</a></span></footer>
+      <footer className="qpa-v3-footer"><span>QUICKPAY</span><span>{teamAccess ? "Team access" : "Business access"} · <a href="/staff">Staff access</a> · <a href="/help">Help</a> · <a href="/privacy">Privacy</a></span></footer>
     </main>
   );
 }

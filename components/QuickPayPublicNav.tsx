@@ -4,32 +4,29 @@ import { ArrowUpRight } from "lucide-react";
 import QuickPayBrand from "@/components/QuickPayBrand";
 
 type QuickPayPublicNavProps = {
-  active?: "privacy";
+  active?: "privacy" | "terms" | "contact" | "help" | "staff";
 };
 
 export default function QuickPayPublicNav({ active }: QuickPayPublicNavProps) {
+  const link = (href: string, label: string, key: QuickPayPublicNavProps["active"]) => (
+    <a href={href} aria-current={active === key ? "page" : undefined} className={active === key ? "is-active" : undefined}>{label}</a>
+  );
+
   return (
-    <nav className="qpx-nav" aria-label="Main navigation">
-      <QuickPayBrand />
-      {active === "privacy" ? (
-        <div className="qpx-nav-actions">
-          <a href="/business?mode=login" className="qpx-nav-login qp-rocket-launch">Log in</a>
-          <a href="/business?mode=signup" className="qpx-nav-signup qp-rocket-launch">Create workspace</a>
-          <a href="/staff" className="qpx-nav-staff qp-rocket-launch">Staff access <ArrowUpRight size={14} /></a>
+    <header className="qpi-nav-wrap">
+      <div className="qpi-nav">
+        <QuickPayBrand href="/" />
+        <nav aria-label="Main navigation">
+          {link("/#product", "Product", undefined)}
+          {link("/#workflow", "How it works", undefined)}
+          {link("/help", "Help", "help")}
+          {link("/staff", "Staff access", "staff")}
+        </nav>
+        <div className="qpi-nav-actions">
+          <a href="/business?mode=login" className="qpi-nav-login qp-rocket-launch">Sign in</a>
+          <a href="/business?mode=signup" className="qpi-nav-signup qp-rocket-launch">Create workspace <ArrowUpRight size={14}/></a>
         </div>
-      ) : (
-        <>
-          <div className="qpx-nav-links">
-            <a href="/#flow">How it works</a>
-            <a href="/#workspace">Business tools</a>
-            <a href="/staff">Staff access</a>
-          </div>
-          <div className="qpx-nav-actions">
-            <a href="/business?mode=login" className="qpx-nav-login qp-rocket-launch">Log in</a>
-            <a href="/business?mode=signup" className="qpx-nav-signup qp-rocket-launch">Create workspace <ArrowUpRight size={14}/></a>
-          </div>
-        </>
-      )}
-    </nav>
+      </div>
+    </header>
   );
 }
