@@ -63,7 +63,24 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Unable to load business QR codes." }, { status: 500 });
   }
 
-  const qrCodes = await Promise.all((data || []).map(async qr => ({
+  const membershipIds = [...new Set((data || []).map(qr => qr.membership_id).filter((id): id is string => Boolean(id)))];
+  const locationIds = [...new Set((data || []).map(qr => qr.business_location_id).filter((id): id is string => Boolean(id)))];
+  const [membersResult, locationsResult] = await Promise.all([
+    membershipIds.length
+      ? context.db.from("business_member_profiles").select("membership_id,display_name")
+          .eq("business_id", context.business.id).in("membership_id", membershipIds)
+      : Promise.resolve({ data: [], error: null }),
+    locationIds.length
+      ? context.db.from("business_locations").select("id,name")
+          .eq("business_id", context.business.id).in("id", locationIds)
+      : Promise.resolve({ data: [], error: null })
+  ]);
+  if (membersResult.error || locationsResult.error) {
+    return NextResponse.json({ error: "Unable to resolve QR destination names." }, { status: 500 });
+  }
+  const memberNames = new Map((membersResult.data || []).map(item => [item.membership_id, item.display_name]));
+  const locationNames = new Map((locationsResult.data || []).map(item => [item.id, item.name]));
+  const qrCodes = (data || []).map(qr => ({
     id: qr.id,
     qrType: qr.qr_type,
     membershipId: qr.membership_id,
@@ -71,8 +88,11 @@ export async function GET(request: Request) {
     publicToken: qr.public_token,
     active: qr.active,
     createdAt: qr.created_at,
-    name: await getQrLabel(context, qr)
-  })));
+    name: qr.qr_type === "business" ? "Business payment"
+      : qr.membership_id ? memberNames.get(qr.membership_id) || "Team member"
+      : qr.business_location_id ? locationNames.get(qr.business_location_id) || "Business location"
+      : "QR payment"
+  }));
 
   return NextResponse.json({ qrCodes }, { headers: { "Cache-Control": "private, no-store" } });
 }

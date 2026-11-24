@@ -13,41 +13,113 @@ export async function GET(request: Request) {
   const now = Date.now();
   const sevenDaysAgo = new Date(now - 7 * 24 * 60 * 60 * 1000).toISOString();
   const thirtyDaysAgo = new Date(now - 30 * 24 * 60 * 60 * 1000).toISOString();
-  const [allTime, lastSevenDays, lastThirtyDays] = await Promise.all([
+
+  const [allTime, lastSevenDays, lastThirtyDays, recentPayments] = await Promise.all([
     context.db.from("qr_scans").select("id", { count: "exact", head: true }).eq("business_id", context.business.id),
-    context.db.from("qr_scans").select("id", { count: "exact", head: true }).eq("business_id", context.business.id).gte("scanned_at", sevenDaysAgo),
-    context.db.from("qr_scans").select("staff_id,scanned_at").eq("business_id", context.business.id)
-      .gte("scanned_at", thirtyDaysAgo).order("scanned_at", { ascending: false }).limit(10000)
+    context.db.from("qr_scans").select("id", { count: "exact", head: true })
+      .eq("business_id", context.business.id).gte("scanned_at", sevenDaysAgo),
+    context.db.from("qr_scans")
+      .select("membership_id,business_location_id,qr_code_id,staff_id,scanned_at")
+      .eq("business_id", context.business.id).gte("scanned_at", thirtyDaysAgo)
+      .order("scanned_at", { ascending: false }).limit(10000),
+    context.db.from("payment_transactions")
+      .select("id,amount_pence,refunded_pence,status,paid_at,membership_id,business_location_id,qr_code_id")
+      .eq("business_id", context.business.id)
+      .in("status", ["paid", "partially_refunded", "refunded"])
+      .gte("paid_at", thirtyDaysAgo)
+      .limit(10000)
   ]);
 
-  if (allTime.error || lastSevenDays.error || lastThirtyDays.error) {
-    console.error("business_qr_analytics_error", allTime.error?.message || lastSevenDays.error?.message || lastThirtyDays.error?.message);
-    return NextResponse.json({ error: "Unable to load QR scan analytics." }, { status: 500 });
+  if (allTime.error || lastSevenDays.error || lastThirtyDays.error || recentPayments.error) {
+    console.error("business_qr_analytics_error",
+      allTime.error?.message || lastSevenDays.error?.message ||
+      lastThirtyDays.error?.message || recentPayments.error?.message);
+    return NextResponse.json({ error: "Unable to load QR analytics." }, { status: 500 });
   }
 
-  const counts = new Map<string, number>();
-  for (const scan of lastThirtyDays.data || []) {
-    counts.set(scan.staff_id, (counts.get(scan.staff_id) || 0) + 1);
+  const scans = lastThirtyDays.data || [];
+  const legacyStaffIds = [...new Set(scans.map(scan => scan.staff_id).filter((id): id is string => Boolean(id)))];
+  const [profilesResult, legacyStaffResult] = await Promise.all([
+    context.db.from("business_member_profiles")
+      .select("membership_id,display_name,legacy_staff_profile_id,business_location_id")
+      .eq("business_id", context.business.id),
+    legacyStaffIds.length
+      ? context.db.from("staff_profiles").select("id,display_name,business_location_id")
+          .eq("business_id", context.business.id).in("id", legacyStaffIds)
+      : Promise.resolve({ data: [], error: null })
+  ]);
+  if (profilesResult.error || legacyStaffResult.error) {
+    return NextResponse.json({ error: "Unable to resolve QR scan attribution." }, { status: 500 });
   }
-  const staffIds = [...counts.keys()];
-  const { data: staff, error: staffError } = staffIds.length
-    ? await context.db.from("staff_profiles").select("id,display_name").eq("business_id", context.business.id).in("id", staffIds)
+
+  const profileByMembership = new Map((profilesResult.data || []).map(profile => [profile.membership_id, profile]));
+  const profileByLegacyStaff = new Map((profilesResult.data || [])
+    .filter(profile => profile.legacy_staff_profile_id)
+    .map(profile => [profile.legacy_staff_profile_id as string, profile]));
+  const legacyStaffNames = new Map((legacyStaffResult.data || []).map(row => [row.id, row.display_name]));
+  const staffCounts = new Map<string, { displayName: string; scans: number }>();
+  const locationCounts = new Map<string, { displayName: string; scans: number }>();
+
+  for (const scan of scans) {
+    const member = scan.membership_id
+      ? profileByMembership.get(scan.membership_id)
+      : scan.staff_id ? profileByLegacyStaff.get(scan.staff_id) : undefined;
+    const membershipId = scan.membership_id || member?.membership_id;
+    if (membershipId) {
+      const current = staffCounts.get(membershipId) || {
+        displayName: member?.display_name || "Team member",
+        scans: 0
+      };
+      current.scans += 1;
+      staffCounts.set(membershipId, current);
+    } else if (scan.staff_id) {
+      const current = staffCounts.get(scan.staff_id) || {
+        displayName: legacyStaffNames.get(scan.staff_id) || "Former staff member",
+        scans: 0
+      };
+      current.scans += 1;
+      staffCounts.set(scan.staff_id, current);
+    }
+
+    const locationId = scan.business_location_id || member?.business_location_id || null;
+    if (locationId) {
+      const current = locationCounts.get(locationId) || { displayName: "Business location", scans: 0 };
+      current.scans += 1;
+      locationCounts.set(locationId, current);
+    }
+  }
+
+  const locationIds = [...locationCounts.keys()];
+  const { data: locations, error: locationsError } = locationIds.length
+    ? await context.db.from("business_locations").select("id,name")
+        .eq("business_id", context.business.id).in("id", locationIds)
     : { data: [], error: null };
-  if (staffError) {
-    return NextResponse.json({ error: "Unable to load staff scan attribution." }, { status: 500 });
-  }
-  const names = new Map((staff || []).map(member => [member.id, member.display_name]));
-  const byStaff = [...counts.entries()].map(([staffId, scans]) => ({
-    staffId,
-    displayName: names.get(staffId) || "Former staff member",
-    scans
+  if (locationsError) return NextResponse.json({ error: "Unable to load location scan attribution." }, { status: 500 });
+  const locationNames = new Map((locations || []).map(location => [location.id, location.name]));
+  const byLocation = [...locationCounts.entries()].map(([locationId, item]) => ({
+    locationId,
+    displayName: locationNames.get(locationId) || item.displayName,
+    scans: item.scans
   })).sort((a, b) => b.scans - a.scans);
+
+  const payments = recentPayments.data || [];
+  const payments30d = {
+    count: payments.length,
+    netPence: payments.reduce((sum, row) =>
+      sum + Math.max(0, Number(row.amount_pence || 0) - Number(row.refunded_pence || 0)), 0)
+  };
 
   return NextResponse.json({
     allTimeScans: allTime.count || 0,
     scans7d: lastSevenDays.count || 0,
-    scans30d: (lastThirtyDays.data || []).length,
-    capped: (lastThirtyDays.data || []).length === 10000,
-    staff: byStaff
+    scans30d: scans.length,
+    capped: scans.length === 10000,
+    staff: [...staffCounts.entries()].map(([staffId, item]) => ({
+      staffId,
+      displayName: item.displayName,
+      scans: item.scans
+    })).sort((a, b) => b.scans - a.scans),
+    locations: byLocation,
+    payments30d
   }, { headers: { "Cache-Control": "private, no-store" } });
 }
