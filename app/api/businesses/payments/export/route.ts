@@ -30,12 +30,13 @@ export async function GET(request: Request) {
     const cutoffIso = paymentDateCutoff(range);
     for (let offset = 0; offset < hardLimit; offset += batchSize) {
       let query = context.db.from("payment_transactions")
-        .select("id,amount_pence,subtotal_pence,tax_amount_pence,total_amount_pence,tip_amount_pence,refunded_pence,currency,status,reference,staff_id,customer_email,paid_at,created_at")
+        .select("id,amount_pence,subtotal_pence,tax_amount_pence,total_amount_pence,tip_amount_pence,refunded_pence,currency,status,reference,staff_id,membership_id,business_location_id,customer_email,paid_at,created_at")
         .eq("business_id", context.business.id)
         .order("created_at", { ascending: false });
-      // Collectors may export only their own attributed payments, matching the ledger API.
+      // Workspace members can export their own membership-attributed payments.
+      // Keep legacy staff attribution in scope during the migration period.
       if (!hasBusinessPermission(context, "payments.view_all")) {
-        query = query.eq("staff_id", context.user.id);
+        query = query.or(`membership_id.eq.${context.membership.id},staff_id.eq.${context.user.id}`);
       }
       if (status !== "all") query = query.eq("status", status === "payment_failed" ? "failed" : status);
       // Match the UI's paidAt || createdAt date rule in SQL, so a short export
@@ -51,14 +52,23 @@ export async function GET(request: Request) {
     }
 
     const staffIds = [...new Set(rows.map(row => row.staff_id).filter((id): id is string => Boolean(id)))];
-    const { data: staffRows, error: staffError } = staffIds.length
-      ? await context.db.from("staff_profiles").select("id,display_name").eq("business_id", context.business.id).in("id", staffIds)
-      : { data: [], error: null };
-    if (staffError) throw staffError;
-    const staffNames = new Map((staffRows || []).map(person => [person.id, person.display_name]));
+    const membershipIds = [...new Set(rows.map(row => row.membership_id).filter((id): id is string => Boolean(id)))];
+    const [staffResult, memberResult] = await Promise.all([
+      staffIds.length
+        ? context.db.from("staff_profiles").select("id,display_name").eq("business_id", context.business.id).in("id", staffIds)
+        : Promise.resolve({ data: [], error: null }),
+      membershipIds.length
+        ? context.db.from("business_member_profiles").select("membership_id,display_name").eq("business_id", context.business.id).in("membership_id", membershipIds)
+        : Promise.resolve({ data: [], error: null })
+    ]);
+    if (staffResult.error || memberResult.error) throw staffResult.error || memberResult.error;
+    const staffNames = new Map((staffResult.data || []).map(person => [person.id, person.display_name]));
+    const memberNames = new Map((memberResult.data || []).map(person => [person.membership_id, person.display_name]));
     const filtered = rows.filter(row => {
       if (search) {
-        const staffName = row.staff_id ? staffNames.get(row.staff_id) || "Former staff member" : "Not attributed";
+        const staffName = row.membership_id
+          ? memberNames.get(row.membership_id) || "Former team member"
+          : row.staff_id ? staffNames.get(row.staff_id) || "Former staff member" : "Not attributed";
         const canViewCustomerEmail = hasBusinessPermission(context, "customers.view_sensitive");
         const haystack = [row.reference, canViewCustomerEmail ? row.customer_email : null, staffName].filter(Boolean).join(" ").toLowerCase();
         if (!haystack.includes(search)) return false;
@@ -66,14 +76,16 @@ export async function GET(request: Request) {
       return true;
     });
 
-    const header = ["Date", "Reference", "Staff member", "Customer email", "Subtotal GBP", "Tax GBP", "Tip GBP", "Total GBP", "Refunded GBP", "Status"];
+    const header = ["Date", "Reference", "Team member", "Location ID", "Customer email", "Subtotal GBP", "Tax GBP", "Tip GBP", "Total GBP", "Refunded GBP", "Status"];
     const lines = [header.map(csvCell).join(",")];
     for (const row of filtered) {
       const stamp = row.paid_at || row.created_at;
-      const staffName = row.staff_id ? staffNames.get(row.staff_id) || "Former staff member" : "Not attributed";
+      const staffName = row.membership_id
+        ? memberNames.get(row.membership_id) || "Former team member"
+        : row.staff_id ? staffNames.get(row.staff_id) || "Former staff member" : "Not attributed";
       lines.push([
         stamp ? new Date(stamp).toISOString() : "",
-        row.reference || "Service payment", staffName,
+        row.reference || "Service payment", staffName, row.business_location_id || "",
         hasBusinessPermission(context, "customers.view_sensitive") ? row.customer_email || "" : "",
         (Number(row.subtotal_pence || row.amount_pence || 0) / 100).toFixed(2),
         (Number(row.tax_amount_pence || 0) / 100).toFixed(2),
