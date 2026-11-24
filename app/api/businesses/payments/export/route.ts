@@ -34,7 +34,7 @@ export async function GET(request: Request) {
         .eq("business_id", context.business.id)
         .order("created_at", { ascending: false });
       // Collectors may export only their own attributed payments, matching the ledger API.
-      if (context.membership.role === "collector") {
+      if (!hasBusinessPermission(context, "payments.view_all")) {
         query = query.eq("staff_id", context.user.id);
       }
       if (status !== "all") query = query.eq("status", status === "payment_failed" ? "failed" : status);
@@ -59,7 +59,7 @@ export async function GET(request: Request) {
     const filtered = rows.filter(row => {
       if (search) {
         const staffName = row.staff_id ? staffNames.get(row.staff_id) || "Former staff member" : "Not attributed";
-        const canViewCustomerEmail = context.membership.role === "owner" || context.membership.role === "admin";
+        const canViewCustomerEmail = hasBusinessPermission(context, "customers.view_sensitive");
         const haystack = [row.reference, canViewCustomerEmail ? row.customer_email : null, staffName].filter(Boolean).join(" ").toLowerCase();
         if (!haystack.includes(search)) return false;
       }
@@ -74,7 +74,7 @@ export async function GET(request: Request) {
       lines.push([
         stamp ? new Date(stamp).toISOString() : "",
         row.reference || "Service payment", staffName,
-        (context.membership.role === "owner" || context.membership.role === "admin") ? row.customer_email || "" : "",
+        hasBusinessPermission(context, "customers.view_sensitive") ? row.customer_email || "" : "",
         (Number(row.subtotal_pence || row.amount_pence || 0) / 100).toFixed(2),
         (Number(row.tax_amount_pence || 0) / 100).toFixed(2),
         (Number(row.tip_amount_pence || 0) / 100).toFixed(2),

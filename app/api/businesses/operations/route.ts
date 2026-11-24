@@ -23,7 +23,7 @@ export async function GET(request: Request) {
   const context = await getBusinessContext(request);
   if (!context.ok) return context.error;
   if (!hasBusinessPermission(context, "operations.view")) return NextResponse.json({ error: "You do not have permission to view business operations." }, { status: 403 });
-  if (context.membership.role === "collector") {
+  if (!hasBusinessPermission(context, "operations.view_all")) {
     const { data, error } = await context.db.from("business_products")
       .select("id,name,description,category,sku,price_pence,currency,tax_behavior,track_inventory,stock_quantity,active,created_at,updated_at")
       .eq("business_id", context.business.id).order("created_at", { ascending: false }).limit(250);

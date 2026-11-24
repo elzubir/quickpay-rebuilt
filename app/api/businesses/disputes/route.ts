@@ -16,7 +16,7 @@ export async function GET(request: Request) {
     .order("created_at", { ascending: false })
     .limit(100);
 
-  if (context.membership.role === "collector") {
+  if (!hasBusinessPermission(context, "payments.view_all")) {
     const { data: ownPayments, error: ownPaymentsError } = await context.db.from("payment_transactions")
       .select("id")
       .eq("business_id", context.business.id)

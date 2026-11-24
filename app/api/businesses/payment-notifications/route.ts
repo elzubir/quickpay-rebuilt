@@ -31,7 +31,7 @@ export async function GET(request: Request) {
       .order("created_at", { ascending: false })
       .limit(50);
 
-    if (context.membership.role === "collector") {
+    if (!hasBusinessPermission(context, "payments.view_all")) {
       const ids = await collectorPaymentIds(context);
       if (!ids.length) return NextResponse.json({ notifications: [], unreadCount: 0 });
       query = query.in("payment_transaction_id", ids);
@@ -77,7 +77,7 @@ export async function PATCH(request: Request) {
       .eq("business_id", context.business.id)
       .is("read_at", null);
 
-    if (context.membership.role === "collector") {
+    if (!hasBusinessPermission(context, "payments.view_all")) {
       const ids = await collectorPaymentIds(context);
       if (!ids.length) return NextResponse.json({ error: "Payment alert not found." }, { status: 404 });
       query = query.in("payment_transaction_id", ids);

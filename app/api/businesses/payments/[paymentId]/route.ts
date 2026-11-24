@@ -29,7 +29,7 @@ export async function GET(
     .maybeSingle();
   if (paymentError) return NextResponse.json({ error: "Unable to load payment details." }, { status: 500 });
   if (!payment) return NextResponse.json({ error: "Payment not found in this business." }, { status: 404 });
-  if (businessContext.membership.role === "collector" && payment.staff_id !== businessContext.user.id) {
+  if (!hasBusinessPermission(businessContext, "payments.view_all") && payment.staff_id !== businessContext.user.id) {
     return NextResponse.json({ error: "You do not have access to this payment." }, { status: 403 });
   }
 
@@ -52,7 +52,7 @@ export async function GET(
     return NextResponse.json({ error: "Unable to load payment history." }, { status: 500 });
   }
 
-  const canViewCustomerEmail = businessContext.membership.role === "owner" || businessContext.membership.role === "admin";
+  const canViewCustomerEmail = hasBusinessPermission(businessContext, "customers.view_sensitive");
   let receiptUrl: string | null = null;
   if (
     canViewCustomerEmail &&
