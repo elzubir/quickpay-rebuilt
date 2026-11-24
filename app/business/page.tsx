@@ -176,37 +176,6 @@ export default function BusinessAccessPage() {
       </header>
 
       <div className="qpa-v3-layout">
-        <section className="qpa-v3-story" aria-labelledby="qpa-v3-heading">
-          <div className="qpa-v3-story-glow" aria-hidden="true"/>
-          <div className="qpa-v3-kicker"><i/> BUSINESS WORKSPACE</div>
-          <h1 id="qpa-v3-heading">Your business,<br/><em>in good hands.</em></h1>
-          <p className="qpa-v3-story-lead">One place to collect payments and manage your business access — with each team member using their own verified account.</p>
-
-          <div className="qpa-v3-visual" aria-label="Illustration of the QuickPay business workspace">
-            <div className="qpa-v3-visual-top"><span><i/> QUICKPAY WORKSPACE</span><b>PRIVATE VIEW</b></div>
-            <div className="qpa-v3-visual-grid">
-              <div className="qpa-v3-visual-main">
-                <div className="qpa-v3-visual-symbol"><Building2 size={17}/></div>
-                <span>YOUR BUSINESS</span>
-                <strong>People first.<br/>Records together.</strong>
-                <div className="qpa-v3-visual-people"><i>AM</i><i>JL</i><i>SK</i><b>Team access</b></div>
-              </div>
-              <div className="qpa-v3-visual-side">
-                <div className="qpa-v3-ledger-icon"><Fingerprint size={17}/></div>
-                <span>ACCESS HISTORY</span>
-                <div className="qpa-v3-ledger-lines"><i/><i/><i/></div>
-                <small>Recognised devices</small>
-                <b>Only the right people.</b>
-              </div>
-            </div>
-            <div className="qpa-v3-visual-footer"><span><ShieldCheck size={14}/> OWNER-CONTROLLED ACCESS</span><span>01 / 03</span></div>
-          </div>
-
-          <div className="qpa-v3-story-footer">
-            <span>Business overview</span><span>People &amp; access</span><span>Payment records</span>
-          </div>
-        </section>
-
         <section className="qpa-v3-form-panel" aria-labelledby="qpa-v3-form-title">
           <div className="qpa-v3-form-meta">
             <span className="qpa-v3-form-icon"><LockKeyhole size={18}/></span>
