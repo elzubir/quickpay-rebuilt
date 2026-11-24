@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getBusinessContext, hasBusinessPermission } from "@/lib/business-auth";
-import { canSearchCustomerEmail, paymentDateCutoff, sanitizePaymentSearch } from "@/lib/payment-reporting.mjs";
+import { paymentDateCutoff, sanitizePaymentSearch } from "@/lib/payment-reporting.mjs";
 
 export const runtime = "nodejs";
 
@@ -26,11 +26,13 @@ export async function GET(request: Request) {
 
   const status = requestedStatus === "payment_failed" ? "failed" : requestedStatus;
   const from = (page - 1) * pageSize;
+  const canViewAllPayments = hasBusinessPermission(context, "payments.view_all");
+  const canSeeCustomerEmail = hasBusinessPermission(context, "customers.view_sensitive");
   let paymentQuery = context.db.from("payment_transactions")
     .select("id,stripe_session_id,stripe_payment_intent_id,amount_pence,subtotal_pence,tax_amount_pence,total_amount_pence,tip_amount_pence,refunded_pence,currency,status,reference,staff_id,customer_email,paid_at,created_at", { count: "exact" })
     .eq("business_id", context.business.id);
 
-  if (context.membership.role === "collector") {
+  if (!canViewAllPayments) {
     paymentQuery = paymentQuery.eq("staff_id", context.user.id);
   }
   if (status !== "all") paymentQuery = paymentQuery.eq("status", status);
@@ -54,7 +56,7 @@ export async function GET(request: Request) {
       typeof id === "string" && /^[0-9a-f-]{36}$/i.test(id)
     );
     const terms = [`reference.ilike.%${search}%`];
-    if (canSearchCustomerEmail(context.membership.role)) {
+    if (canSeeCustomerEmail) {
       terms.push(`customer_email.ilike.%${search}%`);
     }
     if (staffIds.length) terms.push(`staff_id.in.(${staffIds.join(",")})`);
@@ -122,13 +124,13 @@ export async function GET(request: Request) {
       status: row.status,
       reference: row.reference,
       staffName: row.staff_id ? staffNames.get(row.staff_id) || "Former staff member" : "Not attributed",
-      customerEmail: canRefund ? row.customer_email : null,
+      customerEmail: canSeeCustomerEmail ? row.customer_email : null,
       paidAt: row.paid_at,
       createdAt: row.created_at
     };
   });
 
-  const { data: summaryRows, error: summaryError } = context.membership.role === "collector"
+  const { data: summaryRows, error: summaryError } = !canViewAllPayments
     ? await context.db.rpc("quickpay_staff_financial_summary", {
         p_business_id: context.business.id,
         p_staff_id: context.user.id

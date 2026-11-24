@@ -22,44 +22,72 @@ async function audit(context: Extract<Awaited<ReturnType<typeof getBusinessConte
 export async function GET(request: Request) {
   const context = await getBusinessContext(request);
   if (!context.ok) return context.error;
-  if (!hasBusinessPermission(context, "operations.view")) return NextResponse.json({ error: "You do not have permission to view business operations." }, { status: 403 });
-  if (!hasBusinessPermission(context, "operations.view_all")) {
-    const { data, error } = await context.db.from("business_products")
-      .select("id,name,description,category,sku,price_pence,currency,tax_behavior,track_inventory,stock_quantity,active,created_at,updated_at")
-      .eq("business_id", context.business.id).order("created_at", { ascending: false }).limit(250);
-    if (error) return NextResponse.json({ error: "Unable to load the business menu." }, { status: 500 });
-    return NextResponse.json({ products: data || [], paymentLinks: [], invoices: [], locations: [], activity: [], customers: [] });
+
+  const canViewProducts = hasBusinessPermission(context, "products.view");
+  const canViewLinks = hasBusinessPermission(context, "links.view");
+  const canViewInvoices = hasBusinessPermission(context, "invoices.view");
+  const canViewLocations = hasBusinessPermission(context, "locations.view");
+  const canViewActivity = hasBusinessPermission(context, "activity.view");
+  const canViewCustomers = hasBusinessPermission(context, "customers.view") &&
+    hasBusinessPermission(context, "customers.view_sensitive");
+
+  if (![canViewProducts, canViewLinks, canViewInvoices, canViewLocations, canViewActivity, canViewCustomers].some(Boolean)) {
+    return NextResponse.json({ error: "You do not have permission to view business operations." }, { status: 403 });
   }
+
+  const empty = () => Promise.resolve({ data: [] as never[], error: null });
   const [products, links, invoices, locations, activity, customers] = await Promise.all([
-    context.db.from("business_products").select("id,name,description,category,sku,price_pence,currency,tax_behavior,track_inventory,stock_quantity,active,created_at,updated_at").eq("business_id", context.business.id).order("created_at", { ascending: false }).limit(250),
-    context.db.from("business_payment_links").select("id,title,description,amount_mode,amount_pence,minimum_amount_pence,maximum_amount_pence,currency,public_token,allow_tips,expires_at,active,created_at").eq("business_id", context.business.id).order("created_at", { ascending: false }).limit(250),
-    context.db.from("business_invoices").select("id,invoice_number,customer_name,customer_email,description,subtotal_pence,tax_amount_pence,total_amount_pence,currency,status,due_date,created_at,issued_at,paid_at").eq("business_id", context.business.id).order("created_at", { ascending: false }).limit(250),
-    context.db.from("business_locations").select("id,name,address_line_1,address_line_2,city,postcode,country_code,phone,email,timezone,is_default,active,created_at").eq("business_id", context.business.id).order("is_default", { ascending: false }).order("created_at", { ascending: true }),
-    context.db.from("business_audit_logs").select("id,action,target_type,target_id,details,created_at").eq("business_id", context.business.id).order("created_at", { ascending: false }).limit(30),
-    context.db.rpc("quickpay_business_customer_summary", { p_business_id: context.business.id })
+    canViewProducts
+      ? context.db.from("business_products").select("id,name,description,category,sku,price_pence,currency,tax_behavior,track_inventory,stock_quantity,active,created_at,updated_at").eq("business_id", context.business.id).order("created_at", { ascending: false }).limit(250)
+      : empty(),
+    canViewLinks
+      ? context.db.from("business_payment_links").select("id,title,description,amount_mode,amount_pence,minimum_amount_pence,maximum_amount_pence,currency,public_token,allow_tips,expires_at,active,created_at").eq("business_id", context.business.id).order("created_at", { ascending: false }).limit(250)
+      : empty(),
+    canViewInvoices
+      ? context.db.from("business_invoices").select("id,invoice_number,customer_name,customer_email,description,subtotal_pence,tax_amount_pence,total_amount_pence,currency,status,due_date,created_at,issued_at,paid_at").eq("business_id", context.business.id).order("created_at", { ascending: false }).limit(250)
+      : empty(),
+    canViewLocations
+      ? context.db.from("business_locations").select("id,name,address_line_1,address_line_2,city,postcode,country_code,phone,email,timezone,opening_hours,is_default,active,created_at").eq("business_id", context.business.id).order("is_default", { ascending: false }).order("created_at", { ascending: true })
+      : empty(),
+    canViewActivity
+      ? context.db.from("business_audit_logs").select("id,action,target_type,target_id,details,created_at").eq("business_id", context.business.id).order("created_at", { ascending: false }).limit(30)
+      : empty(),
+    canViewCustomers
+      ? context.db.rpc("quickpay_business_customer_summary", { p_business_id: context.business.id })
+      : empty()
   ]);
+
   const error = products.error || links.error || invoices.error || locations.error || activity.error || customers.error;
   if (error) {
     console.error("business_operations_load_error", error.message);
     return NextResponse.json({ error: "Unable to load the business tools. Check that the latest operations migration has been applied." }, { status: 500 });
   }
+
   return NextResponse.json({
-    products: products.data || [],
-    paymentLinks: links.data || [],
-    invoices: invoices.data || [],
-    locations: locations.data || [],
-    activity: activity.data || [],
-    customers: customers.data || []
+    products: canViewProducts ? products.data || [] : [],
+    paymentLinks: canViewLinks ? links.data || [] : [],
+    invoices: canViewInvoices ? invoices.data || [] : [],
+    locations: canViewLocations ? locations.data || [] : [],
+    activity: canViewActivity ? activity.data || [] : [],
+    customers: canViewCustomers ? customers.data || [] : []
   });
 }
 
 export async function POST(request: Request) {
   const context = await getBusinessContext(request);
   if (!context.ok) return context.error;
-  if (!hasBusinessPermission(context, "operations.manage")) return NextResponse.json({ error: "You do not have permission to create business resources." }, { status: 403 });
   try {
     const body = await request.json() as Record<string, unknown>;
     const type = clean(body.type, 30);
+    const permission = type === "product" ? "products.manage"
+      : type === "payment_link" ? "links.manage"
+      : type === "invoice" ? "invoices.manage"
+      : type === "location" ? "locations.manage"
+      : null;
+    if (!permission) return NextResponse.json({ error: "Choose a valid business resource type." }, { status: 400 });
+    if (!hasBusinessPermission(context, permission)) {
+      return NextResponse.json({ error: "You do not have permission to manage this resource." }, { status: 403 });
+    }
     if (type === "product") {
       const name = clean(body.name, 160);
       const pricePence = money(body.pricePence);
@@ -159,11 +187,18 @@ export async function POST(request: Request) {
 export async function PATCH(request: Request) {
   const context = await getBusinessContext(request);
   if (!context.ok) return context.error;
-  if (!hasBusinessPermission(context, "operations.manage")) return NextResponse.json({ error: "You do not have permission to update business resources." }, { status: 403 });
   try {
-    const body = await request.json() as { type?: unknown; id?: unknown; active?: unknown; makeDefault?: unknown };
+    const body = await request.json() as { type?: unknown; id?: unknown; active?: unknown; makeDefault?: unknown; fields?: Record<string, unknown> };
     const type = clean(body.type, 30);
     const id = clean(body.id, 80);
+    const permission = type === "product" ? "products.manage"
+      : type === "payment_link" ? "links.manage"
+      : type === "location" ? "locations.manage"
+      : null;
+    if (!permission) return NextResponse.json({ error: "Choose a supported business resource." }, { status: 400 });
+    if (!hasBusinessPermission(context, permission)) {
+      return NextResponse.json({ error: "You do not have permission to update this resource." }, { status: 403 });
+    }
     if (!id) return NextResponse.json({ error: "Choose an item to update." }, { status: 400 });
     const now = new Date().toISOString();
     if (type === "product" && typeof body.active === "boolean") {
@@ -197,6 +232,71 @@ export async function PATCH(request: Request) {
         if (error || !data) throw error || new Error("Location not found.");
         await audit(context, body.active ? "location.activated" : "location.paused", "location", id);
       }
+    } else if (type === "location" && body.fields && typeof body.fields === "object" && !Array.isArray(body.fields)) {
+      const fields = body.fields;
+      const updates: Record<string, unknown> = {};
+      const textFields: Array<[string, string, number]> = [
+        ["name", "name", 100],
+        ["addressLine1", "address_line_1", 160],
+        ["addressLine2", "address_line_2", 160],
+        ["city", "city", 100],
+        ["postcode", "postcode", 24],
+        ["phone", "phone", 40],
+        ["email", "email", 254]
+      ];
+      for (const [inputKey, column, max] of textFields) {
+        if (Object.prototype.hasOwnProperty.call(fields, inputKey)) {
+          const value = clean(fields[inputKey], max);
+          if (inputKey === "name" && value.length < 2) {
+            return NextResponse.json({ error: "Location name must contain at least two characters." }, { status: 400 });
+          }
+          if (inputKey === "email" && value && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(value)) {
+            return NextResponse.json({ error: "Enter a valid location email address." }, { status: 400 });
+          }
+          updates[column] = value || null;
+        }
+      }
+      if (Object.prototype.hasOwnProperty.call(fields, "timezone")) {
+        const timezone = clean(fields.timezone, 80);
+        try {
+          new Intl.DateTimeFormat("en-GB", { timeZone: timezone }).format(new Date());
+          updates.timezone = timezone;
+        } catch {
+          return NextResponse.json({ error: "Enter a valid time zone, such as Europe/London." }, { status: 400 });
+        }
+      }
+      if (Object.prototype.hasOwnProperty.call(fields, "openingHours")) {
+        const hours = fields.openingHours;
+        if (!hours || typeof hours !== "object" || Array.isArray(hours)) {
+          return NextResponse.json({ error: "Opening hours must be a day-by-day JSON object." }, { status: 400 });
+        }
+        const validDays = new Set(["monday","tuesday","wednesday","thursday","friday","saturday","sunday"]);
+        const timePattern = /^([01]\\d|2[0-3]):[0-5]\\d$/;
+        const normalized: Record<string, unknown> = {};
+        for (const [day, value] of Object.entries(hours as Record<string, unknown>)) {
+          if (!validDays.has(day) || !value || typeof value !== "object" || Array.isArray(value)) {
+            return NextResponse.json({ error: "Opening hours contain an invalid day or format." }, { status: 400 });
+          }
+          const entry = value as Record<string, unknown>;
+          if (entry.closed === true) {
+            normalized[day] = { closed: true };
+            continue;
+          }
+          const open = clean(entry.open, 5);
+          const close = clean(entry.close, 5);
+          if (!timePattern.test(open) || !timePattern.test(close) || open >= close) {
+            return NextResponse.json({ error: "Each open day needs valid opening and closing times." }, { status: 400 });
+          }
+          normalized[day] = { open, close, closed: false };
+        }
+        updates.opening_hours = normalized;
+      }
+      if (!Object.keys(updates).length) return NextResponse.json({ error: "There are no location details to update." }, { status: 400 });
+      updates.updated_at = now;
+      const { data, error } = await context.db.from("business_locations").update(updates)
+        .eq("id", id).eq("business_id", context.business.id).select("id").maybeSingle();
+      if (error || !data) throw error || new Error("Location not found.");
+      await audit(context, "location.updated", "location", id, { changedFields: Object.keys(updates).filter(key => key !== "updated_at") });
     } else {
       return NextResponse.json({ error: "Unsupported business resource update." }, { status: 400 });
     }
@@ -210,11 +310,18 @@ export async function PATCH(request: Request) {
 export async function DELETE(request: Request) {
   const context = await getBusinessContext(request);
   if (!context.ok) return context.error;
-  if (!hasBusinessPermission(context, "operations.manage")) return NextResponse.json({ error: "You do not have permission to remove business resources." }, { status: 403 });
   try {
     const url = new URL(request.url);
     const type = clean(url.searchParams.get("type"), 30);
     const id = clean(url.searchParams.get("id"), 80);
+    const permission = type === "product" ? "products.manage"
+      : type === "payment_link" ? "links.manage"
+      : type === "invoice" ? "invoices.manage"
+      : null;
+    if (!permission) return NextResponse.json({ error: "This resource cannot be removed here." }, { status: 400 });
+    if (!hasBusinessPermission(context, permission)) {
+      return NextResponse.json({ error: "You do not have permission to remove this resource." }, { status: 403 });
+    }
     if (!id) return NextResponse.json({ error: "Choose an item to remove." }, { status: 400 });
     let result;
     if (type === "product") result = await context.db.from("business_products").delete().eq("id", id).eq("business_id", context.business.id);
