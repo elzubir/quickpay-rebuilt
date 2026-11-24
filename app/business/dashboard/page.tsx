@@ -1939,7 +1939,7 @@ export default function BusinessDashboardPage() {
                       </div>
                       <div className="qp-staff-meta"><span>{person.location_name || "No location assigned"}</span><span>Joined {new Date(person.created_at).toLocaleDateString("en-GB")}</span><span>{person.last_active_at ? "Seen "+new Date(person.last_active_at).toLocaleDateString("en-GB") : "Not yet active"}</span></div>
                       <div className="qp-staff-card-actions">
-                        {person.qr?.active ? <button className="qp-secondary-button" onClick={()=>setQrPreview(person)}><QrCode size={15}/> QR code</button> : <span className="qp-muted-label">{person.role_system_key==="owner"?"Workspace owner":"No active QR"}</span>}
+                        {person.qr?.active ? <button className="qp-secondary-button" onClick={()=>setQrPreview({display_name:person.display_name,qr:person.qr,typeLabel:"INDIVIDUAL TEAM QR",description:"This payment destination is assigned to this member's membership in the selected business."})}><QrCode size={15}/> QR code</button> : <span className="qp-muted-label">{person.role_system_key==="owner"?"Workspace owner":"No active QR"}</span>}
                         {teamCapabilities.canManageMembers && person.role_system_key!=="owner" && !person.removed_at && <button className="qp-icon-button" type="button" onClick={()=>openStaffEditor(person)} aria-label={"Edit "+person.display_name} title="Edit member details"><Pencil size={15}/></button>}
                         {teamCapabilities.canManageMembers && person.role_system_key!=="owner" && !person.removed_at && <button className="qp-staff-toggle" disabled={busy} onClick={()=>void toggleStaff(person)}>{person.active?"Suspend":"Reactivate"}</button>}
                         {teamCapabilities.canManageMembers && person.role_system_key!=="owner" && !person.removed_at && <button className="qp-staff-remove" type="button" disabled={busy} onClick={()=>setRemovedStaffCandidate(person)}><Trash2 size={14}/> Remove</button>}
@@ -2309,10 +2309,10 @@ export default function BusinessDashboardPage() {
       {commandOpen && <div className="qp-command-backdrop" role="presentation" onClick={()=>setCommandOpen(false)}><section className="qp-command-palette" role="dialog" aria-modal="true" aria-label="Quick navigation" onClick={event=>event.stopPropagation()}>
         <div className="qp-command-input"><Search size={19}/><input ref={commandInputRef} value={commandQuery} onChange={event=>setCommandQuery(event.target.value)} placeholder="Where would you like to go?" aria-label="Search workspace sections"/><kbd>ESC</kbd></div>
         <div className="qp-command-results"><span className="qp-command-caption">WORKSPACE SECTIONS</span>
-          {tabs.filter(item=>`${item.label} ${item.id}`.toLowerCase().includes(commandQuery.trim().toLowerCase())).map(item=><button type="button" key={item.id} onClick={()=>{navigateTab(item.id);setCommandOpen(false);setQrPreview(null);}}>
+          {visibleTabs.filter(item=>`${item.label} ${item.id}`.toLowerCase().includes(commandQuery.trim().toLowerCase())).map(item=><button type="button" key={item.id} onClick={()=>{navigateTab(item.id);setCommandOpen(false);setQrPreview(null);}}>
             <span className="qp-command-result-icon"><item.icon size={17}/></span><strong>{item.label}</strong><small>{navGroups.find(group=>group.items.some(nav=>nav.id===item.id))?.label}</small><ArrowUpRight size={15}/>
           </button>)}
-          {!tabs.some(item=>`${item.label} ${item.id}`.toLowerCase().includes(commandQuery.trim().toLowerCase())) && <p className="qp-command-empty">No matching section. Try payments, team, products or reports.</p>}
+          {!visibleTabs.some(item=>`${item.label} ${item.id}`.toLowerCase().includes(commandQuery.trim().toLowerCase())) && <p className="qp-command-empty">No matching section. Try payments, team, products or reports.</p>}
         </div>
         <footer><span>TYPE TO FILTER</span><span><kbd>ESC</kbd> CLOSE</span><span><kbd>CTRL</kbd><kbd>K</kbd> OPEN</span></footer>
       </section></div>}
