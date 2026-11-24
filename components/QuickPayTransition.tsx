@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 
 function captionForPath(pathname: string) {
   if (pathname.startsWith("/pay") || pathname.startsWith("/link") || pathname.startsWith("/success")) {
@@ -16,7 +16,6 @@ function captionForPath(pathname: string) {
 
 export default function QuickPayTransition() {
   const router = useRouter();
-  const pathname = usePathname();
   const [active, setActive] = useState(false);
   const [caption, setCaption] = useState("Preparing QuickPay");
   const timeout = useRef<number | null>(null);
@@ -57,7 +56,7 @@ export default function QuickPayTransition() {
 
       if (destination.origin !== window.location.origin) return;
       if (
-        destination.pathname === pathname &&
+        destination.pathname === window.location.pathname &&
         destination.search === window.location.search &&
         destination.hash === window.location.hash
       ) return;
@@ -75,11 +74,13 @@ export default function QuickPayTransition() {
 
       navigationTimeout.current = window.setTimeout(() => {
         router.push(destination.pathname + destination.search + destination.hash);
+        navigationTimeout.current = null;
       }, 35);
 
       timeout.current = window.setTimeout(() => {
         setActive(false);
         busy.current = false;
+        timeout.current = null;
       }, 780);
     };
 
@@ -90,7 +91,7 @@ export default function QuickPayTransition() {
       if (navigationTimeout.current !== null) window.clearTimeout(navigationTimeout.current);
       busy.current = false;
     };
-  }, [pathname, router]);
+  }, [router]);
 
   if (!active) return null;
 

@@ -258,8 +258,8 @@
 .qp5-product-footnote>span svg{color:#078bd2}
 @keyframes qp5-copy-in{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
 @keyframes qp5-label-in{from{opacity:0;transform:translateX(-9px)}to{opacity:1;transform:translateX(0)}}
-@keyframes qp5-window-in{from{opacity:0;transform:translateY(22px) rotate(4deg) scale(.985)}to{opacity:1;transform:translateY(0) rotate(1.5deg) scale(1)}}
+@keyframes qp5-window-in{from{opacity:0;translate:0 22px;scale:.985}to{opacity:1;translate:0 0;scale:1}}
 @keyframes qp5-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
 @keyframes qp5-brand-pulse{0%,100%{box-shadow:0 0 0 5px rgba(8,175,234,.1)}50%{box-shadow:0 0 0 8px rgba(8,175,234,.04)}}
-@media(max-width:700px){.qp5-window{animation-name:qp5-mobile-window-in}@keyframes qp5-mobile-window-in{from{opacity:0;transform:translateY(18px) scale(.985)}to{opacity:1;transform:none}}.qp5-float{animation-duration:7s}}
+@media(max-width:700px){.qp5-window{animation-name:qp5-mobile-window-in}@keyframes qp5-mobile-window-in{from{opacity:0;translate:0 18px;scale:.985}to{opacity:1;translate:0 0;scale:1}}.qp5-float{animation-duration:7s}}
 @media(prefers-reduced-motion:reduce){.qp5-hero-copy,.qp5-visual-caption,.qp5-window,.qp5-float,.qp5-overline i{animation:none!important}.qp5-product-card,.qp5-bento-card,.qp5-flow-step,.qp5-header-actions a{transition:none!important}}
