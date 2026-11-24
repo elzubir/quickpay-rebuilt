@@ -250,7 +250,7 @@ export async function PATCH(request: Request) {
           if (inputKey === "name" && value.length < 2) {
             return NextResponse.json({ error: "Location name must contain at least two characters." }, { status: 400 });
           }
-          if (inputKey === "email" && value && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(value)) {
+          if (inputKey === "email" && value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
             return NextResponse.json({ error: "Enter a valid location email address." }, { status: 400 });
           }
           updates[column] = value || null;
@@ -271,7 +271,7 @@ export async function PATCH(request: Request) {
           return NextResponse.json({ error: "Opening hours must be a day-by-day JSON object." }, { status: 400 });
         }
         const validDays = new Set(["monday","tuesday","wednesday","thursday","friday","saturday","sunday"]);
-        const timePattern = /^([01]\\d|2[0-3]):[0-5]\\d$/;
+        const timePattern = /^([01]\d|2[0-3]):[0-5]\d$/;
         const normalized: Record<string, unknown> = {};
         for (const [day, value] of Object.entries(hours as Record<string, unknown>)) {
           if (!validDays.has(day) || !value || typeof value !== "object" || Array.isArray(value)) {
