@@ -1347,28 +1347,6 @@ export default function BusinessDashboardPage() {
       return matchesStatus && matchesQuery;
     });
   }, [staff, staffSearch, staffStatusFilter]);
-  useEffect(() => {
-    if (!session?.access_token || !business?.id || !can("qr.view")) {
-      setQrAnalytics(null);
-      return;
-    }
-    let cancelled = false;
-    const loadQrAnalytics = async () => {
-      try {
-        const response = await fetch("/api/businesses/qr-analytics", {
-          headers: requestHeaders(session.access_token, business.id),
-          cache: "no-store"
-        });
-        const data = await response.json();
-        if (!cancelled && response.ok) setQrAnalytics(data);
-      } catch {
-        if (!cancelled) setQrAnalytics(null);
-      }
-    };
-    void loadQrAnalytics();
-    return () => { cancelled = true; };
-  }, [session?.access_token, business?.id, can, requestHeaders]);
-
   const primaryLocation = overview?.metrics.locations.find(location => location.is_default) || overview?.metrics.locations[0] || null;
   const setupChecks = [
     { label: "Business details", done: Boolean(business?.legal_name && business?.business_type && business?.industry) },
@@ -1390,6 +1368,28 @@ export default function BusinessDashboardPage() {
     }) }))
     .filter(group => group.items.length > 0);
   const visibleTabs = visibleNavGroups.flatMap(group => group.items);
+
+  useEffect(() => {
+    if (!session?.access_token || !business?.id || !can("qr.view")) {
+      setQrAnalytics(null);
+      return;
+    }
+    let cancelled = false;
+    const loadQrAnalytics = async () => {
+      try {
+        const response = await fetch("/api/businesses/qr-analytics", {
+          headers: requestHeaders(session.access_token, business.id),
+          cache: "no-store"
+        });
+        const data = await response.json();
+        if (!cancelled && response.ok) setQrAnalytics(data);
+      } catch {
+        if (!cancelled) setQrAnalytics(null);
+      }
+    };
+    void loadQrAnalytics();
+    return () => { cancelled = true; };
+  }, [session?.access_token, business?.id, can, requestHeaders]);
 
   useEffect(() => {
     if (!business) return;
