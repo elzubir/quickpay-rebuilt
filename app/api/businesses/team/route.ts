@@ -27,7 +27,7 @@ export async function GET(request: Request) {
       .select("id,active,removed_at,business_location_id,created_at,role")
       .eq("business_id", context.business.id),
     context.db.from("business_locations").select("id,name,active").eq("business_id", context.business.id),
-    context.db.from("staff_qr_codes").select("staff_id,public_token,active,created_at").eq("business_id", context.business.id)
+    context.db.from("business_qr_codes").select("id,membership_id,qr_type,business_location_id,public_token,active,created_at").eq("business_id", context.business.id).eq("qr_type", "member")
   ]);
   if (memberError || profileError || rolesError || staffError || locationError || qrError) {
     return NextResponse.json({ error: "Unable to load the organisation team directory." }, { status: 500 });
@@ -37,7 +37,7 @@ export async function GET(request: Request) {
   const profileByMembership = new Map((profiles || []).map(profile => [profile.membership_id, profile]));
   const staffById = new Map((staffProfiles || []).map(profile => [profile.id, profile]));
   const locationById = new Map((locations || []).map(location => [location.id, location]));
-  const qrByStaff = new Map((qrCodes || []).map(qr => [qr.staff_id, qr]));
+  const qrByMembership = new Map((qrCodes || []).map(qr => [qr.membership_id, qr]));
 
   let visible = memberships || [];
   if (context.membership.role_system_key === "collector") {
@@ -50,7 +50,7 @@ export async function GET(request: Request) {
       const role = member.role_id ? roleById.get(member.role_id) : null;
       const legacy = profile?.legacy_staff_profile_id ? staffById.get(profile.legacy_staff_profile_id) : staffById.get(member.user_id);
       const locationId = profile?.business_location_id || legacy?.business_location_id || null;
-      const qr = profile?.legacy_staff_profile_id ? qrByStaff.get(profile.legacy_staff_profile_id) : qrByStaff.get(member.user_id);
+      const qr = qrByMembership.get(member.id);
       return {
         id: member.user_id,
         membership_id: member.id,
@@ -69,7 +69,14 @@ export async function GET(request: Request) {
         location_name: locationId ? locationById.get(locationId)?.name || null : null,
         removed_at: member.removed_at || legacy?.removed_at || null,
         suspended_at: member.suspended_at || null,
-        qr: qr || null
+        qr: qr ? {
+          id: qr.id,
+          qr_type: qr.qr_type,
+          business_location_id: qr.business_location_id,
+          public_token: qr.public_token,
+          active: qr.active,
+          created_at: qr.created_at
+        } : null
       };
     })
   });
