@@ -1,92 +1,24 @@
-/* QUICKPAY MOTION SYSTEM — the next screen is already underneath each transition. */
-.qp-motion-overlay{position:fixed;inset:0;z-index:9999;overflow:hidden;pointer-events:none;isolation:isolate}
-.qp-motion-overlay *{box-sizing:border-box}
-.qp-motion-caption{position:absolute;z-index:12;left:50%;bottom:34px;display:grid;justify-items:center;gap:7px;width:min(90vw,560px);opacity:0;transform:translate(-50%,14px);animation:qpm-caption .42s ease .13s both;color:#17353a;text-align:center}
-.qp-motion-caption b{color:#668178;font-size:7px;font-weight:900;letter-spacing:2px}
-.qp-motion-caption strong{font:600 clamp(16px,2.1vw,23px)/1.2 "Space Grotesk",sans-serif;letter-spacing:-.5px}
-
-/* 01 / TEAR — two ragged sheets split apart and physically peel away to reveal the new page underneath. */
-.qp-motion-overlay--tear{background:transparent}
-.qp-motion-underpage{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,#c8f36d20,transparent 48%);opacity:0;animation:qpm-underpage .95s ease both}
-.qp-motion-paper{position:absolute;left:-1%;width:102%;height:54%;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:0 clamp(24px,6vw,92px);overflow:hidden;background:linear-gradient(135deg,#fffefa 0%,#f4f5ed 52%,#e6eee5 100%);box-shadow:0 22px 65px #102b3035;will-change:transform;backface-visibility:hidden}
-.qp-motion-paper:before{content:"";position:absolute;inset:0;opacity:.17;background-image:radial-gradient(#82938a .6px,transparent .8px);background-size:5px 5px;mix-blend-mode:multiply}
-.qp-motion-paper:after{content:"";position:absolute;inset:0;opacity:.45;background:linear-gradient(105deg,transparent 8%,#fff 43%,transparent 66%);pointer-events:none}
-.qp-motion-paper span,.qp-motion-paper b{position:relative;z-index:1;color:#819389;font-size:7px;font-weight:900;letter-spacing:1.9px}
-.qp-motion-paper b{color:#315a4b;font:600 clamp(17px,2vw,23px) "Space Grotesk",sans-serif;letter-spacing:-.6px}
-.qp-motion-paper--top{top:-1%;align-items:flex-end;padding-bottom:28px;clip-path:polygon(0 0,100% 0,100% 90%,98% 96%,95% 91%,92% 100%,88% 92%,84% 98%,80% 91%,76% 100%,72% 92%,68% 98%,63% 90%,58% 99%,53% 91%,48% 100%,43% 92%,38% 98%,33% 90%,28% 100%,23% 92%,18% 98%,13% 90%,9% 97%,4% 91%,0 96%);animation:qpm-paper-up 1.08s cubic-bezier(.16,.82,.21,1) both}
-.qp-motion-paper--bottom{bottom:-1%;align-items:flex-start;padding-top:28px;clip-path:polygon(0 4%,4% 0,10% 7%,16% 0,22% 8%,28% 0,34% 6%,40% 0,46% 8%,52% 0,58% 7%,64% 0,70% 8%,76% 0,82% 6%,88% 0,94% 7%,100% 0,100% 100%,0 100%);animation:qpm-paper-down 1.08s cubic-bezier(.16,.82,.21,1) both}
-.qp-motion-paper--bottom span{align-self:flex-start}.qp-motion-paper--bottom b{align-self:flex-start}
-.qp-motion-tear-seam{position:absolute;z-index:6;left:-3%;right:-3%;top:49.5%;height:14px;background:linear-gradient(180deg,#fffefa,#c4d3c4 44%,#fff 58%,transparent);clip-path:polygon(0 38%,4% 5%,9% 52%,14% 15%,20% 64%,26% 11%,32% 52%,38% 4%,45% 64%,51% 13%,57% 58%,63% 4%,70% 65%,76% 12%,82% 56%,88% 7%,94% 62%,100% 15%,100% 100%,0 100%);filter:drop-shadow(0 2px 5px #102d2c38);animation:qpm-seam-flash .64s ease both}
-.qp-motion-tear-fibres{position:absolute;z-index:7;left:0;top:47.5%;width:100%;height:9%;overflow:visible;pointer-events:none}
-.qp-motion-tear-fibres path{fill:none;stroke:#eff8ed;stroke-width:2;stroke-dasharray:5 11;filter:drop-shadow(0 0 2px #315b4d);opacity:0;animation:qpm-fibres .45s ease both}
-.qp-motion-fragments{position:absolute;inset:0;z-index:8}
-.qp-motion-fragments i{position:absolute;top:49%;left:var(--x,50%);width:var(--w,8px);height:var(--h,20px);background:linear-gradient(135deg,#fffefa,#b8c9b9);clip-path:polygon(12% 0,100% 18%,72% 100%,0 79%);opacity:0;filter:drop-shadow(0 2px 3px #173d3320);animation:qpm-fragment .82s ease-out .08s both}
-.qp-motion-fragments i:nth-child(1){--x:7%;--rotate:22deg;--w:8px;--h:23px}.qp-motion-fragments i:nth-child(2){--x:19%;--rotate:-31deg;--w:5px;--h:16px;animation-delay:.12s}.qp-motion-fragments i:nth-child(3){--x:33%;--rotate:40deg;--w:10px;--h:26px;animation-delay:.04s}.qp-motion-fragments i:nth-child(4){--x:48%;--rotate:-24deg;--w:6px;--h:18px;animation-delay:.14s}.qp-motion-fragments i:nth-child(5){--x:64%;--rotate:31deg;--w:9px;--h:24px;animation-delay:.07s}.qp-motion-fragments i:nth-child(6){--x:77%;--rotate:-38deg;--w:5px;--h:17px;animation-delay:.17s}.qp-motion-fragments i:nth-child(7){--x:88%;--rotate:15deg;--w:7px;--h:22px;animation-delay:.11s}.qp-motion-fragments i:nth-child(8){--x:95%;--rotate:-18deg;--w:4px;--h:14px;animation-delay:.15s}.qp-motion-fragments i:nth-child(9){--x:42%;--rotate:17deg;--w:4px;--h:13px;animation-delay:.09s}
-
-/* 02 / TIDE — a broad, layered wave washes across the destination and recedes. */
-.qp-motion-overlay--tide{background:transparent}
-.qp-motion-tide-backdrop{position:absolute;inset:0;background:linear-gradient(180deg,#c9f2e3 0%,#3ca98c 48%,#123c43 100%);opacity:0;animation:qpm-tide-backdrop 1.08s ease both}
-.qp-motion-tide-wave{position:absolute;left:0;top:0;width:100%;height:100%;filter:drop-shadow(0 -12px 22px #123b4330);transform:translateY(112%);animation:qpm-wave-surge 1.14s cubic-bezier(.17,.83,.24,1) both}
-.qp-motion-tide-copy{position:absolute;z-index:3;left:50%;top:50%;display:grid;justify-items:center;gap:9px;width:min(88vw,390px);padding:20px 23px;border:1px solid #ffffff62;border-radius:14px;background:#12373be8;color:#eaf8ef;box-shadow:0 24px 70px #0b2b2b4a;opacity:0;transform:translate(-50%,-38%);animation:qpm-tide-copy .62s ease .16s both}
-.qp-motion-tide-copy svg{color:#c8f36d}.qp-motion-tide-copy span{color:#a8d7c5;font-size:6px;font-weight:900;letter-spacing:1.8px}.qp-motion-tide-copy strong{font:600 17px/1.2 "Space Grotesk",sans-serif;letter-spacing:-.35px;text-align:center}
-.qp-motion-tide-spray{position:absolute;inset:0;z-index:4;overflow:hidden}
-.qp-motion-tide-spray i{position:absolute;bottom:var(--bottom,18%);left:var(--x,50%);width:var(--size,4px);height:var(--size,4px);border-radius:50%;background:#eafff3;opacity:0;filter:drop-shadow(0 0 5px #fff);animation:qpm-spray .82s ease-out both}
-.qp-motion-tide-spray i:nth-child(1){--x:5%;--bottom:18%;--size:4px;animation-delay:.12s}.qp-motion-tide-spray i:nth-child(2){--x:18%;--bottom:23%;--size:6px;animation-delay:.18s}.qp-motion-tide-spray i:nth-child(3){--x:33%;--bottom:19%;--size:3px;animation-delay:.08s}.qp-motion-tide-spray i:nth-child(4){--x:47%;--bottom:22%;--size:5px;animation-delay:.22s}.qp-motion-tide-spray i:nth-child(5){--x:61%;--bottom:17%;--size:4px;animation-delay:.14s}.qp-motion-tide-spray i:nth-child(6){--x:74%;--bottom:21%;--size:6px;animation-delay:.2s}.qp-motion-tide-spray i:nth-child(7){--x:86%;--bottom:18%;--size:4px;animation-delay:.11s}.qp-motion-tide-spray i:nth-child(8){--x:95%;--bottom:23%;--size:5px;animation-delay:.19s}.qp-motion-tide-spray i:nth-child(9){--x:26%;--bottom:28%;--size:3px;animation-delay:.25s}.qp-motion-tide-spray i:nth-child(10){--x:79%;--bottom:27%;--size:3px;animation-delay:.17s}
-.qp-motion-tide-foam{position:absolute;left:-10%;right:-10%;top:52%;height:4px;background:linear-gradient(90deg,transparent,#f0fff6,#a7e9d1,#fff,transparent);filter:blur(3px);transform:scaleX(.15);opacity:0;animation:qpm-foam .9s ease-out both}
-
-/* 03 / RUSH — a payment card makes a quick contactless pass over the reader. */
-.qp-motion-overlay--rush{background:linear-gradient(115deg,#102d33f5,#173f3bec 52%,#0d262ef0)}
-.qp-motion-rush-glow{position:absolute;inset:-30%;background:radial-gradient(ellipse at 55% 50%,#c8f36d5c 0%,#5bbd9b24 25%,transparent 58%);animation:qpm-rush-glow 1s ease-out both}
-.qp-motion-speedlines{position:absolute;inset:0;overflow:hidden}
-.qp-motion-speedlines i{position:absolute;left:-35%;top:var(--y,50%);width:var(--line,34vw);height:1px;background:linear-gradient(90deg,transparent,#dbfff0bd,transparent);transform:skewY(-9deg);opacity:0;animation:qpm-speedline .88s cubic-bezier(.16,.82,.21,1) both}
-.qp-motion-speedlines i:nth-child(1){--y:21%;--line:34vw;animation-delay:.02s}.qp-motion-speedlines i:nth-child(2){--y:32%;--line:22vw;animation-delay:.09s}.qp-motion-speedlines i:nth-child(3){--y:43%;--line:45vw;animation-delay:.13s}.qp-motion-speedlines i:nth-child(4){--y:57%;--line:28vw;animation-delay:.04s}.qp-motion-speedlines i:nth-child(5){--y:67%;--line:42vw;animation-delay:.17s}.qp-motion-speedlines i:nth-child(6){--y:78%;--line:19vw;animation-delay:.08s}.qp-motion-speedlines i:nth-child(7){--y:87%;--line:36vw;animation-delay:.21s}.qp-motion-speedlines i:nth-child(8){--y:13%;--line:26vw;animation-delay:.15s}.qp-motion-speedlines i:nth-child(9){--y:50%;--line:50vw;animation-delay:.06s}.qp-motion-speedlines i:nth-child(10){--y:25%;--line:48vw;animation-delay:.22s}.qp-motion-speedlines i:nth-child(11){--y:91%;--line:29vw;animation-delay:.12s}
-.qp-motion-pos-terminal{position:absolute;z-index:2;top:50%;left:55%;width:112px;height:158px;padding:12px 10px;border:1px solid #b6d2c5;border-radius:14px;background:linear-gradient(145deg,#f8fff4,#d8e9df);color:#214a3d;box-shadow:0 22px 60px #071b1e5c;transform:translate(-50%,-50%) rotate(5deg);animation:qpm-terminal-arrive .9s cubic-bezier(.17,.82,.22,1) both}
-.qp-motion-pos-screen{height:61px;display:grid;place-items:center;gap:2px;border-radius:7px;background:#183f3e;color:#c8f36d}
-.qp-motion-pos-screen span{font-size:6px;font-weight:900;letter-spacing:1.1px}
-.qp-motion-pos-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:10px 8px 0}
-.qp-motion-pos-pad i{height:7px;border-radius:3px;background:#bfd6c8}
-.qp-motion-pos-terminal>small{display:block;margin-top:8px;color:#678476;text-align:center;font-size:5px;font-weight:900;letter-spacing:1px}
-.qp-motion-payment-card{position:absolute;z-index:4;top:50%;left:-34%;width:226px;height:140px;padding:16px;border:1px solid #ffffff75;border-radius:15px;background:linear-gradient(135deg,#fffef7,#e1f1e7 58%,#b9d6c9);color:#193c3b;box-shadow:0 22px 65px #05181d65;transform:translateY(-50%) rotate(-8deg);animation:qpm-payment-fly 1.05s cubic-bezier(.17,.82,.22,1) both}
-.qp-motion-payment-chip{display:flex;align-items:center;gap:7px;color:#547b6b;font-size:7px;font-weight:900;letter-spacing:1.6px}
-.qp-motion-payment-mark{position:absolute;right:15px;top:46px;color:#5b9d80;opacity:.9}
-.qp-motion-payment-card>strong{position:absolute;left:16px;bottom:23px;font:600 19px "Space Grotesk",sans-serif;letter-spacing:-.7px}
-.qp-motion-payment-card>small{position:absolute;left:17px;bottom:11px;color:#638174;font-size:6px;font-weight:900;letter-spacing:1.2px}
-.qp-motion-contactless-rings{position:absolute;z-index:3;top:50%;left:55%;width:20px;height:20px;transform:translate(-50%,-50%)}
-.qp-motion-contactless-rings i{position:absolute;inset:0;border:1px solid #c8f36d;border-radius:50%;opacity:0;animation:qpm-contactless .92s ease-out .18s both}
-.qp-motion-contactless-rings i:nth-child(2){animation-delay:.28s}.qp-motion-contactless-rings i:nth-child(3){animation-delay:.38s}
-.qp-motion-receipt{position:absolute;z-index:3;left:63%;top:67%;display:flex;align-items:center;gap:7px;padding:8px 10px;border:1px solid #ffffff34;border-radius:6px;background:#f6fff0;color:#2b664b;box-shadow:0 12px 32px #071b1d45;opacity:0;transform:translateY(15px) rotate(4deg);animation:qpm-receipt .62s ease .49s both}
-.qp-motion-receipt span{font-size:6px;font-weight:900;letter-spacing:1px}.qp-motion-receipt b{padding:3px 5px;border-radius:4px;background:#e3f3d9;color:#4b8e5d;font-size:5px;letter-spacing:.8px}
-.qp-motion-caption--light{color:#f4fff7}.qp-motion-caption--light b{color:#b5d8c6}
-
-/* Timings keep the effect expressive without holding up the next page. */
-@keyframes qpm-paper-up{0%{transform:translateY(0) rotate(0) rotateX(0)}10%{transform:translateY(0) rotate(-.35deg)}100%{transform:translateY(-115%) rotate(-2deg) rotateX(15deg)}}
-@keyframes qpm-paper-down{0%{transform:translateY(0) rotate(0) rotateX(0)}10%{transform:translateY(0) rotate(.3deg)}100%{transform:translateY(115%) rotate(2deg) rotateX(-15deg)}}
-@keyframes qpm-underpage{0%{opacity:0}28%{opacity:.8}100%{opacity:0}}
-@keyframes qpm-seam-flash{0%{opacity:0;transform:scaleX(.1)}24%{opacity:1;transform:scaleX(1)}100%{opacity:0;transform:scaleX(.8)}}
-@keyframes qpm-fibres{0%{opacity:0;stroke-dashoffset:70}30%{opacity:1}100%{opacity:0;stroke-dashoffset:0}}
-@keyframes qpm-fragment{0%{opacity:0;transform:translateY(-4px) rotate(0)}17%{opacity:1}100%{opacity:0;transform:translateY(var(--fall,48px)) rotate(var(--rotate,20deg))}}
-@keyframes qpm-tide-backdrop{0%{opacity:0}18%{opacity:.54}68%{opacity:.48}100%{opacity:0}}
-@keyframes qpm-wave-surge{0%{transform:translateY(112%) scaleY(.82)}38%{transform:translateY(-6%) scaleY(1)}55%{transform:translateY(-2%) scaleY(1.04)}100%{transform:translateY(-118%) scaleY(1.08)}}
-@keyframes qpm-tide-copy{0%{opacity:0;transform:translate(-50%,-38%)}22%{opacity:1;transform:translate(-50%,-50%)}74%{opacity:1;transform:translate(-50%,-50%)}100%{opacity:0;transform:translate(-50%,-65%)}}
-@keyframes qpm-spray{0%{opacity:0;transform:translateY(20px) scale(.5)}24%{opacity:1}100%{opacity:0;transform:translateY(-100px) scale(1.7)}}
-@keyframes qpm-foam{0%{opacity:0;transform:scaleX(.12)}34%{opacity:1;transform:scaleX(1)}100%{opacity:0;transform:scaleX(1.3)}}
-@keyframes qpm-rush-glow{0%{opacity:0;transform:scale(.65)}45%{opacity:1}100%{opacity:.16;transform:scale(1.15)}}
-@keyframes qpm-speedline{0%{opacity:0;transform:translateX(0) skewY(-9deg)}24%{opacity:.9}100%{opacity:0;transform:translateX(180vw) skewY(-9deg)}}
-@keyframes qpm-terminal-arrive{0%{opacity:0;transform:translate(-50%,-44%) scale(.84) rotate(12deg)}25%{opacity:1}100%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(5deg)}}
-@keyframes qpm-payment-fly{0%{left:-34%;opacity:0;transform:translateY(-50%) rotate(-12deg) scale(.78)}15%{opacity:1}46%{left:43%;transform:translateY(-50%) rotate(2deg) scale(1)}58%{left:48%;transform:translateY(-50%) rotate(0) scale(.94)}100%{left:118%;opacity:0;transform:translateY(-50%) rotate(9deg) scale(.82)}}
-@keyframes qpm-contactless{0%{opacity:0;transform:scale(.2)}25%{opacity:.82}100%{opacity:0;transform:scale(18)}}
-@keyframes qpm-receipt{0%{opacity:0;transform:translateY(15px) rotate(4deg)}35%{opacity:1;transform:translateY(0) rotate(2deg)}100%{opacity:0;transform:translateY(-12px) rotate(0)}}
-@keyframes qpm-caption{to{opacity:1;transform:translate(-50%,0)}}
-
-@media(max-width:600px){
-  .qp-motion-caption{bottom:20px}
-  .qp-motion-tide-copy{padding:16px}
-  .qp-motion-tide-copy strong{font-size:15px}
-  .qp-motion-payment-card{width:190px;height:120px;padding:13px}
-  .qp-motion-payment-card>strong{left:13px;bottom:22px;font-size:16px}
-  .qp-motion-payment-card>small{left:13px}
-  .qp-motion-pos-terminal{left:58%;width:95px;height:142px}
-  .qp-motion-receipt{left:61%;top:68%}
-  .qp-motion-paper b{font-size:15px}
-}
-@media(prefers-reduced-motion:reduce){.qp-motion-overlay{display:none!important}}
+/* QUICKPAY — logo-led page transition in the official blue / cyan / yellow identity. */
+.qpt-overlay{position:fixed;z-index:99999;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;overflow:hidden;isolation:isolate;pointer-events:none;background:rgba(248,251,255,.94);-webkit-backdrop-filter:blur(18px) saturate(135%);backdrop-filter:blur(18px) saturate(135%);animation:qpt-overlay-in .72s cubic-bezier(.2,.75,.25,1) both}
+.qpt-overlay:before{content:"";position:absolute;inset:-20%;z-index:-2;background:radial-gradient(circle at 50% 45%,rgba(0,174,239,.16),transparent 25%),radial-gradient(circle at 48% 54%,rgba(13,81,202,.12),transparent 43%),radial-gradient(circle at 64% 42%,rgba(255,188,36,.09),transparent 20%);animation:qpt-glow-drift 1.8s ease-in-out both}
+.qpt-overlay:after{content:"";position:absolute;inset:0;z-index:-1;opacity:.23;background-image:linear-gradient(rgba(15,100,190,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(15,100,190,.07) 1px,transparent 1px);background-size:48px 48px;mask-image:radial-gradient(ellipse at center,#000 0%,transparent 72%)}
+.qpt-orbit{position:absolute;width:min(76vw,430px);aspect-ratio:1;border:1px solid rgba(0,136,225,.17);border-radius:50%;animation:qpt-orbit-spin 10s linear infinite}
+.qpt-orbit:before,.qpt-orbit:after{content:"";position:absolute;inset:9%;border:1px dashed rgba(0,174,239,.24);border-radius:50%}
+.qpt-orbit:after{inset:19%;border-style:solid;border-color:rgba(9,80,196,.12);animation:qpt-orbit-breathe 2.4s ease-in-out infinite}
+.qpt-orbit i{position:absolute;top:50%;left:-4px;width:8px;height:8px;border-radius:50%;background:#08aef0;box-shadow:0 0 0 6px rgba(8,174,240,.11),0 0 18px rgba(8,174,240,.36)}
+.qpt-orbit i:nth-child(2){top:17%;left:79%;width:6px;height:6px;background:#ffb91e;box-shadow:0 0 0 5px rgba(255,185,30,.13),0 0 16px rgba(255,185,30,.35)}
+.qpt-orbit i:nth-child(3){top:82%;left:14%;width:5px;height:5px;background:#1554ce;box-shadow:0 0 0 5px rgba(21,84,206,.12)}
+.qpt-brand{position:relative;z-index:2;display:block;width:min(62vw,220px);animation:qpt-logo-arrive .72s cubic-bezier(.18,.84,.22,1) both}
+.qpt-brand img{display:block;width:100%;height:auto;filter:drop-shadow(0 16px 25px rgba(11,74,159,.16))}
+.qpt-caption{position:relative;z-index:2;margin:0;color:#35506c;font:600 12px/1.4 "DM Sans",Arial,sans-serif;letter-spacing:.15px;animation:qpt-caption-in .42s ease .12s both}
+.qpt-progress{position:relative;z-index:2;width:min(34vw,116px);height:3px;overflow:hidden;border-radius:99px;background:rgba(10,91,190,.12)}
+.qpt-progress span{display:block;width:100%;height:100%;border-radius:inherit;transform:scaleX(0);transform-origin:left center;background:linear-gradient(90deg,#0755c7,#00b5ef 76%,#ffba25);animation:qpt-progress-run .76s cubic-bezier(.34,.05,.34,1) both}
+@keyframes qpt-overlay-in{from{opacity:0}to{opacity:1}}
+@keyframes qpt-logo-arrive{0%{opacity:0;transform:translateY(16px) scale(.78) rotate(-3deg)}62%{opacity:1;transform:translateY(-3px) scale(1.035) rotate(.8deg)}100%{opacity:1;transform:translateY(0) scale(1) rotate(0)}}
+@keyframes qpt-caption-in{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@keyframes qpt-progress-run{0%{transform:scaleX(0)}100%{transform:scaleX(1)}}
+@keyframes qpt-orbit-spin{to{transform:rotate(360deg)}}
+@keyframes qpt-orbit-breathe{0%,100%{transform:scale(.97);opacity:.55}50%{transform:scale(1.035);opacity:1}}
+@keyframes qpt-glow-drift{0%{opacity:.3;transform:scale(.9) rotate(-8deg)}55%{opacity:1;transform:scale(1.03) rotate(2deg)}100%{opacity:.7;transform:scale(1.08) rotate(4deg)}}
+@media(max-width:600px){.qpt-overlay{gap:14px}.qpt-orbit{width:min(84vw,350px)}.qpt-brand{width:min(68vw,190px)}.qpt-caption{font-size:11px}}
+@media(prefers-reduced-motion:reduce){.qpt-overlay{display:none!important;animation:none!important}.qpt-overlay *, .qpt-overlay:before,.qpt-overlay:after{animation:none!important}}

@@ -11,3 +11,18 @@ h1,h2,h3,h4,h5,h6{font-family:var(--quickpay-display);color:var(--quickpay-ink);
 .qp-primary-button,.qp-submit-button,.qpa-submit-button{border-color:var(--quickpay-blue)!important;background:var(--quickpay-blue)!important;color:#fff!important;box-shadow:0 8px 20px #405CF52B!important}
 .qp-primary-button:hover:not(:disabled),.qp-submit-button:hover:not(:disabled),.qpa-submit-button:hover:not(:disabled){border-color:var(--quickpay-blue-strong)!important;background:var(--quickpay-blue-strong)!important}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+
+/* Official QuickPay logo — shared across navigation, footer and mobile preview. */
+.qp-brand-lockup{--qp-brand-logo-width:96px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;max-width:100%;line-height:0;text-decoration:none;vertical-align:middle;border-radius:10px;transition:transform .24s cubic-bezier(.2,.8,.2,1),box-shadow .24s ease}
+.qp-brand-logo-image{display:block;width:var(--qp-brand-logo-width);max-width:100%;height:auto;object-fit:contain;filter:drop-shadow(0 5px 10px rgba(7,82,188,.12));transform:translateZ(0);transition:filter .24s ease,transform .24s cubic-bezier(.2,.8,.2,1)}
+.qp-brand-lockup:hover .qp-brand-logo-image{transform:translateY(-2px) scale(1.025);filter:drop-shadow(0 9px 15px rgba(7,82,188,.2))}
+.qp-brand-lockup:focus-visible{outline:3px solid #08aef0;outline-offset:5px}
+.qp-brand-lockup.is-inverted{padding:5px 8px;background:#fff;border-radius:10px}
+.qp-brand-lockup.is-compact{--qp-brand-logo-width:54px}
+.qp5-header .qp-brand-lockup{--qp-brand-logo-width:91px}
+.qp5-footer .qp-brand-lockup{--qp-brand-logo-width:98px}
+.qp5-phone .qp-brand-lockup{--qp-brand-logo-width:49px}
+.qpi-nav .qp-brand-lockup{--qp-brand-logo-width:91px}
+.qpi-nav .qp-brand-logo-image{filter:drop-shadow(0 4px 8px rgba(7,82,188,.1))}
+@media(max-width:700px){.qp5-header .qp-brand-lockup{--qp-brand-logo-width:74px}.qp5-footer .qp-brand-lockup{--qp-brand-logo-width:92px}}

@@ -1,6 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect x="2" y="2" width="60" height="60" rx="19" fill="#176b58"/>
-  <circle cx="28" cy="28" r="16" fill="none" stroke="#fff" stroke-width="5.5"/>
-  <path d="M39 39 53 53" fill="none" stroke="#ff805c" stroke-width="6.5" stroke-linecap="round"/>
-  <path d="M42 12h10v10" fill="none" stroke="#ff805c" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <defs>
+    <linearGradient id="quickpayBlue" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#08b4ef"/>
+      <stop offset="1" stop-color="#0752c7"/>
+    </linearGradient>
+  </defs>
+  <path d="M48.5 13.2A25 25 0 1 0 48 48.2" fill="none" stroke="url(#quickpayBlue)" stroke-width="7.5" stroke-linecap="round"/>
+  <path d="M45 45 59 59" fill="none" stroke="url(#quickpayBlue)" stroke-width="7.5" stroke-linecap="round"/>
+  <path d="M5 22h14M2 32h14M8 42h11" fill="none" stroke="#08a8ea" stroke-width="5.5" stroke-linecap="round"/>
+  <g transform="rotate(-13 34 32)">
+    <rect x="19" y="22" width="30" height="20" rx="4" fill="#0752c7"/>
+    <path d="M20.5 28h27" stroke="#fff" stroke-width="4"/>
+    <rect x="39" y="32" width="7" height="5" rx="1.5" fill="#ffba20"/>
+  </g>
 </svg>

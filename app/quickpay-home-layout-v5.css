@@ -172,3 +172,94 @@
  .qp5-header-actions>a:first-child,.qp5-header-actions .qp5-start{min-height:38px!important;padding:0 12px!important;font-size:10px!important}
 }
 @media(prefers-reduced-motion:reduce){.qp5-header-actions>a{transition:none!important}}
+
+
+/* QUICKPAY BRAND REFRESH — cobalt, bright cyan and a precise yellow accent. */
+.qp5{--qp5-blue:#0756c7;--qp5-cyan:#08afea;--qp5-navy:#071e45;--qp5-yellow:#ffbc25}
+.qp5-header{position:sticky;top:0;z-index:80;background:rgba(249,251,255,.92);-webkit-backdrop-filter:blur(16px) saturate(145%);backdrop-filter:blur(16px) saturate(145%);border-bottom-color:#e2eaf3}
+.qp5-header nav a,.qp5-header-actions>a:first-child,.qp5-footer a{transition:color .2s ease,opacity .2s ease}
+.qp5-header nav a:hover,.qp5-footer a:hover{color:#078bdc}
+.qp5-header-actions>a:first-child{display:inline-flex!important;min-height:42px;align-items:center;padding:0 18px;border:1px solid #d6e4f4;border-radius:999px;color:#174d91;font-size:11px;font-weight:800;background:#fff;transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease,color .22s ease!important}
+.qp5-header-actions>a:first-child:hover{transform:translateY(-2px);border-color:#9bcdf5;box-shadow:0 9px 20px rgba(10,83,177,.11);color:#0756c7}
+.qp5-header-actions .qp5-start{min-height:42px;border:1px solid #0756c7!important;border-radius:999px!important;color:#fff!important;background:linear-gradient(108deg,#0756c7,#08afea)!important;box-shadow:0 9px 22px rgba(7,86,199,.2);transition:transform .22s ease,box-shadow .22s ease,filter .22s ease!important}
+.qp5-header-actions .qp5-start:hover,.qp5-primary:hover{transform:translateY(-3px);box-shadow:0 14px 28px rgba(7,86,199,.24);filter:saturate(1.1)}
+.qp5-overline{color:#1767b8}
+.qp5-overline i{background:linear-gradient(130deg,#0756c7,#08afea);box-shadow:0 0 0 5px rgba(8,175,234,.12);animation:qp5-brand-pulse 2.8s ease-in-out infinite}
+.qp5-hero h1 em,.qp5-product-heading h2 em,.qp5-flow-head h2 em,.qp5-workspace-head h2 em,.qp5-roadmap-copy h2 em{background:linear-gradient(96deg,#0756c7 4%,#08afea 92%);background-clip:text;-webkit-background-clip:text;color:transparent}
+.qp5-primary{border:1px solid #0756c7;background:linear-gradient(108deg,#0756c7,#08afea);box-shadow:0 10px 24px rgba(7,86,199,.18);transition:transform .24s ease,box-shadow .24s ease,filter .24s ease}
+.qp5-strip{background:linear-gradient(112deg,#071e45,#0b438b 72%,#087dbb)}
+.qp5-strip b{color:#42d1f4}
+.qp5-window{border-color:#dce8f5;box-shadow:0 35px 82px rgba(10,49,104,.16);transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s ease}
+.qp5-window:hover{transform:rotate(0deg) translateY(-5px);box-shadow:0 42px 90px rgba(10,49,104,.22)}
+.qp5-window-body aside{background:linear-gradient(180deg,#08275c,#0756c7)}
+.qp5-window-body aside b{color:#fff;background:linear-gradient(130deg,#0756c7,#08afea)}
+.qp5-qr i.on{background:#0756c7}
+.qp5-float{border-color:#e0eaf4;box-shadow:0 16px 38px rgba(12,55,112,.12)}
+.qp5-float svg,.qp5-product-card-head>div,.qp5-flow-symbol,.qp5-roadmap-points>div>svg{color:#087fc9}
+.qp5-product-card{border-color:#e0eaf4;transition:transform .26s cubic-bezier(.2,.8,.2,1),box-shadow .26s ease,border-color .26s ease}
+.qp5-product-card:hover,.qp5-bento-card:hover{transform:translateY(-5px);border-color:#b3dcf8;box-shadow:0 20px 48px rgba(11,65,133,.12)}
+.qp5-product-team{background:#edf5ff;border-color:#dfebfa}
+.qp5-product-qr{background:#eaf9ff}
+.qp5-product-records{background:#fff}
+.qp5-avatar{background:#dfedff;color:#1559b7}
+.qp5-avatar-alt{background:#fff3d5;color:#966600}
+.qp5-team-row>i,.qp5-route-top i{color:#1763b2;background:#e6f3ff}
+.qp5-route-bottom b{color:#116cbd}
+.qp5-activity-dot{background:#0aa9e5;box-shadow:0 0 0 3px #e1f7ff}
+.qp5-flow-head h2 em,.qp5-workspace-head h2 em{color:#22b9ee}
+.qp5-flow-intro>span i{background:#08afea;box-shadow:0 0 0 5px rgba(8,175,234,.12)}
+.qp5-flow-index span{color:#087fc9}
+.qp5-flow-symbol{background:#e6f5ff}
+.qp5-flow-step{transition:background .2s ease,padding .2s ease,border-color .2s ease}
+.qp5-flow-step:hover{background:#f1f8ff}
+.qp5-workspace{background:linear-gradient(128deg,#071e45 0%,#0a3575 66%,#075a9e 100%)}
+.qp5-workspace:before{border-color:rgba(113,204,255,.16);box-shadow:0 0 0 55px rgba(113,204,255,.045),0 0 0 110px rgba(113,204,255,.025)}
+.qp5-workspace-head .qp5-kicker{color:#70d8ff}
+.qp5-workspace-head h2 em{color:#55d0f5}
+.qp5-workspace-head>p{color:#c1d7e8}
+.qp5-bento-card,.qp5-bento-card:nth-child(2),.qp5-bento-card:nth-child(3){background:#f7fbff}
+.qp5-bento-top>span{color:#1681c7}
+.qp5-bento-top>small{color:#5c84a6}
+.qp5-bento-icon{background:#e5f4ff;color:#087fc9}
+.qp5-mini-person>b{background:#e2f1ff;color:#1458a8}
+.qp5-mini-person>i{color:#1682bd}
+.qp5-record-line i{color:#078acb}
+.qp5-tool-pills span{border-color:#d8e8f5;color:#2e6792}
+.qp5-bento-card{transition:transform .26s cubic-bezier(.2,.8,.2,1),box-shadow .26s ease}
+.qp5-roadmap{background:#f0f6fc}
+.qp5-roadmap-visual{background:linear-gradient(135deg,#071a3b,#0756c7 72%,#079fe0)}
+.qp5-roadmap-visual:before{border-color:rgba(154,222,255,.24)}
+.qp5-roadmap-orbit{border-color:rgba(121,218,255,.3)}
+.qp5-phone{border-color:#164b92}
+.qp5-nfc{color:#078bd2}
+.qp5-phone-status{color:#126ab3;background:#e5f4ff}
+.qp5-roadmap-stamp{background:#ffbf28;color:#40300a;box-shadow:0 13px 30px rgba(4,26,62,.25)}
+.qp5-roadmap-copy .qp5-development{color:#145c9c;background:#e3f3ff}
+.qp5-development i{background:#08afea}
+.qp5-roadmap-points,.qp5-roadmap-points>div{border-color:#d9e7f4}
+.qp5-roadmap-copy>p{color:#5d7183}
+.qp5-roadmap-points b{color:#244b6d}
+.qp5-roadmap-points small{color:#6e8aa2}
+.qp5-cta{background:linear-gradient(115deg,#e8f3ff,#e2f8ff);border:1px solid #cfe7f8}
+.qp5-cta>div>span{color:#1766ad}
+.qp5-cta h2{color:#092b58}
+.qp5-cta p{color:#567089}
+.qp5-footer{background:linear-gradient(120deg,#061a3b,#092d63);color:#e4f2ff}
+.qp5-footer .qp-brand-lockup{padding:5px 8px;background:#fff;border-radius:10px}
+.qp5-footer p{color:#b6cfe3}
+.qp5-footer a{color:#d7eaff}
+.qp5-footer small{color:#a5bfd7}
+.qp5-hero-copy{animation:qp5-copy-in .72s .04s cubic-bezier(.18,.8,.22,1) both}
+.qp5-visual-caption{animation:qp5-copy-in .68s .08s cubic-bezier(.18,.8,.22,1) both}
+.qp5-window{animation:qp5-window-in .86s .1s cubic-bezier(.18,.8,.22,1) both}
+.qp5-float-top{animation:qp5-float 6s ease-in-out infinite}
+.qp5-float-bottom{animation:qp5-float 6.6s -2.8s ease-in-out infinite}
+.qp5-hero-copy .qp5-overline{animation:qp5-label-in .56s .12s both}
+.qp5-product-footnote>span svg{color:#078bd2}
+@keyframes qp5-copy-in{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes qp5-label-in{from{opacity:0;transform:translateX(-9px)}to{opacity:1;transform:translateX(0)}}
+@keyframes qp5-window-in{from{opacity:0;transform:translateY(22px) rotate(4deg) scale(.985)}to{opacity:1;transform:translateY(0) rotate(1.5deg) scale(1)}}
+@keyframes qp5-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+@keyframes qp5-brand-pulse{0%,100%{box-shadow:0 0 0 5px rgba(8,175,234,.1)}50%{box-shadow:0 0 0 8px rgba(8,175,234,.04)}}
+@media(max-width:700px){.qp5-window{animation-name:qp5-mobile-window-in}@keyframes qp5-mobile-window-in{from{opacity:0;transform:translateY(18px) scale(.985)}to{opacity:1;transform:none}}.qp5-float{animation-duration:7s}}
+@media(prefers-reduced-motion:reduce){.qp5-hero-copy,.qp5-visual-caption,.qp5-window,.qp5-float,.qp5-overline i{animation:none!important}.qp5-product-card,.qp5-bento-card,.qp5-flow-step,.qp5-header-actions a{transition:none!important}}

@@ -1,65 +1,111 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { QuickPayMotionOverlay, type QuickPayMotionScene } from "@/components/QuickPayMotion";
-
-function sceneForPath(pathname: string): QuickPayMotionScene {
-  if (pathname.startsWith("/pay") || pathname.startsWith("/link") || pathname.startsWith("/success")) return "rush";
-  if (pathname.startsWith("/staff") || pathname.startsWith("/business")) return "tide";
-  return "tear";
-}
 
 function captionForPath(pathname: string) {
-  if (pathname.startsWith("/pay") || pathname.startsWith("/link") || pathname.startsWith("/success")) return "A quicker route from customer to confirmed payment.";
-  if (pathname.startsWith("/staff")) return "People, access and payment attribution in one place.";
-  if (pathname.startsWith("/business")) return "Your merchant workspace, ready for the next move.";
-  return "A new view of your business, revealed underneath.";
+  if (pathname.startsWith("/pay") || pathname.startsWith("/link") || pathname.startsWith("/success")) {
+    return "Opening your secure payment page";
+  }
+  if (pathname.startsWith("/business")) return "Opening your business workspace";
+  if (pathname.startsWith("/staff")) return "Opening the staff portal";
+  if (pathname.startsWith("/developer")) return "Opening QuickPay tools";
+  return "Preparing your next view";
 }
 
 export default function QuickPayTransition() {
   const router = useRouter();
   const pathname = usePathname();
-  const [scene, setScene] = useState<QuickPayMotionScene>("tear");
-  const [caption, setCaption] = useState("A new view of your business, revealed underneath.");
   const [active, setActive] = useState(false);
+  const [caption, setCaption] = useState("Preparing QuickPay");
   const timeout = useRef<number | null>(null);
   const navigationTimeout = useRef<number | null>(null);
+  const busy = useRef(false);
 
   useEffect(() => {
     const onClick = (event: MouseEvent) => {
-      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey ||
+        busy.current
+      ) return;
+
       const target = event.target;
       if (!(target instanceof Element)) return;
-      const anchor = target.closest<HTMLAnchorElement>("a.qp-rocket-launch, a[data-qp-launch], a[data-qp-transition]");
-      if (!anchor || anchor.target === "_blank" || anchor.hasAttribute("download")) return;
+
+      const anchor = target.closest<HTMLAnchorElement>(
+        "a.qp-rocket-launch, a[data-qp-launch], a[data-qp-transition], a.qp5-primary, a.qp5-start, .qp5-header-actions a, .qp5-footer a, a.qp-brand-lockup"
+      );
+      if (!anchor || anchor.target === "_blank" || anchor.hasAttribute("download") || anchor.hasAttribute("data-no-qp-transition")) {
+        return;
+      }
+
+      const href = anchor.getAttribute("href") ?? "";
+      if (!href || href.startsWith("#") || /^(mailto:|tel:|javascript:)/i.test(href)) return;
 
       let destination: URL;
-      try { destination = new URL(anchor.href, window.location.href); } catch { return; }
-      if (destination.origin !== window.location.origin || destination.pathname === pathname) return;
+      try {
+        destination = new URL(anchor.href, window.location.href);
+      } catch {
+        return;
+      }
+
+      if (destination.origin !== window.location.origin) return;
+      if (
+        destination.pathname === pathname &&
+        destination.search === window.location.search &&
+        destination.hash === window.location.hash
+      ) return;
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
       event.preventDefault();
       event.stopPropagation();
-      if (timeout.current) window.clearTimeout(timeout.current);
-      if (navigationTimeout.current) window.clearTimeout(navigationTimeout.current);
-      const nextScene = sceneForPath(destination.pathname);
-      setScene(nextScene);
+      busy.current = true;
+
+      if (timeout.current !== null) window.clearTimeout(timeout.current);
+      if (navigationTimeout.current !== null) window.clearTimeout(navigationTimeout.current);
+
       setCaption(captionForPath(destination.pathname));
       setActive(true);
+
       navigationTimeout.current = window.setTimeout(() => {
         router.push(destination.pathname + destination.search + destination.hash);
       }, 35);
-      timeout.current = window.setTimeout(() => setActive(false), nextScene === "tide" ? 1260 : 1160);
+
+      timeout.current = window.setTimeout(() => {
+        setActive(false);
+        busy.current = false;
+      }, 780);
     };
 
     document.addEventListener("click", onClick, true);
     return () => {
       document.removeEventListener("click", onClick, true);
-      if (timeout.current) window.clearTimeout(timeout.current);
-      if (navigationTimeout.current) window.clearTimeout(navigationTimeout.current);
+      if (timeout.current !== null) window.clearTimeout(timeout.current);
+      if (navigationTimeout.current !== null) window.clearTimeout(navigationTimeout.current);
+      busy.current = false;
     };
   }, [pathname, router]);
 
-  return active ? <QuickPayMotionOverlay scene={scene} caption={caption}/> : null;
+  if (!active) return null;
+
+  return (
+    <div className="qpt-overlay" role="status" aria-live="polite" aria-label={caption}>
+      <div className="qpt-orbit" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </div>
+      <div className="qpt-brand">
+        <Image src="/quickpay-logo.webp" alt="QuickPay" width={200} height={150} priority sizes="220px" />
+      </div>
+      <p className="qpt-caption">{caption}</p>
+      <div className="qpt-progress" aria-hidden="true"><span /></div>
+    </div>
+  );
 }
