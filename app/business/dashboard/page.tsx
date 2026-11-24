@@ -371,6 +371,8 @@ export default function BusinessDashboardPage() {
   const [staffEmail, setStaffEmail] = useState("");
   const [staffPhone, setStaffPhone] = useState("");
   const [staffJobTitle, setStaffJobTitle] = useState("");
+  const [staffDepartment, setStaffDepartment] = useState("");
+  const [staffLocationId, setStaffLocationId] = useState("");
   const [staffRoleId, setStaffRoleId] = useState("");
   const [teamRoles, setTeamRoles] = useState<TeamRole[]>([]);
   const [teamPermissions, setTeamPermissions] = useState<TeamPermission[]>([]);
@@ -402,7 +404,7 @@ export default function BusinessDashboardPage() {
   const [staffSearch, setStaffSearch] = useState("");
   const [staffStatusFilter, setStaffStatusFilter] = useState<"all"|"active"|"paused"|"removed">("all");
   const [staffEditor, setStaffEditor] = useState<StaffMember | null>(null);
-  const [staffEditForm, setStaffEditForm] = useState({ displayName: "", email: "", phone: "", jobTitle: "", locationId: "" });
+  const [staffEditForm, setStaffEditForm] = useState({ displayName: "", email: "", phone: "", jobTitle: "", department: "", locationId: "" });
   const [removedStaffCandidate, setRemovedStaffCandidate] = useState<StaffMember | null>(null);
   const [businessDeleteOpen, setBusinessDeleteOpen] = useState(false);
   const [businessDeleteName, setBusinessDeleteName] = useState("");
@@ -797,11 +799,11 @@ export default function BusinessDashboardPage() {
       const response = await fetch("/api/businesses/invitations", {
         method: "POST",
         headers: { ...requestHeaders(session.access_token, business.id), "Content-Type": "application/json" },
-        body: JSON.stringify({ displayName: staffName, email: staffEmail, phone: staffPhone, jobTitle: staffJobTitle, roleId: staffRoleId })
+        body: JSON.stringify({ displayName: staffName, email: staffEmail, phone: staffPhone, jobTitle: staffJobTitle, department: staffDepartment, locationId: staffLocationId || null, roleId: staffRoleId })
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not send this invitation.");
-      setStaffName(""); setStaffEmail(""); setStaffPhone(""); setStaffJobTitle("");
+      setStaffName(""); setStaffEmail(""); setStaffPhone(""); setStaffJobTitle(""); setStaffDepartment(""); setStaffLocationId("");
       await loadBusiness(session.access_token, business.id);
       setNotice(data.delivery === "existing_account_magic_link" ? "Secure sign-in link sent to the existing QuickPay account. Their access activates when they accept." : "Invitation sent. Their QuickPay account and business membership activate after email verification and acceptance.");
     } catch (e) { setError(e instanceof Error ? e.message : "Could not send the invitation."); }
@@ -921,6 +923,7 @@ export default function BusinessDashboardPage() {
       email: person.email || "",
       phone: person.phone || "",
       jobTitle: person.job_title || "",
+      department: person.department || "",
       locationId: person.business_location_id || ""
     });
   }
@@ -938,6 +941,7 @@ export default function BusinessDashboardPage() {
           displayName: staffEditForm.displayName,
           phone: staffEditForm.phone,
           jobTitle: staffEditForm.jobTitle,
+          department: staffEditForm.department,
           locationId: staffEditForm.locationId || null
         })
       });
@@ -1922,7 +1926,9 @@ export default function BusinessDashboardPage() {
                       <label>Full name <b>Required</b><input value={staffName} onChange={e=>setStaffName(e.target.value)} required minLength={2} maxLength={100} placeholder="First and last name"/></label>
                       <label>Work email <b>Required</b><input type="email" value={staffEmail} onChange={e=>setStaffEmail(e.target.value)} required maxLength={254} placeholder="name@business.co.uk"/></label>
                       <label>Job title <span>Optional</span><input value={staffJobTitle} onChange={e=>setStaffJobTitle(e.target.value)} maxLength={80} placeholder="e.g. Store assistant"/></label>
+                      <label>Department <span>Optional</span><input value={staffDepartment} onChange={e=>setStaffDepartment(e.target.value)} maxLength={80} placeholder="e.g. Front of house"/></label>
                       <label>Contact phone <span>Optional</span><input type="tel" value={staffPhone} onChange={e=>setStaffPhone(e.target.value)} maxLength={40} placeholder="+44…"/></label>
+                      <label>Assigned location <span>Optional</span><select value={staffLocationId} onChange={e=>setStaffLocationId(e.target.value)}><option value="">No location assigned</option>{locations.filter(location=>location.active).map(location=><option key={location.id} value={location.id}>{location.name}</option>)}</select></label>
                       <label>Access role<select required value={staffRoleId} onChange={e=>setStaffRoleId(e.target.value)}><option value="">Choose a role</option>{teamRoles.filter(role=>role.is_assignable && !role.archived_at && role.system_key!=="owner").map(role=><option key={role.id} value={role.id}>{role.name}</option>)}</select></label>
                     </div>
                     <div className="qpt-invite-footer"><span><ShieldCheck size={15}/> Each person verifies their own identity. Passwords are never shared.</span><button className="qp-primary-button" type="submit" disabled={busy || !staffRoleId}><Plus size={16}/> Send secure invite</button></div>
@@ -2287,6 +2293,7 @@ export default function BusinessDashboardPage() {
           <label>QuickPay account email<input type="email" value={staffEditForm.email} readOnly disabled/><small>This verified sign-in address is managed by the account holder.</small></label>
           <label>Contact phone<input type="tel" maxLength={40} value={staffEditForm.phone} onChange={event=>setStaffEditForm({...staffEditForm,phone:event.target.value})}/></label>
           <label>Job title<input maxLength={80} value={staffEditForm.jobTitle} onChange={event=>setStaffEditForm({...staffEditForm,jobTitle:event.target.value})}/></label>
+           <label>Department<input maxLength={80} value={staffEditForm.department} onChange={event=>setStaffEditForm({...staffEditForm,department:event.target.value})}/></label>
           <label>Assigned location<select value={staffEditForm.locationId} onChange={event=>setStaffEditForm({...staffEditForm,locationId:event.target.value})}><option value="">No location assigned</option>{locations.map(location=><option key={location.id} value={location.id}>{location.name}{location.active?"":" · Paused"}</option>)}</select></label>
           <div className="qp-editor-actions"><button className="qp-secondary-button" type="button" onClick={()=>setStaffEditor(null)}>Cancel</button><button className="qp-primary-button" type="submit" disabled={busy}>{busy?"Saving…":"Save staff profile"} <ArrowUpRight size={16}/></button></div>
         </form>

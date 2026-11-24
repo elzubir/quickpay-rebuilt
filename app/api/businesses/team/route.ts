@@ -27,7 +27,7 @@ export async function GET(request: Request) {
       .select("id,active,removed_at,business_location_id,created_at,role")
       .eq("business_id", context.business.id),
     context.db.from("business_locations").select("id,name,active").eq("business_id", context.business.id),
-    context.db.from("business_qr_codes").select("id,membership_id,qr_type,business_location_id,public_token,active,created_at").eq("business_id", context.business.id).eq("qr_type", "member")
+    context.db.from("business_qr_codes").select("id,membership_id,qr_type,business_location_id,public_token,active,created_at").eq("business_id", context.business.id).eq("qr_type", "member").eq("active", true)
   ]);
   if (memberError || profileError || rolesError || staffError || locationError || qrError) {
     return NextResponse.json({ error: "Unable to load the organisation team directory." }, { status: 500 });
