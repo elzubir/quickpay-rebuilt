@@ -170,7 +170,8 @@ export default function BusinessAccessPage() {
       <header className="qpa-v3-header">
         <QuickPayBrand href="/" />
         <div className="qpa-v3-header-actions">
-          <span>Team members sign in here with their invited email and password.</span>
+          <span>Secure access for your business and team.</span>
+          <a href="/">Back to homepage <ArrowUpRight size={14}/></a>
         </div>
       </header>
 
@@ -209,12 +210,12 @@ export default function BusinessAccessPage() {
         <section className="qpa-v3-form-panel" aria-labelledby="qpa-v3-form-title">
           <div className="qpa-v3-form-meta">
             <span className="qpa-v3-form-icon"><LockKeyhole size={18}/></span>
-            <span className="qpa-v3-encrypted"><i/> ENCRYPTED SESSION</span>
+            <span className="qpa-v3-encrypted"><i/> SECURE BUSINESS ACCESS</span>
           </div>
           <div className="qpa-v3-form-heading">
             <span>{mode === "signup" ? "CREATE YOUR ACCOUNT" : "WELCOME BACK"}</span>
             <h2 id="qpa-v3-form-title">{mode === "signup" ? "Start with your account." : "Sign in to QuickPay."}</h2>
-            <p>{mode === "signup" ? "Set up your owner access first. Your business workspace comes next." : "Your workspace is ready when you are."}</p>
+            <p>{mode === "signup" ? "Create your owner account to start setting up your business workspace." : "Sign in with your business account to continue to your workspace."}</p>
           </div>
 
           <form onSubmit={submit} className="qpa-v3-form">
