@@ -65,3 +65,22 @@
 .qpn-workspace .qpt-guide-content button{min-height:37px;margin-top:15px;padding:0 13px;border-radius:8px;background:#eaf4ed;color:#1d6948;font-size:10px;font-weight:800}
 @media(max-width:900px){.qpn-workspace .qpx-action-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.qpn-workspace .qpt-hero{align-items:flex-start;flex-direction:column}.qpn-workspace .qpt-progress{width:min(100%,280px)}}
 @media(max-width:640px){.qpn-workspace .qpt-guide-grid{grid-template-columns:minmax(0,1fr)}.qpn-workspace .qpt-hero{padding:24px}.qpn-workspace .qpx-action-grid{grid-template-columns:minmax(0,1fr)}.qpn-workspace .qph-welcome{min-height:215px}}
+
+/* Correct component hooks and explicit cascade overrides */
+.qpn-workspace .qpt-guide-detail{padding:0 19px 19px!important}
+.qpn-workspace .qpt-guide-detail ol{display:grid;gap:11px!important;margin:0!important;padding:0!important;list-style:none!important}
+.qpn-workspace .qpt-guide-detail li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;align-items:start}
+.qpn-workspace .qpt-guide-detail li>span{display:grid;place-items:center;width:23px;height:23px;border-radius:7px;background:#edf5ee;color:#26734f;font-size:10px;font-weight:800}
+.qpn-workspace .qpt-guide-detail li p{margin:2px 0 0;color:#596b5f;font-size:11px;line-height:1.7}
+.qpn-workspace .qpt-guide-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:17px}
+.qpn-workspace .qpt-guide-actions button{min-height:37px;padding:0 13px;border:0;border-radius:8px;background:#eaf4ed;color:#1d6948;font-size:10px;font-weight:800}
+.qpn-workspace .qpt-guide-actions .qpt-complete-button{background:#174d38;color:#fff}
+.qpn-workspace .qpt-help-note{padding:18px 20px;border:1px solid #e2eae3;border-radius:14px;background:#fff}
+.qpn-workspace .qph-welcome{background:radial-gradient(circle at 82% 15%,rgba(215,242,155,.23),transparent 28%),radial-gradient(circle at 72% 110%,rgba(66,145,103,.38),transparent 42%),linear-gradient(112deg,#103c2e 0%,#174c39 58%,#1d6044 100%)!important;border-radius:22px!important;min-height:240px!important;padding:clamp(28px,4vw,48px)!important}
+.qpn-workspace .qph-welcome-copy h2{font-size:clamp(30px,4vw,48px)!important;line-height:1.04!important;letter-spacing:-2px!important;color:#fff!important}
+.qpn-workspace .qph-welcome-copy p{color:rgba(244,250,243,.78)!important;font-size:13px!important}
+.qpn-workspace .qph-primary-action{background:#d7f29b!important;color:#183c2d!important;border-radius:9px!important}
+.qpn-workspace .qph-secondary-action{background:rgba(255,255,255,.08)!important;color:#fff!important;border:1px solid rgba(255,255,255,.25)!important;border-radius:9px!important}
+.qpn-workspace .qpx-quick-actions,.qpn-workspace .qph-metric,.qpn-workspace .qph-card{border-radius:16px!important;border:1px solid #e2eae3!important;background:#fff!important;box-shadow:0 7px 24px rgba(20,53,34,.035)!important}
+.qpn-workspace .qpx-action-grid button{border:1px solid #e7ede7!important;border-radius:12px!important;background:#fbfdfb!important}
+.qpn-workspace .qph-metric-featured{background:linear-gradient(145deg,#f1f8f1,#fff)!important}
