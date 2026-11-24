@@ -8,7 +8,9 @@ import "./public-pay.css";
 
 type PayProfile = {
   business: { name: string; logo_url: string | null; brand_primary_color: string; brand_accent_color: string };
+  qrType: "business" | "member" | "location";
   staffName: string;
+  locationName: string | null;
   paymentReady: boolean;
   taxReady: boolean;
   testMode?: boolean;
@@ -155,7 +157,13 @@ export default function PublicStaffPayPage() {
           {profile.business.logo_url ? <img src={profile.business.logo_url} alt={profile.business.name + " logo"}/> : <Store size={29}/>}
         </span>
         <h1>{profile.business.name}</h1>
-        <p className="qp-public-pay-staff">Staff member: {profile.staffName}</p>
+        <p className="qp-public-pay-staff">
+          {profile.qrType === "member"
+            ? `Team member: ${profile.staffName}`
+            : profile.qrType === "location"
+              ? `Location: ${profile.locationName || profile.staffName}`
+              : "Business-wide payment"}
+        </p>
         <div className="qp-public-pay-divider"/>
         {profile.testMode && <div className="qp-public-pay-test"><strong>TEST MODE · NO REAL MONEY MOVES</strong><span>This checkout is for integration testing only.</span></div>}
         {paymentReturn === "success" ? (

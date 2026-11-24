@@ -16,13 +16,16 @@ export async function findPublicBusinessQr(
   token: string,
   allowInactive = false
 ): Promise<ResolvedPublicQr | null> {
-  let query = db.from("business_qr_codes")
+  // Check modern rows before legacy fallback, even when inactive. Otherwise an
+  // old staff_qr_codes row with the same token could silently reactivate a
+  // deliberately deactivated migrated QR code.
+  const modern = await db.from("business_qr_codes")
     .select("id,business_id,qr_type,membership_id,business_location_id,active")
-    .eq("public_token", token);
-  if (!allowInactive) query = query.eq("active", true);
-  const modern = await query.maybeSingle();
+    .eq("public_token", token)
+    .maybeSingle();
   if (modern.error) throw modern.error;
   if (modern.data) {
+    if (!allowInactive && !modern.data.active) return null;
     return { ...modern.data, staff_id: null, legacy: false } as ResolvedPublicQr;
   }
 
