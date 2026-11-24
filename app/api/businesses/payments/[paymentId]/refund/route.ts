@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getBusinessContext } from "@/lib/business-auth";
+import { getBusinessContext, hasBusinessPermission } from "@/lib/business-auth";
 import { getStripeConnectSecret } from "@/lib/stripe-connect";
 import { createStripePaymentProvider } from "@/lib/payment-providers/stripe";
 
@@ -18,7 +18,7 @@ function statusCode(error: unknown): number | null {
 export async function POST(request: Request, context: { params: Promise<{ paymentId: string }> }) {
   const businessContext = await getBusinessContext(request);
   if (!businessContext.ok) return businessContext.error;
-  if (businessContext.membership.role !== "owner" && businessContext.membership.role !== "admin") {
+  if (!hasBusinessPermission(businessContext, "payments.refund")) {
     return NextResponse.json({ error: "Only a business owner or administrator can issue refunds." }, { status: 403 });
   }
 

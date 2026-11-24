@@ -15,7 +15,7 @@ export async function GET(request: Request) {
   const [taxResult, providerResult, staffResult, qrResult, paymentResult, locationResult] = await Promise.all([
     context.db.from("business_tax_settings").select("tax_country_code,registration_status,registration_id_last4,tax_behavior,vat_scheme,automatic_tax_enabled").eq("business_id", context.business.id).maybeSingle(),
     context.db.from("business_provider_accounts").select("provider,connection_status,details_submitted,charges_enabled,payouts_enabled,tax_enabled,livemode").eq("business_id", context.business.id),
-    context.db.from("staff_profiles").select("id", { count: "exact", head: true }).eq("business_id", context.business.id).eq("role", "staff").eq("active", true),
+    context.db.from("business_members").select("id", { count: "exact", head: true }).eq("business_id", context.business.id).eq("active", true).neq("role", "owner"),
     context.db.from("staff_qr_codes").select("id", { count: "exact", head: true }).eq("business_id", context.business.id).eq("active", true),
     context.db.from("payment_transactions").select("id", { count: "exact", head: true }).eq("business_id", context.business.id),
     context.db.from("business_locations").select("id,name,address_line_1,address_line_2,city,postcode,country_code,is_default,active").eq("business_id", context.business.id).eq("active", true).order("is_default", { ascending: false }).order("created_at", { ascending: true })
@@ -24,7 +24,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Unable to load the business overview. Check that the latest QuickPay database migrations are applied." }, { status: 500 });
   }
   return NextResponse.json({
-    business: context.business, role: context.membership.role,
+    business: context.business, role: context.membership.role, roleName: context.membership.role_name, roleSystemKey: context.membership.role_system_key, permissions: context.membership.resolved_permissions,
     tax: taxResult.data || { tax_country_code: "GB", registration_status: "not_registered", registration_id_last4: null, tax_behavior: "exclusive", vat_scheme: null, automatic_tax_enabled: false },
     providers: providerResult.data || [],
     metrics: {

@@ -15,7 +15,7 @@ export type BusinessSession = {
 };
 type PermissionMap = Record<string, boolean>;
 type BusinessMembership = {
-  business_id: string; role: string; active: boolean; permissions: Record<string, unknown> | null;
+  id: string; business_id: string; role: string; active: boolean; last_active_at?: string | null; permissions: Record<string, unknown> | null;
   role_id: string | null; permission_overrides: Record<string, unknown> | null;
   role_name: string; role_system_key: string | null; resolved_permissions: PermissionMap;
 };
@@ -152,7 +152,7 @@ export async function getBusinessContext(request: Request): Promise<BusinessCont
   if (!auth.ok) return { ok: false, error: auth.error };
   const requestedBusinessId = request.headers.get("x-business-id")?.trim();
   let query = auth.db.from("business_members")
-    .select("business_id,role,active,permissions,role_id,permission_overrides")
+     .select("id,business_id,role,active,last_active_at,permissions,role_id,permission_overrides")
     .eq("user_id", auth.user.id).eq("active", true);
   if (requestedBusinessId) query = query.eq("business_id", requestedBusinessId);
   const { data: memberships, error: membershipError } = await query.limit(2);
@@ -163,6 +163,13 @@ export async function getBusinessContext(request: Request): Promise<BusinessCont
   }
 
   const membership = memberships[0];
+  const lastSeen = membership.last_active_at ? new Date(membership.last_active_at).getTime() : 0;
+  if (!lastSeen || Date.now() - lastSeen > 5 * 60 * 1000) {
+    // Throttle activity writes so routine API requests do not create a row
+    // update on every dashboard request.
+    await auth.db.from("business_members").update({ last_active_at: new Date().toISOString() })
+      .eq("id", membership.id).eq("active", true);
+  }
   let roleName = membership.role === "collector" ? "Staff" : membership.role.charAt(0).toUpperCase() + membership.role.slice(1);
   let roleSystemKey: string | null = membership.role;
   const resolvedPermissions: Record<string, boolean> = {};
@@ -196,11 +203,10 @@ export async function getBusinessContext(request: Request): Promise<BusinessCont
   for (const [key,value] of Object.entries(overrides)) {
     if (typeof value === "boolean") resolvedPermissions[key] = value;
   }
-  const legacy = membership.permissions && typeof membership.permissions === "object"
-    ? membership.permissions as Record<string, unknown> : {};
-  for (const [key,value] of Object.entries(legacy)) {
-    if (typeof value === "boolean" && !(key in overrides)) resolvedPermissions[key] = value;
-  }
+  // Legacy JSON permissions are consulted only until a membership has been
+  // attached to a catalogue role. The migration copied prior individual
+  // grants into permission_overrides, so merging the old role blob again
+  // would let stale values bypass the role catalogue.
 
   const { data: business, error: businessError } = await auth.db.from("businesses")
     .select("id,name,legal_name,business_type,industry,business_description,website_url,company_number,slug,status,logo_url,brand_primary_color,brand_accent_color,support_email,support_phone,country_code,currency")

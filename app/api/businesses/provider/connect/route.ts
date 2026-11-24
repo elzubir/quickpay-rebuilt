@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getBusinessContext } from "@/lib/business-auth";
+import { getBusinessContext, hasBusinessPermission } from "@/lib/business-auth";
 import {
   connectedAccountState,
   createStripeConnectedAccount,
@@ -23,7 +23,7 @@ function siteBaseUrl() {
 export async function POST(request: Request) {
   const context = await getBusinessContext(request);
   if (!context.ok) return context.error;
-  if (context.membership.role !== "owner" && context.membership.role !== "admin") {
+  if (!hasBusinessPermission(context, "provider.manage")) {
     return NextResponse.json({ error: "Only a business owner or administrator can connect a payment provider." }, { status: 403 });
   }
 

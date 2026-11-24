@@ -69,7 +69,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Unable to load business payments." }, { status: 500 });
   }
 
-  const canRefund = context.membership.role === "owner" || context.membership.role === "admin";
+  const canRefund = hasBusinessPermission(context, "payments.refund");
   const paymentIds = (rows || []).map(row => row.id);
   const { data: refundAttempts, error: refundAttemptsError } = canRefund && paymentIds.length
     ? await context.db.from("business_payment_refund_attempts")

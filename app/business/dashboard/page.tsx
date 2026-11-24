@@ -29,19 +29,33 @@ import "./tutorials.css";
 import "./workspace-polish.css";
 import "./workspace-next.css";
 import "./workspace-refinement.css";
+import "./team-management.css";
+import "./team-management.css";
 
 const QUICKPAY_BUILD_COMMIT = process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA || "";
 
 type Business = {
   id: string; name: string; legal_name?: string | null; business_type?: string; industry?: string | null; business_description?: string | null;
   website_url?: string | null; company_number?: string | null; slug: string; status: string; role: string;
+  roleName?: string; roleSystemKey?: string | null; permissions?: Record<string, boolean>;
   logo_url?: string | null; brand_primary_color?: string; brand_accent_color?: string;
   support_email?: string | null; support_phone?: string | null;
 };
 type StaffMember = {
-  id: string; username?: string; display_name: string; email?: string | null; phone?: string | null; job_title?: string | null; active: boolean; created_at: string;
+  id: string; membership_id: string; role_id?: string | null; role_name?: string; role_system_key?: string | null;
+  username?: string; display_name: string; email?: string | null; phone?: string | null; job_title?: string | null; department?: string | null; active: boolean; created_at: string;
   qr: { public_token: string; active: boolean } | null; business_location_id?: string | null; location_name?: string | null;
-  removed_at?: string | null; removed_by?: string | null;
+  removed_at?: string | null; removed_by?: string | null; suspended_at?: string | null; last_active_at?: string | null;
+};
+type TeamRole = {
+  id: string; name: string; description: string; system_key: string | null; is_system: boolean;
+  is_assignable: boolean; archived_at: string | null; permission_keys: string[]; member_count: number;
+};
+type TeamPermission = { permission_key: string; label: string; description: string; category: string; sensitive: boolean };
+type TeamCapabilitySet = { canInvite: boolean; canManageMembers: boolean; canManageRoles: boolean; canViewActivity: boolean };
+type TeamInvitation = {
+  id: string; invited_email: string; display_name: string; job_title: string | null; status: string;
+  expires_at: string; created_at: string; role_id: string; role_name: string;
 };
 type Overview = {
   business: Business; role: string;
@@ -326,7 +340,14 @@ export default function BusinessDashboardPage() {
   const [staffEmail, setStaffEmail] = useState("");
   const [staffPhone, setStaffPhone] = useState("");
   const [staffJobTitle, setStaffJobTitle] = useState("");
-  const [pendingInvitations, setPendingInvitations] = useState<{id:string;invited_email:string;display_name:string;job_title:string|null;expires_at:string}[]>([]);
+  const [staffRoleId, setStaffRoleId] = useState("");
+  const [teamRoles, setTeamRoles] = useState<TeamRole[]>([]);
+  const [teamPermissions, setTeamPermissions] = useState<TeamPermission[]>([]);
+  const [teamCapabilities, setTeamCapabilities] = useState<TeamCapabilitySet>({ canInvite: false, canManageMembers: false, canManageRoles: false, canViewActivity: false });
+  const [teamAuditActivity, setTeamAuditActivity] = useState<{id:string;actor_name:string;action:string;target_type:string;target_id:string|null;details:Record<string,unknown>;created_at:string}[]>([]);
+  const [teamSection, setTeamSection] = useState<"members" | "invitations" | "roles" | "activity">("members");
+  const [roleDraft, setRoleDraft] = useState<{id:string;name:string;description:string;permissionKeys:string[]}>({ id:"", name:"", description:"", permissionKeys:["overview.view","payments.view"] });
+  const [pendingInvitations, setPendingInvitations] = useState<TeamInvitation[]>([]);
   const [profileName, setProfileName] = useState("");
   const [profileLegalName, setProfileLegalName] = useState("");
   const [profileBusinessType, setProfileBusinessType] = useState("sole_trader");
@@ -351,7 +372,6 @@ export default function BusinessDashboardPage() {
   const [staffStatusFilter, setStaffStatusFilter] = useState<"all"|"active"|"paused"|"removed">("all");
   const [staffEditor, setStaffEditor] = useState<StaffMember | null>(null);
   const [staffEditForm, setStaffEditForm] = useState({ displayName: "", email: "", phone: "", jobTitle: "", locationId: "" });
-  const [resetPasscode, setResetPasscode] = useState<{ displayName: string; username: string; pin: string } | null>(null);
   const [removedStaffCandidate, setRemovedStaffCandidate] = useState<StaffMember | null>(null);
   const [businessDeleteOpen, setBusinessDeleteOpen] = useState(false);
   const [businessDeleteName, setBusinessDeleteName] = useState("");
@@ -377,7 +397,6 @@ export default function BusinessDashboardPage() {
       if (event.key === "Escape") {
         setCommandOpen(false);
         setStaffEditor(null);
-        setResetPasscode(null);
         setRemovedStaffCandidate(null);
         setBusinessDeleteOpen(false);
         setAccountDeleteOpen(false);
@@ -512,7 +531,7 @@ export default function BusinessDashboardPage() {
 
   const loadBusiness = useCallback(async (token: string, businessId: string) => {
     const headers = requestHeaders(token, businessId);
-    const [overviewResponse, teamResponse, paymentsResponse, operationsResponse, invitationsResponse, providerResponse, disputesResponse, notificationsResponse] = await Promise.all([
+    const [overviewResponse, teamResponse, paymentsResponse, operationsResponse, invitationsResponse, providerResponse, disputesResponse, notificationsResponse, rolesResponse, teamActivityResponse] = await Promise.all([
       fetch("/api/businesses/current", { headers }),
       fetch("/api/businesses/team", { headers }),
       fetch("/api/businesses/payments?page=1&pageSize=100", { headers }),
@@ -520,16 +539,17 @@ export default function BusinessDashboardPage() {
       fetch("/api/businesses/invitations", { headers }),
       fetch("/api/businesses/provider", { headers }),
       fetch("/api/businesses/disputes", { headers }),
-      fetch("/api/businesses/payment-notifications", { headers })
+      fetch("/api/businesses/payment-notifications", { headers }),
+      fetch("/api/businesses/roles", { headers }),
+      fetch("/api/businesses/team/activity?limit=50", { headers })
     ]);
-    const [overviewData, teamData, paymentsData, operationsData, invitationsData, providerData, disputesData, notificationsData] = await Promise.all([
+    const [overviewData, teamData, paymentsData, operationsData, invitationsData, providerData, disputesData, notificationsData, rolesData, teamActivityData] = await Promise.all([
       overviewResponse.json(), teamResponse.json(), paymentsResponse.json(), operationsResponse.json(),
-      invitationsResponse.json(), providerResponse.json(), disputesResponse.json(), notificationsResponse.json()
+      invitationsResponse.json(), providerResponse.json(), disputesResponse.json(), notificationsResponse.json(), rolesResponse.json(), teamActivityResponse.json()
     ]);
     if (!overviewResponse.ok) throw new Error(overviewData.error || "Unable to load this business.");
-    if (!teamResponse.ok) throw new Error(teamData.error || "Unable to load the staff team.");
-    if (!paymentsResponse.ok) throw new Error(paymentsData.error || "Unable to load business payments.");
-    if (!operationsResponse.ok) throw new Error(operationsData.error || "Unable to load business tools.");
+    if (!paymentsResponse.ok && paymentsResponse.status !== 403) throw new Error(paymentsData.error || "Unable to load business payments.");
+    if (!operationsResponse.ok && operationsResponse.status !== 403) throw new Error(operationsData.error || "Unable to load business tools.");
     setOverview(overviewData);
     setProviderStatus(providerResponse.ok ? (providerData.providers || []).find((item: ProviderStatus) => item.provider === "stripe") || null : null);
     setStripeConnectEnabled(providerResponse.ok && providerData.connectEnabled === true);
@@ -545,17 +565,25 @@ export default function BusinessDashboardPage() {
         ? connectSetup.webhookEndpoints
         : null
     );
-    setBusiness({ ...overviewData.business, role: overviewData.role });
+    setBusiness({
+      ...overviewData.business, role: overviewData.role, roleName: overviewData.roleName,
+      roleSystemKey: overviewData.roleSystemKey, permissions: overviewData.permissions || {}
+    });
     setStaff(teamData.staff || []);
     setPendingInvitations(invitationsResponse.ok ? invitationsData.invitations || [] : []);
-    setPayments(paymentsData.payments || []);
+    setTeamRoles(rolesResponse.ok ? rolesData.roles || [] : []);
+    setTeamPermissions(rolesResponse.ok ? rolesData.permissions || [] : []);
+    setTeamCapabilities(rolesResponse.ok ? rolesData.capabilities || { canInvite: false, canManageMembers: false, canManageRoles: false, canViewActivity: false } : { canInvite: false, canManageMembers: false, canManageRoles: false, canViewActivity: false });
+    setTeamAuditActivity(teamActivityResponse.ok ? teamActivityData.activity || [] : []);
+    if (rolesResponse.ok) setStaffRoleId(previous => previous || (rolesData.roles || []).find((role: TeamRole) => role.system_key === "collector" && role.is_assignable)?.id || "");
+    setPayments(paymentsResponse.ok ? paymentsData.payments || [] : []);
     setDisputes(disputesResponse.ok ? disputesData.disputes || [] : []);
     setPaymentNotifications(notificationsResponse.ok ? notificationsData.notifications || [] : []);
-    setPaymentSummary(paymentsData.summary || { transactionCount: 0, paidCount: 0, grossPence: 0, refundedPence: 0, taxRecordedPence: 0, netPence: 0 });
-    setPaymentPage(paymentsData.pagination?.page || 1); setPaymentTotal(paymentsData.pagination?.total || 0);
-    setProducts(operationsData.products || []); setPaymentLinks(operationsData.paymentLinks || []);
-    setInvoices(operationsData.invoices || []); setCustomers(operationsData.customers || []);
-    setLocations(operationsData.locations || []); setActivity(operationsData.activity || []);
+    setPaymentSummary(paymentsResponse.ok ? paymentsData.summary || { transactionCount: 0, paidCount: 0, grossPence: 0, refundedPence: 0, taxRecordedPence: 0, netPence: 0 } : { transactionCount: 0, paidCount: 0, grossPence: 0, refundedPence: 0, taxRecordedPence: 0, netPence: 0 });
+    setPaymentPage(paymentsResponse.ok ? paymentsData.pagination?.page || 1 : 1); setPaymentTotal(paymentsResponse.ok ? paymentsData.pagination?.total || 0 : 0);
+    setProducts(operationsResponse.ok ? operationsData.products || [] : []); setPaymentLinks(operationsResponse.ok ? operationsData.paymentLinks || [] : []);
+    setInvoices(operationsResponse.ok ? operationsData.invoices || [] : []); setCustomers(operationsResponse.ok ? operationsData.customers || [] : []);
+    setLocations(operationsResponse.ok ? operationsData.locations || [] : []); setActivity(operationsResponse.ok ? operationsData.activity || [] : []);
     setProfileName(overviewData.business.name || "");
     setProfileLegalName(overviewData.business.legal_name || "");
     setProfileBusinessType(overviewData.business.business_type || "sole_trader");
@@ -738,13 +766,13 @@ export default function BusinessDashboardPage() {
       const response = await fetch("/api/businesses/invitations", {
         method: "POST",
         headers: { ...requestHeaders(session.access_token, business.id), "Content-Type": "application/json" },
-        body: JSON.stringify({ displayName: staffName, email: staffEmail, phone: staffPhone, jobTitle: staffJobTitle })
+        body: JSON.stringify({ displayName: staffName, email: staffEmail, phone: staffPhone, jobTitle: staffJobTitle, roleId: staffRoleId })
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not send this invitation.");
       setStaffName(""); setStaffEmail(""); setStaffPhone(""); setStaffJobTitle("");
       await loadBusiness(session.access_token, business.id);
-      setNotice("Invitation sent. The team member must verify their email and accept it before access is activated.");
+      setNotice(data.delivery === "existing_account_magic_link" ? "Secure sign-in link sent to the existing QuickPay account. Their access activates when they accept." : "Invitation sent. Their QuickPay account and business membership activate after email verification and acceptance.");
     } catch (e) { setError(e instanceof Error ? e.message : "Could not send the invitation."); }
     finally { setBusy(false); }
   }
@@ -766,6 +794,78 @@ export default function BusinessDashboardPage() {
     finally { setBusy(false); }
   }
 
+  async function resendInvitation(id: string) {
+    if (!session || !business) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const response = await fetch("/api/businesses/invitations", {
+        method: "PATCH", headers: { ...requestHeaders(session.access_token, business.id), "Content-Type": "application/json" },
+        body: JSON.stringify({ invitationId: id })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not resend this invitation.");
+      await loadBusiness(session.access_token, business.id);
+      setNotice("A fresh secure invitation link has been sent.");
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not resend this invitation."); }
+    finally { setBusy(false); }
+  }
+
+  async function changeMemberRole(person: StaffMember, roleId: string) {
+    if (!session || !business || !person.membership_id || !roleId) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const response = await fetch("/api/businesses/team", {
+        method: "PATCH", headers: { ...requestHeaders(session.access_token, business.id), "Content-Type": "application/json" },
+        body: JSON.stringify({ membershipId: person.membership_id, roleId })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not update this member's role.");
+      await loadBusiness(session.access_token, business.id);
+      setNotice("Role updated. The new permissions apply to the next request.");
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not change this role."); }
+    finally { setBusy(false); }
+  }
+
+  async function saveTeamRole(event: FormEvent) {
+    event.preventDefault();
+    if (!session || !business || !teamCapabilities.canManageRoles) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const editing = Boolean(roleDraft.id);
+      const response = await fetch("/api/businesses/roles", {
+        method: editing ? "PATCH" : "POST",
+        headers: { ...requestHeaders(session.access_token, business.id), "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...(editing ? { roleId: roleDraft.id } : {}),
+          name: roleDraft.name, description: roleDraft.description, permissionKeys: roleDraft.permissionKeys
+        })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not save this role.");
+      await loadBusiness(session.access_token, business.id);
+      setRoleDraft({ id:"", name:"", description:"", permissionKeys:["overview.view","payments.view"] });
+      setNotice(editing ? "Custom role updated." : "Custom role created.");
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not save this role."); }
+    finally { setBusy(false); }
+  }
+
+  async function archiveTeamRole(roleId: string) {
+    if (!session || !business) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const response = await fetch("/api/businesses/roles", {
+        method: "DELETE", headers: { ...requestHeaders(session.access_token, business.id), "Content-Type": "application/json" },
+        body: JSON.stringify({ roleId })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not archive this role.");
+      await loadBusiness(session.access_token, business.id);
+      if (roleDraft.id === roleId) setRoleDraft({ id:"", name:"", description:"", permissionKeys:["overview.view","payments.view"] });
+      setNotice("Role archived. Historical activity remains available.");
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not archive this role."); }
+    finally { setBusy(false); }
+  }
+
   async function toggleStaff(person: StaffMember) {
     if (!session || !business) return;
     setBusy(true); setError(""); setNotice("");
@@ -773,7 +873,7 @@ export default function BusinessDashboardPage() {
       const response = await fetch("/api/businesses/team", {
         method: "PATCH",
         headers: { ...requestHeaders(session.access_token, business.id), "Content-Type": "application/json" },
-        body: JSON.stringify({ staffId: person.id, active: !person.active })
+        body: JSON.stringify({ membershipId: person.membership_id, active: !person.active })
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not update staff access.");
@@ -803,9 +903,8 @@ export default function BusinessDashboardPage() {
         method: "PATCH",
         headers: { ...requestHeaders(session.access_token, business.id), "Content-Type": "application/json" },
         body: JSON.stringify({
-          staffId: staffEditor.id,
+          membershipId: staffEditor.membership_id,
           displayName: staffEditForm.displayName,
-          email: staffEditForm.email,
           phone: staffEditForm.phone,
           jobTitle: staffEditForm.jobTitle,
           locationId: staffEditForm.locationId || null
@@ -821,32 +920,14 @@ export default function BusinessDashboardPage() {
     } finally { setBusy(false); }
   }
 
-  async function resetStaffPasscode(person: StaffMember) {
-    if (!session || !business || person.removed_at) return;
-    setBusy(true); setError(""); setNotice("");
-    try {
-      const response = await fetch("/api/businesses/team", {
-        method: "PATCH",
-        headers: { ...requestHeaders(session.access_token, business.id), "Content-Type": "application/json" },
-        body: JSON.stringify({ staffId: person.id, resetPin: true })
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Could not reset this passcode.");
-      setResetPasscode({ displayName: data.displayName, username: data.username, pin: data.temporaryPin });
-      setNotice("A new temporary passcode has been created. Copy it now; it will not be shown again.");
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not reset this passcode.");
-    } finally { setBusy(false); }
-  }
-
   async function removeStaffMember(person: StaffMember) {
-    if (!session || !business || person.removed_at || business.role === "manager") return;
+    if (!session || !business || person.removed_at || !teamCapabilities.canManageMembers) return;
     setBusy(true); setError(""); setNotice("");
     try {
       const response = await fetch("/api/businesses/team", {
         method: "PATCH",
         headers: { ...requestHeaders(session.access_token, business.id), "Content-Type": "application/json" },
-        body: JSON.stringify({ staffId: person.id, remove: true })
+        body: JSON.stringify({ membershipId: person.membership_id, remove: true })
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not remove this staff member.");
@@ -859,13 +940,13 @@ export default function BusinessDashboardPage() {
   }
 
   async function restoreStaffMember(person: StaffMember) {
-    if (!session || !business || !person.removed_at || business.role === "manager") return;
+    if (!session || !business || !person.removed_at || !teamCapabilities.canManageMembers) return;
     setBusy(true); setError(""); setNotice("");
     try {
       const response = await fetch("/api/businesses/team", {
         method: "PATCH",
         headers: { ...requestHeaders(session.access_token, business.id), "Content-Type": "application/json" },
-        body: JSON.stringify({ staffId: person.id, restore: true })
+        body: JSON.stringify({ membershipId: person.membership_id, restore: true })
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not restore this staff member.");
@@ -1564,39 +1645,103 @@ export default function BusinessDashboardPage() {
               {tab==="products" && <section className="qp-panel qp-ops-panel"><div className="qp-panel-head"><div><span className="qp-eyebrow">YOUR CUSTOMER-FACING MENU</span><h2>Menu & items</h2><p className="qp-panel-copy">Save the items people pay for. Restaurants can organise dishes by category, add descriptions and share a public menu QR. This is a payment catalogue, not inventory software.</p></div><span className="qp-badge ready">{products.length} items</span></div>{!isManager&&<form className="qp-operation-form qp-menu-item-form" onSubmit={e=>void submitOperation(e,"product")}><label>Item name<input required minLength={2} value={productForm.name} onChange={e=>setProductForm({...productForm,name:e.target.value})} placeholder="e.g. Margherita pizza"/></label><label>Price (£)<input required type="number" min="0" step="0.01" value={productForm.price} onChange={e=>setProductForm({...productForm,price:e.target.value})} placeholder="12.50"/></label><label>Category<input value={productForm.category} onChange={e=>setProductForm({...productForm,category:e.target.value})} placeholder="e.g. Pizzas, Drinks"/></label><label className="qp-menu-description">Description <span>Optional</span><textarea value={productForm.description} onChange={e=>setProductForm({...productForm,description:e.target.value})} maxLength={500} placeholder="Describe the dish or service, including useful customer information."/></label><button className="qp-primary-button" type="submit" disabled={busy}>Add to menu <Plus size={16}/></button></form>}<div className="qp-menu-share-card"><div><span className="qp-eyebrow">PUBLIC MENU</span><strong>Share your menu with a QR code</strong><p>Customers can scan this to browse your currently available items. Payment checkout from the menu will be enabled only when the business payment provider is ready.</p><a href={"/menu/"+business.slug} target="_blank" rel="noreferrer">Preview public menu <ArrowUpRight size={14}/></a></div><QRCodeSVG value={typeof window!=="undefined"?window.location.origin+"/menu/"+business.slug:"https://quickpay.example/menu/"+business.slug} size={112} level="M" includeMargin/></div>{products.length?<div className="qp-ops-card-grid">{products.map(product=><article className="qp-ops-card" key={product.id}><div className="qp-ops-card-top"><span className="qp-ops-icon"><Package size={18}/></span><span className={"qp-badge "+(product.active?"ready":"paused")}>{product.active?"Available":"Hidden"}</span></div><h3>{product.name}</h3><p>{product.category||"Uncategorised"}</p>{product.description&&<small className="qp-menu-item-description">{product.description}</small>}<strong className="qp-ops-price">{currency(product.price_pence)}</strong><div className="qp-ops-card-actions"><button className="qp-text-button" onClick={()=>void toggleOperation("product",product.id,!product.active)}>{product.active?"Pause":"Activate"}</button><button className="qp-icon-button" onClick={()=>void deleteOperation("product",product.id)} aria-label="Delete product"><Trash2 size={15}/></button></div></article>)}</div>:<div className="qp-empty-state"><Package size={24}/><strong>Catalogue is empty</strong></div>}</section>}
               {tab==="invoices" && <section className="qp-panel qp-ops-panel"><div className="qp-panel-head"><div><span className="qp-eyebrow">INVOICING</span><h2>Invoices</h2><p className="qp-panel-copy">Create draft invoices. PDF generation, sending and payment collection are not enabled.</p></div><span className="qp-badge pending">Drafts only</span></div>{!isManager&&<form className="qp-operation-form" onSubmit={e=>void submitOperation(e,"invoice")}><label>Customer name<input required minLength={2} value={invoiceForm.customerName} onChange={e=>setInvoiceForm({...invoiceForm,customerName:e.target.value})}/></label><label>Customer email<input type="email" value={invoiceForm.customerEmail} onChange={e=>setInvoiceForm({...invoiceForm,customerEmail:e.target.value})}/></label><label>Subtotal (£)<input required type="number" min="0" step="0.01" value={invoiceForm.subtotal} onChange={e=>setInvoiceForm({...invoiceForm,subtotal:e.target.value})}/></label><label>Tax (£)<input type="number" min="0" step="0.01" value={invoiceForm.tax} onChange={e=>setInvoiceForm({...invoiceForm,tax:e.target.value})}/></label><label>Total (£)<input required type="number" min="0" step="0.01" value={invoiceForm.total} onChange={e=>setInvoiceForm({...invoiceForm,total:e.target.value})}/></label><label>Due date<input type="date" value={invoiceForm.dueDate} onChange={e=>setInvoiceForm({...invoiceForm,dueDate:e.target.value})}/></label><button className="qp-primary-button" type="submit" disabled={busy}>Save draft <FileText size={16}/></button></form>}{invoices.length?<div className="qp-table-wrap"><table className="qp-payments-table"><thead><tr><th>Invoice</th><th>Customer</th><th>Total</th><th>Due</th><th>Status</th><th>Action</th></tr></thead><tbody>{invoices.map(inv=><tr key={inv.id}><td><strong>{inv.invoice_number}</strong></td><td>{inv.customer_name}<small>{inv.customer_email||"No email"}</small></td><td><strong>{currency(inv.total_amount_pence)}</strong></td><td>{inv.due_date||"—"}</td><td><span className="qp-payment-status pending">{inv.status}</span></td><td>{inv.status==="draft"&&!isManager&&<button className="qp-icon-button" onClick={()=>void deleteOperation("invoice",inv.id)} aria-label="Delete draft invoice"><Trash2 size={15}/></button>}</td></tr>)}</tbody></table></div>:<div className="qp-empty-state"><FileText size={24}/><strong>No invoices yet</strong></div>}</section>}
               {tab==="locations" && <section className="qp-panel qp-ops-panel"><div className="qp-panel-head"><div><span className="qp-eyebrow">LOCATION MANAGEMENT</span><h2>Business locations</h2><p className="qp-panel-copy">Manage branches, addresses and default location.</p></div><span className="qp-badge ready">{locations.length} locations</span></div>{!isManager&&<form className="qp-operation-form" onSubmit={e=>void submitOperation(e,"location")}><label>Location name<input required minLength={2} value={locationForm.name} onChange={e=>setLocationForm({...locationForm,name:e.target.value})}/></label><label>Phone<input type="tel" value={locationForm.phone} onChange={e=>setLocationForm({...locationForm,phone:e.target.value})}/></label><label>Email<input type="email" value={locationForm.email} onChange={e=>setLocationForm({...locationForm,email:e.target.value})}/></label><label>Address<input value={locationForm.addressLine1} onChange={e=>setLocationForm({...locationForm,addressLine1:e.target.value})}/></label><label>City<input value={locationForm.city} onChange={e=>setLocationForm({...locationForm,city:e.target.value})}/></label><label>Postcode<input value={locationForm.postcode} onChange={e=>setLocationForm({...locationForm,postcode:e.target.value})}/></label><button className="qp-primary-button" type="submit" disabled={busy}>Add location <Plus size={16}/></button></form>}<div className="qp-ops-card-grid">{locations.map(loc=><article className="qp-ops-card" key={loc.id}><div className="qp-ops-card-top"><span className="qp-ops-icon"><MapPin size={18}/></span><span className={"qp-badge "+(loc.active?"ready":"paused")}>{loc.active?"Active":"Paused"}</span></div><h3>{loc.name}</h3><p>{[loc.address_line_1,loc.city,loc.postcode].filter(Boolean).join(", ")||"Address not supplied"}</p>{loc.is_default&&<small className="qp-default-label">DEFAULT LOCATION</small>}<div className="qp-ops-card-actions">{!loc.is_default&&loc.active&&<button className="qp-text-button" onClick={()=>void setDefaultLocation(loc.id)}>Make default</button>}<button className="qp-text-button" onClick={()=>void toggleOperation("location",loc.id,!loc.active)}>{loc.active?"Pause":"Reactivate"}</button></div></article>)}</div><p className="qp-ops-report-note">Staff assignment, opening hours, branch QR codes and location reporting need dedicated workflows.</p></section>}
-              {tab==="team" && <section className="qp-panel">
-                <div className="qp-panel-head"><div><span className="qp-eyebrow">TEAM MANAGEMENT</span><h2>Your staff</h2><p className="qp-panel-copy">Invite each person by email. They verify their own address, create a QuickPay password and sign in on their own phone. Access can be paused or removed by the business owner.</p></div><span className="qp-badge ready">{staff.filter(person=>!person.removed_at && person.active).length} active people</span></div>
-                {!isManager && <form className="qp-inline-form qp-staff-create-form" onSubmit={inviteStaff}>
-                  <label>Full name <b>Required</b><input value={staffName} onChange={e=>setStaffName(e.target.value)} required minLength={2} maxLength={100} placeholder="First and last name"/></label>
-                  <label>Job title / team <span>Optional</span><input value={staffJobTitle} onChange={e=>setStaffJobTitle(e.target.value)} maxLength={80} placeholder="e.g. Store assistant"/></label>
-                  <label>Work email <b>Required</b><input type="email" value={staffEmail} onChange={e=>setStaffEmail(e.target.value)} required maxLength={254} placeholder="name@business.co.uk"/></label>
-                  <label>Contact phone <span>Optional</span><input type="tel" value={staffPhone} onChange={e=>setStaffPhone(e.target.value)} maxLength={40} placeholder="+44…"/></label>
-                  <div className="qp-staff-form-foot"><ShieldCheck size={15}/> QuickPay sends a one-time invitation link. No shared PIN or Staff ID is created.</div>
-                  <button className="qp-primary-button" type="submit" disabled={busy}><Plus size={17}/> Send invitation</button>
-                </form>}
-                {staff.length===0 ? <div className="qp-empty-state"><Users size={25}/><strong>No team members yet</strong><span>Send an invitation to give your first team member their own QuickPay account.</span></div> : <>
-                  <div className="qp-staff-toolbar">
-                    <div><span className="qp-eyebrow">PEOPLE DIRECTORY</span><strong>{staff.filter(person=>!person.removed_at && person.active).length} active · {staff.filter(person=>!person.removed_at && !person.active).length} paused · {staff.filter(person=>person.removed_at).length} removed</strong></div>
+              {tab==="team" && <section className="qp-panel qpt-team-panel">
+                <div className="qp-panel-head">
+                  <div><span className="qp-eyebrow">ORGANISATION ACCESS</span><h2>Team management</h2><p className="qp-panel-copy">Manage people, organisation membership, access roles and invitations from one place. Every permission is checked on the server.</p></div>
+                  <span className="qp-badge ready">{staff.filter(person=>person.active && !person.removed_at).length} active members</span>
+                </div>
+                <div className="qpt-metrics">
+                  <article><span>Members</span><strong>{staff.length}</strong><small>Across this organisation</small></article>
+                  <article><span>Active</span><strong>{staff.filter(person=>person.active && !person.removed_at).length}</strong><small>Access enabled</small></article>
+                  <article><span>Suspended</span><strong>{staff.filter(person=>!person.active && !person.removed_at).length}</strong><small>Can be restored</small></article>
+                  <article><span>Pending invitations</span><strong>{pendingInvitations.filter(invite=>invite.status==="pending").length}</strong><small>Awaiting acceptance</small></article>
+                </div>
+                <div className="qpt-section-tabs" role="tablist" aria-label="Team management sections">
+                  <button type="button" className={teamSection==="members"?"active":""} onClick={()=>setTeamSection("members")}><Users size={15}/> Members <span>{staff.length}</span></button>
+                  <button type="button" className={teamSection==="invitations"?"active":""} onClick={()=>setTeamSection("invitations")}><ShieldCheck size={15}/> Invitations <span>{pendingInvitations.filter(invite=>invite.status==="pending").length}</span></button>
+                  <button type="button" className={teamSection==="roles"?"active":""} onClick={()=>setTeamSection("roles")}><KeyRound size={15}/> Roles & permissions <span>{teamRoles.filter(role=>!role.archived_at).length}</span></button>
+                  {teamCapabilities.canViewActivity && <button type="button" className={teamSection==="activity"?"active":""} onClick={()=>setTeamSection("activity")}><Activity size={15}/> Activity <span>{teamAuditActivity.length}</span></button>}
+                </div>
+
+                {teamSection==="members" && <>
+                  <div className="qpt-directory-head">
+                    <div><span className="qp-eyebrow">PEOPLE DIRECTORY</span><h3>Organisation members</h3><p>Each person has an independent QuickPay identity and a separate membership in this business.</p></div>
                     <div className="qp-staff-filters">
-                      <label className="qp-staff-search"><Search size={16}/><input value={staffSearch} onChange={e=>setStaffSearch(e.target.value)} placeholder="Search name, email or location…" aria-label="Search people directory"/></label>
-                      <select className="qp-staff-filter" value={staffStatusFilter} onChange={event=>setStaffStatusFilter(event.target.value as typeof staffStatusFilter)} aria-label="Filter people by access status"><option value="all">All people</option><option value="active">Active</option><option value="paused">Paused</option><option value="removed">Removed</option></select>
+                      <label className="qp-staff-search"><Search size={16}/><input value={staffSearch} onChange={e=>setStaffSearch(e.target.value)} placeholder="Search people…" aria-label="Search team members"/></label>
+                      <select className="qp-staff-filter" value={staffStatusFilter} onChange={event=>setStaffStatusFilter(event.target.value as typeof staffStatusFilter)} aria-label="Filter team members"><option value="all">All members</option><option value="active">Active</option><option value="paused">Suspended</option><option value="removed">Removed</option></select>
                     </div>
                   </div>
-                  {filteredStaff.length===0 ? <div className="qp-empty-state"><Search size={22}/><strong>No matching staff</strong><span>Try another name, email or assigned location.</span></div> :
-                    <div className="qp-staff-grid">{filteredStaff.map(person=><article className="qp-staff-card" key={person.id}>
-                      <div className="qp-staff-card-heading"><span className="qp-avatar">{person.display_name.slice(0,1).toUpperCase()}</span><div><h3>{person.display_name}</h3><p>{person.job_title || "Staff member"}</p></div><span className={"qp-badge "+(person.removed_at?"removed":person.active?"ready":"paused")}>{person.removed_at?"Removed":person.active?"Active":"Paused"}</span></div>
-                      <div className="qp-staff-login-id"><span>VERIFIED ACCOUNT</span><strong>{person.email || "Email not linked"}</strong></div>
-                      <div className="qp-staff-meta"><span>{person.email || "No work email"}</span><span>{person.location_name || "No location assigned"}</span><span>Added {new Date(person.created_at).toLocaleDateString("en-GB")}</span></div>
+                  {teamCapabilities.canInvite && <form className="qpt-invite-form" onSubmit={inviteStaff}>
+                    <div className="qpt-invite-intro"><span className="qpt-invite-icon"><Plus size={18}/></span><div><strong>Add a team member</strong><p>Invite a new person or send a secure sign-in link to an existing QuickPay account.</p></div></div>
+                    <div className="qp-inline-form">
+                      <label>Full name <b>Required</b><input value={staffName} onChange={e=>setStaffName(e.target.value)} required minLength={2} maxLength={100} placeholder="First and last name"/></label>
+                      <label>Work email <b>Required</b><input type="email" value={staffEmail} onChange={e=>setStaffEmail(e.target.value)} required maxLength={254} placeholder="name@business.co.uk"/></label>
+                      <label>Job title <span>Optional</span><input value={staffJobTitle} onChange={e=>setStaffJobTitle(e.target.value)} maxLength={80} placeholder="e.g. Store assistant"/></label>
+                      <label>Contact phone <span>Optional</span><input type="tel" value={staffPhone} onChange={e=>setStaffPhone(e.target.value)} maxLength={40} placeholder="+44…"/></label>
+                      <label>Access role<select required value={staffRoleId} onChange={e=>setStaffRoleId(e.target.value)}><option value="">Choose a role</option>{teamRoles.filter(role=>role.is_assignable && !role.archived_at && role.system_key!=="owner").map(role=><option key={role.id} value={role.id}>{role.name}</option>)}</select></label>
+                    </div>
+                    <div className="qpt-invite-footer"><span><ShieldCheck size={15}/> Each person verifies their own identity. Passwords are never shared.</span><button className="qp-primary-button" type="submit" disabled={busy || !staffRoleId}><Plus size={16}/> Send secure invite</button></div>
+                  </form>}
+                  {filteredStaff.length===0 ? <div className="qp-empty-state"><Users size={24}/><strong>{staff.length===0?"No members yet":"No matching members"}</strong><span>{staff.length===0?"Invite the first person to this organisation.":"Try adjusting your search or status filter."}</span></div> :
+                    <div className="qp-staff-grid">{filteredStaff.map(person=><article className="qp-staff-card qpt-member-card" key={person.membership_id}>
+                      <div className="qp-staff-card-heading"><span className="qp-avatar">{person.display_name.slice(0,1).toUpperCase()}</span><div><h3>{person.display_name}</h3><p>{person.job_title || person.department || "Team member"}</p></div><span className={"qp-badge "+(person.role_system_key==="owner"?"ready":person.removed_at?"removed":person.active?"ready":"paused")}>{person.removed_at?"Removed":person.active?"Active":"Suspended"}</span></div>
+                      <div className="qp-staff-login-id"><span>QUICKPAY ACCOUNT</span><strong>{person.email || "Email unavailable"}</strong></div>
+                      <div className="qpt-member-role">
+                        <span>Assigned role</span>
+                        {teamCapabilities.canManageMembers && person.role_system_key!=="owner" ? <select value={person.role_id || ""} onChange={e=>void changeMemberRole(person,e.target.value)} disabled={busy} aria-label={"Role for "+person.display_name}>
+                          {teamRoles.filter(role=>role.is_assignable && !role.archived_at && role.system_key!=="owner").map(role=><option key={role.id} value={role.id}>{role.name}</option>)}
+                        </select> : <strong>{person.role_name || "Member"}</strong>}
+                      </div>
+                      <div className="qp-staff-meta"><span>{person.location_name || "No location assigned"}</span><span>Joined {new Date(person.created_at).toLocaleDateString("en-GB")}</span><span>{person.last_active_at ? "Seen "+new Date(person.last_active_at).toLocaleDateString("en-GB") : "Not yet active"}</span></div>
                       <div className="qp-staff-card-actions">
-                        {person.qr?.active ? <button className="qp-secondary-button" onClick={()=>setQrPreview(person)}><QrCode size={15}/> QR code</button> : <span className="qp-muted-label">QR unavailable</span>}
-                        {!isManager && !person.removed_at && <button className="qp-icon-button" type="button" onClick={()=>openStaffEditor(person)} aria-label={`Edit ${person.display_name}`} title="Edit staff details"><Pencil size={15}/></button>}
-                        {!isManager && !person.removed_at && <button className="qp-staff-toggle" disabled={busy} onClick={()=>void toggleStaff(person)}>{person.active?"Pause access":"Reactivate"}</button>}
-                        {!isManager && !person.removed_at && <button className="qp-staff-remove" type="button" disabled={busy} onClick={()=>setRemovedStaffCandidate(person)}><Trash2 size={14}/> Remove</button>}
-                        {!isManager && person.removed_at && <button className="qp-secondary-button" type="button" disabled={busy} onClick={()=>void restoreStaffMember(person)}>Restore access</button>}
+                        {person.qr?.active ? <button className="qp-secondary-button" onClick={()=>setQrPreview(person)}><QrCode size={15}/> QR code</button> : <span className="qp-muted-label">{person.role_system_key==="owner"?"Workspace owner":"No active QR"}</span>}
+                        {teamCapabilities.canManageMembers && person.role_system_key!=="owner" && !person.removed_at && <button className="qp-icon-button" type="button" onClick={()=>openStaffEditor(person)} aria-label={"Edit "+person.display_name} title="Edit member details"><Pencil size={15}/></button>}
+                        {teamCapabilities.canManageMembers && person.role_system_key!=="owner" && !person.removed_at && <button className="qp-staff-toggle" disabled={busy} onClick={()=>void toggleStaff(person)}>{person.active?"Suspend":"Reactivate"}</button>}
+                        {teamCapabilities.canManageMembers && person.role_system_key!=="owner" && !person.removed_at && <button className="qp-staff-remove" type="button" disabled={busy} onClick={()=>setRemovedStaffCandidate(person)}><Trash2 size={14}/> Remove</button>}
+                        {teamCapabilities.canManageMembers && person.role_system_key!=="owner" && person.removed_at && <button className="qp-secondary-button" type="button" disabled={busy} onClick={()=>void restoreStaffMember(person)}>Restore membership</button>}
                       </div>
                     </article>)}</div>}
                 </>}
-                {pendingInvitations.length > 0 && <div className="qp-pending-invitations"><div className="qp-panel-head"><div><span className="qp-eyebrow">AWAITING ACCEPTANCE</span><h3>Pending invitations</h3><p className="qp-panel-copy">Links expire after one hour. Revoke an invitation if it was sent to the wrong address.</p></div><span className="qp-badge pending">{pendingInvitations.length} pending</span></div><div className="qp-ops-card-grid">{pendingInvitations.map(invite=><article className="qp-ops-card" key={invite.id}><div className="qp-ops-card-top"><span className="qp-ops-icon"><Users size={18}/></span><span className="qp-badge pending">Awaiting</span></div><h3>{invite.display_name}</h3><p>{invite.invited_email}</p><small>Expires {new Date(invite.expires_at).toLocaleString("en-GB")}</small>{!isManager&&<div className="qp-ops-card-actions"><button className="qp-text-button" type="button" disabled={busy} onClick={()=>void revokeInvitation(invite.id)}>Revoke invitation</button></div>}</article>)}</div></div>}
+
+                {teamSection==="invitations" && <div className="qpt-invitations-section">
+                  <div className="qpt-directory-head"><div><span className="qp-eyebrow">INVITATION LIFECYCLE</span><h3>Invitation history</h3><p>Track pending, accepted, revoked and expired invitations. Re-sending a link renews its expiry.</p></div>{teamCapabilities.canInvite && <span className="qp-badge ready">Resend enabled</span>}</div>
+                  {pendingInvitations.length===0 ? <div className="qp-empty-state"><ShieldCheck size={24}/><strong>No invitations yet</strong><span>Invitations you send will appear here with their current status.</span></div> :
+                    <div className="qpt-invitation-list">{pendingInvitations.map(invite=><article key={invite.id} className="qpt-invitation-row">
+                      <span className="qpt-invitation-icon"><Users size={17}/></span>
+                      <div className="qpt-invitation-person"><strong>{invite.display_name}</strong><span>{invite.invited_email}</span></div>
+                      <div className="qpt-invitation-role"><strong>{invite.role_name || "Assigned role"}</strong><small>Created {new Date(invite.created_at).toLocaleDateString("en-GB")}</small></div>
+                      <span className={"qp-badge "+(invite.status==="accepted"?"ready":invite.status==="pending"?"pending":"paused")}>{invite.status}</span>
+                      {invite.status==="pending" && teamCapabilities.canInvite && <div className="qpt-invitation-actions"><button type="button" className="qp-text-button" disabled={busy} onClick={()=>void resendInvitation(invite.id)}>Resend</button><button type="button" className="qp-text-button" disabled={busy} onClick={()=>void revokeInvitation(invite.id)}>Revoke</button></div>}
+                      {invite.status==="pending" && <small className="qpt-expiry">Expires {new Date(invite.expires_at).toLocaleString("en-GB")}</small>}
+                    </article>)}</div>}
+                </div>}
+
+                {teamSection==="activity" && <div className="qpt-activity-section">
+                  <div className="qpt-directory-head"><div><span className="qp-eyebrow">AUDIT TRAIL</span><h3>Team activity</h3><p>Important access, invitation and role changes are recorded against this organisation.</p></div><span className="qp-badge ready">{teamAuditActivity.length} recent events</span></div>
+                  {teamAuditActivity.length===0 ? <div className="qp-empty-state"><Activity size={24}/><strong>No team activity yet</strong><span>Team invitations, role changes and access updates will appear here.</span></div> :
+                    <div className="qpt-activity-list">{teamAuditActivity.map(item=><article key={item.id} className="qpt-activity-row">
+                      <span className="qpt-activity-marker"><Activity size={15}/></span>
+                      <div className="qpt-activity-main"><strong>{item.action.replace(/^(team|staff)\./,"").replace(/[._]/g," ")}</strong><span>{item.actor_name} · {item.target_type.replace(/_/g," ")}</span></div>
+                      <time dateTime={item.created_at}>{new Date(item.created_at).toLocaleString("en-GB")}</time>
+                    </article>)}</div>}
+                </div>}
+
+                {teamSection==="roles" && <div className="qpt-roles-section">
+                  <div className="qpt-directory-head"><div><span className="qp-eyebrow">ACCESS CONTROL</span><h3>Roles & permissions</h3><p>Roles define what a person can do. Access is checked on each server request, not just hidden in the interface.</p></div><span className="qp-badge ready">{teamRoles.filter(role=>!role.archived_at).length} available roles</span></div>
+                  <div className="qpt-role-grid">{teamRoles.filter(role=>!role.archived_at).map(role=><article className="qpt-role-card" key={role.id}>
+                    <div className="qpt-role-top"><span className={role.is_system?"qpt-system-role":"qpt-custom-role"}>{role.is_system?"BUILT-IN ROLE":"CUSTOM ROLE"}</span><span className="qp-badge ready">{role.member_count} members</span></div>
+                    <h4>{role.name}</h4><p>{role.description || "No description provided."}</p>
+                    <div className="qpt-role-permissions">{role.permission_keys.slice(0,5).map(key=><span key={key}>{teamPermissions.find(permission=>permission.permission_key===key)?.label || key}</span>)}{role.permission_keys.length>5&&<span>+{role.permission_keys.length-5} more permissions</span>}</div>
+                    {teamCapabilities.canManageRoles && !role.is_system && <div className="qpt-role-actions"><button type="button" className="qp-text-button" onClick={()=>setRoleDraft({id:role.id,name:role.name,description:role.description,permissionKeys:role.permission_keys})}>Edit role</button><button type="button" className="qp-text-button" disabled={busy || role.member_count>0} onClick={()=>void archiveTeamRole(role.id)}>Archive</button></div>}
+                  </article>)}</div>
+                  {teamCapabilities.canManageRoles && <form className="qpt-role-builder" onSubmit={saveTeamRole}>
+                    <div className="qpt-directory-head"><div><span className="qp-eyebrow">{roleDraft.id?"EDIT CUSTOM ROLE":"ROLE BUILDER"}</span><h3>{roleDraft.id?"Update a role":"Create a custom role"}</h3><p>Start with a narrow set of permissions and grant only what the role needs.</p></div>{roleDraft.id&&<button className="qp-text-button" type="button" onClick={()=>setRoleDraft({id:"",name:"",description:"",permissionKeys:["overview.view","payments.view"]})}>Cancel edit</button>}</div>
+                    <div className="qpt-role-form-fields"><label>Role name<input value={roleDraft.name} onChange={e=>setRoleDraft({...roleDraft,name:e.target.value})} required minLength={2} maxLength={60} placeholder="e.g. Payment supervisor"/></label><label>Description<input value={roleDraft.description} onChange={e=>setRoleDraft({...roleDraft,description:e.target.value})} maxLength={240} placeholder="What should this team role be used for?"/></label></div>
+                    <div className="qpt-permission-groups">{[...new Set(teamPermissions.filter(permission=>!["business.delete","team.owner_transfer","team.manage_roles"].includes(permission.permission_key)).map(permission=>permission.category))].map(category=><section key={category}><h4>{category.replace(/_/g," ")}</h4><div>{teamPermissions.filter(permission=>permission.category===category && !["business.delete","team.owner_transfer","team.manage_roles"].includes(permission.permission_key)).map(permission=><label key={permission.permission_key} className="qpt-permission-option"><input type="checkbox" checked={roleDraft.permissionKeys.includes(permission.permission_key)} onChange={e=>setRoleDraft(current=>({...current,permissionKeys:e.target.checked?[...current.permissionKeys,permission.permission_key]:current.permissionKeys.filter(key=>key!==permission.permission_key)}))}/><span><strong>{permission.label}{permission.sensitive&&<em> Sensitive</em>}</strong><small>{permission.description}</small></span></label>)}</div></section>)}</div>
+                    <div className="qpt-role-builder-footer"><span>{roleDraft.permissionKeys.length} permissions selected. Critical organisation controls remain protected.</span><button className="qp-primary-button" type="submit" disabled={busy || roleDraft.name.trim().length<2 || roleDraft.permissionKeys.length===0}>{roleDraft.id?"Save role":"Create role"}</button></div>
+                  </form>}
+                  {!teamCapabilities.canManageRoles && <div className="qpt-role-note"><ShieldCheck size={17}/> Only authorised role administrators can create or change custom roles.</div>}
+                </div>}
               </section>}
 
               {tab==="payments" && <section className="qp-panel">
@@ -1894,21 +2039,12 @@ export default function BusinessDashboardPage() {
         <p>Update the employee's contact details and the location they belong to.</p>
         <form className="qp-editor-form" onSubmit={saveStaffEditor}>
           <label>Full name<input required minLength={2} maxLength={100} value={staffEditForm.displayName} onChange={event=>setStaffEditForm({...staffEditForm,displayName:event.target.value})}/></label>
-          <label>Work email<input type="email" maxLength={254} value={staffEditForm.email} onChange={event=>setStaffEditForm({...staffEditForm,email:event.target.value})}/></label>
+          <label>QuickPay account email<input type="email" value={staffEditForm.email} readOnly disabled/><small>This verified sign-in address is managed by the account holder.</small></label>
           <label>Contact phone<input type="tel" maxLength={40} value={staffEditForm.phone} onChange={event=>setStaffEditForm({...staffEditForm,phone:event.target.value})}/></label>
           <label>Job title<input maxLength={80} value={staffEditForm.jobTitle} onChange={event=>setStaffEditForm({...staffEditForm,jobTitle:event.target.value})}/></label>
           <label>Assigned location<select value={staffEditForm.locationId} onChange={event=>setStaffEditForm({...staffEditForm,locationId:event.target.value})}><option value="">No location assigned</option>{locations.map(location=><option key={location.id} value={location.id}>{location.name}{location.active?"":" · Paused"}</option>)}</select></label>
           <div className="qp-editor-actions"><button className="qp-secondary-button" type="button" onClick={()=>setStaffEditor(null)}>Cancel</button><button className="qp-primary-button" type="submit" disabled={busy}>{busy?"Saving…":"Save staff profile"} <ArrowUpRight size={16}/></button></div>
         </form>
-      </section></div>}
-
-      {resetPasscode && <div className="qp-modal-backdrop" role="presentation" onClick={()=>setResetPasscode(null)}><section className="qp-editor-modal qp-pin-modal" role="dialog" aria-modal="true" aria-labelledby="qp-pin-reset-title" onClick={event=>event.stopPropagation()}>
-        <button className="qp-modal-close" type="button" onClick={()=>setResetPasscode(null)} aria-label="Close"><X size={18}/></button>
-        <span className="qp-eyebrow">ONE-TIME CREDENTIALS</span><h2 id="qp-pin-reset-title">New passcode created</h2>
-        <p>Give these details directly to {resetPasscode.displayName}. The old passcode no longer works. This new passcode will not be displayed again after you close this window.</p>
-        <div className="qp-pin-credential"><small>STAFF ID</small><strong>{resetPasscode.username}</strong></div>
-        <div className="qp-pin-credential"><small>TEMPORARY PASSCODE</small><strong>{resetPasscode.pin}</strong></div>
-        <button className="qp-primary-button qp-copy-credentials" type="button" onClick={()=>void navigator.clipboard.writeText(`Staff ID: ${resetPasscode.username}\nTemporary passcode: ${resetPasscode.pin}`).then(()=>setNotice("New staff credentials copied."))}><ArrowDownToLine size={16}/> Copy credentials</button>
       </section></div>}
 
       {qrPreview && <div className="qp-modal-backdrop" role="presentation" onClick={()=>setQrPreview(null)}><section className="qp-qr-modal" role="dialog" aria-modal="true" aria-label="Staff QR code" onClick={e=>e.stopPropagation()}>
