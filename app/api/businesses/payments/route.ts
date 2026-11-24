@@ -29,11 +29,11 @@ export async function GET(request: Request) {
   const canViewAllPayments = hasBusinessPermission(context, "payments.view_all");
   const canSeeCustomerEmail = hasBusinessPermission(context, "customers.view_sensitive");
   let paymentQuery = context.db.from("payment_transactions")
-    .select("id,stripe_session_id,stripe_payment_intent_id,amount_pence,subtotal_pence,tax_amount_pence,total_amount_pence,tip_amount_pence,refunded_pence,currency,status,reference,staff_id,customer_email,paid_at,created_at", { count: "exact" })
+    .select("id,stripe_session_id,stripe_payment_intent_id,amount_pence,subtotal_pence,tax_amount_pence,total_amount_pence,tip_amount_pence,refunded_pence,currency,status,reference,staff_id,membership_id,business_location_id,qr_code_id,customer_email,paid_at,created_at", { count: "exact" })
     .eq("business_id", context.business.id);
 
   if (!canViewAllPayments) {
-    paymentQuery = paymentQuery.eq("staff_id", context.user.id);
+    paymentQuery = paymentQuery.or(`membership_id.eq.${context.membership.id},staff_id.eq.${context.user.id}`);
   }
   if (status !== "all") paymentQuery = paymentQuery.eq("status", status);
   if (range !== "all") {
@@ -43,23 +43,23 @@ export async function GET(request: Request) {
     }
   }
   if (search) {
-    const staffQuery = context.db.from("staff_profiles")
-      .select("id")
-      .eq("business_id", context.business.id)
-      .ilike("display_name", `%${search}%`)
-      .limit(100);
-    const { data: matchedStaff, error: matchedStaffError } = await staffQuery;
-    if (matchedStaffError) {
-      return NextResponse.json({ error: "Unable to search staff payment attribution." }, { status: 500 });
+    const [matchedStaffResult, matchedMembersResult] = await Promise.all([
+      context.db.from("staff_profiles").select("id").eq("business_id", context.business.id).ilike("display_name", `%${search}%`).limit(100),
+      context.db.from("business_member_profiles").select("membership_id").eq("business_id", context.business.id).ilike("display_name", `%${search}%`).limit(100)
+    ]);
+    if (matchedStaffResult.error || matchedMembersResult.error) {
+      return NextResponse.json({ error: "Unable to search payment attribution." }, { status: 500 });
     }
-    const staffIds = (matchedStaff || []).map(row => row.id).filter((id: unknown): id is string =>
+    const staffIds = (matchedStaffResult.data || []).map(row => row.id).filter((id: unknown): id is string =>
+      typeof id === "string" && /^[0-9a-f-]{36}$/i.test(id)
+    );
+    const membershipIds = (matchedMembersResult.data || []).map(row => row.membership_id).filter((id: unknown): id is string =>
       typeof id === "string" && /^[0-9a-f-]{36}$/i.test(id)
     );
     const terms = [`reference.ilike.%${search}%`];
-    if (canSeeCustomerEmail) {
-      terms.push(`customer_email.ilike.%${search}%`);
-    }
+    if (canSeeCustomerEmail) terms.push(`customer_email.ilike.%${search}%`);
     if (staffIds.length) terms.push(`staff_id.in.(${staffIds.join(",")})`);
+    if (membershipIds.length) terms.push(`membership_id.in.(${membershipIds.join(",")})`);
     paymentQuery = paymentQuery.or(terms.join(","));
   }
 
@@ -92,17 +92,20 @@ export async function GET(request: Request) {
   }
 
   const staffIds = [...new Set((rows || []).map(row => row.staff_id).filter((id): id is string => Boolean(id)))];
-  const { data: staffRows, error: staffError } = staffIds.length
-    ? await context.db.from("staff_profiles")
-        .select("id,display_name")
-        .eq("business_id", context.business.id)
-        .in("id", staffIds)
-    : { data: [], error: null };
-  if (staffError) {
-    return NextResponse.json({ error: "Unable to load staff payment attribution." }, { status: 500 });
+  const membershipIds = [...new Set((rows || []).map(row => row.membership_id).filter((id): id is string => Boolean(id)))];
+  const [staffRowsResult, memberRowsResult] = await Promise.all([
+    staffIds.length
+      ? context.db.from("staff_profiles").select("id,display_name").eq("business_id", context.business.id).in("id", staffIds)
+      : Promise.resolve({ data: [], error: null }),
+    membershipIds.length
+      ? context.db.from("business_member_profiles").select("membership_id,display_name").eq("business_id", context.business.id).in("membership_id", membershipIds)
+      : Promise.resolve({ data: [], error: null })
+  ]);
+  if (staffRowsResult.error || memberRowsResult.error) {
+    return NextResponse.json({ error: "Unable to load payment attribution." }, { status: 500 });
   }
-
-  const staffNames = new Map((staffRows || []).map(person => [person.id, person.display_name]));
+  const staffNames = new Map((staffRowsResult.data || []).map(person => [person.id, person.display_name]));
+  const membershipNames = new Map((memberRowsResult.data || []).map(person => [person.membership_id, person.display_name]));
   const paymentRows = (rows || []).map(row => {
     const refundTotal = refundTotals.get(row.id) || { succeededPence: 0, pendingPence: 0 };
     const ledgerRefundedPence = Number(row.refunded_pence || 0);
@@ -123,7 +126,9 @@ export async function GET(request: Request) {
       currency: String(row.currency || "GBP").toUpperCase(),
       status: row.status,
       reference: row.reference,
-      staffName: row.staff_id ? staffNames.get(row.staff_id) || "Former staff member" : "Not attributed",
+      staffName: row.membership_id
+        ? membershipNames.get(row.membership_id) || "Former team member"
+        : row.staff_id ? staffNames.get(row.staff_id) || "Former staff member" : "Not attributed",
       customerEmail: canSeeCustomerEmail ? row.customer_email : null,
       paidAt: row.paid_at,
       createdAt: row.created_at
@@ -131,9 +136,9 @@ export async function GET(request: Request) {
   });
 
   const { data: summaryRows, error: summaryError } = !canViewAllPayments
-    ? await context.db.rpc("quickpay_staff_financial_summary", {
+    ? await context.db.rpc("quickpay_member_financial_summary", {
         p_business_id: context.business.id,
-        p_staff_id: context.user.id
+        p_membership_id: context.membership.id
       })
     : await context.db.rpc("quickpay_business_financial_summary", { p_business_id: context.business.id });
   const summary = Array.isArray(summaryRows) ? summaryRows[0] : summaryRows;

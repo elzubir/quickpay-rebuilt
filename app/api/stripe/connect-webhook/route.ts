@@ -251,7 +251,7 @@ async function recordPaidCheckout(
       .eq("provider", "stripe").eq("provider_account_id", providerAccountId)
       .maybeSingle(),
     db.from("business_payment_checkouts")
-      .select("id,business_id,staff_id,payment_link_id,amount_pence,base_amount_pence,tip_amount_pence,reference,status")
+      .select("id,business_id,staff_id,qr_code_id,membership_id,business_location_id,payment_link_id,amount_pence,base_amount_pence,tip_amount_pence,reference,status")
       .eq("provider", "stripe").eq("provider_account_id", providerAccountId)
       .eq("provider_checkout_id", session.id).maybeSingle()
   ]);
@@ -279,11 +279,13 @@ async function recordPaidCheckout(
   if (metadata.tip_amount_pence && Number(metadata.tip_amount_pence) !== tipAmountPence) {
     throw new Error("The checkout tip amount does not match the stored payment attempt.");
   }
-  if (attempt.staff_id && metadata.staff_id !== attempt.staff_id) {
+  if ((attempt.staff_id || null) !== (metadata.staff_id || null)) {
     throw new Error("The staff attribution does not match the original payment request.");
   }
-  if (!attempt.staff_id && metadata.staff_id && metadata.staff_id !== "") {
-    throw new Error("The payment attempt must not be attributed to a different staff member.");
+  if ((attempt.qr_code_id || null) !== (metadata.qr_code_id || null) ||
+      (attempt.membership_id || null) !== (metadata.membership_id || null) ||
+      (attempt.business_location_id || null) !== (metadata.business_location_id || null)) {
+    throw new Error("The QR, membership or location attribution does not match the stored checkout.");
   }
 
   const paidAt = new Date(session.created * 1000).toISOString();
@@ -305,6 +307,9 @@ async function recordPaidCheckout(
     currency: "gbp",
     status: "paid",
     staff_id: attempt.staff_id,
+    qr_code_id: attempt.qr_code_id,
+    membership_id: attempt.membership_id,
+    business_location_id: attempt.business_location_id,
     reference: attempt.reference || null,
     customer_email: email?.toLowerCase() || null,
     refunded_pence: 0,

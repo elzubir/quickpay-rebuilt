@@ -3,6 +3,7 @@ import { supabaseAdmin } from "@/lib/supabase-admin";
 import { checkPublicRateLimit } from "@/lib/public-rate-limit";
 import { getStripeConnectSecret } from "@/lib/stripe-connect";
 import { createStripePaymentProvider } from "@/lib/payment-providers/stripe";
+import { findPublicBusinessQr } from "@/lib/public-business-qr";
 
 export const runtime = "nodejs";
 
@@ -58,29 +59,61 @@ export async function POST(request: Request, context: { params: Promise<{ token:
       return NextResponse.json({ error: "Too many payment attempts. Please wait a minute and try again." }, { status: 429 });
     }
 
-    const { data: qr, error: qrError } = await db.from("staff_qr_codes")
-      .select("business_id,staff_id,active")
-      .eq("public_token", token).eq("active", true).maybeSingle();
-    if (qrError || !qr) return NextResponse.json({ error: "This payment code is not active." }, { status: 404 });
+    const qr = await findPublicBusinessQr(db, token);
+    if (!qr) return NextResponse.json({ error: "This payment code is not active." }, { status: 404 });
 
-    const [businessResult, staffResult, providerResult] = await Promise.all([
+    const [businessResult, providerResult] = await Promise.all([
       db.from("businesses").select("id,name,status").eq("id", qr.business_id).maybeSingle(),
-      db.from("staff_profiles").select("id,active,role,business_id").eq("id", qr.staff_id).eq("business_id", qr.business_id).maybeSingle(),
       db.from("business_provider_accounts")
         .select("provider_account_id,connection_status,charges_enabled,payouts_enabled,livemode,account_api_version,fees_collector,losses_collector")
         .eq("business_id", qr.business_id).eq("provider", "stripe").maybeSingle()
     ]);
-    if (businessResult.error || staffResult.error || providerResult.error ||
-        !businessResult.data || businessResult.data.status !== "active" ||
-        !staffResult.data || staffResult.data.active !== true || staffResult.data.role !== "staff" ||
-        staffResult.data.business_id !== qr.business_id) {
+    if (businessResult.error || providerResult.error ||
+        !businessResult.data || businessResult.data.status !== "active") {
       return NextResponse.json({ error: "This business payment profile is currently unavailable." }, { status: 404 });
+    }
+
+    let membershipId: string | null = qr.membership_id;
+    let locationId: string | null = qr.business_location_id;
+    let staffId: string | null = qr.staff_id;
+
+    if (qr.legacy) {
+      const { data: staff } = await db.from("staff_profiles").select("id,active,role,business_id")
+        .eq("id", qr.staff_id).eq("business_id", qr.business_id).maybeSingle();
+      if (!staff || !staff.active || staff.role !== "staff") {
+        return NextResponse.json({ error: "This business payment profile is currently unavailable." }, { status: 404 });
+      }
+    } else if (qr.qr_type === "member" && qr.membership_id) {
+      const [memberResult, profileResult] = await Promise.all([
+        db.from("business_members").select("id,active,removed_at,suspended_at")
+          .eq("id", qr.membership_id).eq("business_id", qr.business_id).maybeSingle(),
+        db.from("business_member_profiles").select("legacy_staff_profile_id,business_location_id")
+          .eq("membership_id", qr.membership_id).eq("business_id", qr.business_id).maybeSingle()
+      ]);
+      const member = memberResult.data;
+      if (memberResult.error || profileResult.error || !member || !member.active || member.removed_at || member.suspended_at) {
+        return NextResponse.json({ error: "This team payment profile is currently unavailable." }, { status: 404 });
+      }
+      staffId = profileResult.data?.legacy_staff_profile_id || null;
+      locationId = locationId || profileResult.data?.business_location_id || null;
+    } else if (qr.qr_type === "location" && qr.business_location_id) {
+      const { data: location } = await db.from("business_locations").select("id,active")
+        .eq("id", qr.business_location_id).eq("business_id", qr.business_id).maybeSingle();
+      if (!location?.active) return NextResponse.json({ error: "This business location is currently unavailable." }, { status: 404 });
+    } else if (qr.qr_type !== "business") {
+      return NextResponse.json({ error: "This business payment profile is currently unavailable." }, { status: 404 });
+    }
+
+    if (locationId) {
+      const { data: location } = await db.from("business_locations").select("id,active")
+        .eq("id", locationId).eq("business_id", qr.business_id).maybeSingle();
+      if (!location?.active) return NextResponse.json({ error: "This business location is currently unavailable." }, { status: 404 });
     }
 
     const provider = providerResult.data;
     if (!provider?.provider_account_id || provider.connection_status !== "active" ||
-        provider.charges_enabled !== true || provider.payouts_enabled !== true || provider.livemode !== false || provider.account_api_version !== "v2" ||
-        provider.fees_collector !== "stripe" || provider.losses_collector !== "stripe") {
+        provider.charges_enabled !== true || provider.payouts_enabled !== true || provider.livemode !== false ||
+        provider.account_api_version !== "v2" || provider.fees_collector !== "stripe" || provider.losses_collector !== "stripe") {
       return NextResponse.json({ error: "This business has not completed payment-provider verification yet." }, { status: 409 });
     }
 
@@ -94,11 +127,14 @@ export async function POST(request: Request, context: { params: Promise<{ token:
     const metadata = {
       quickpay_checkout: "business_direct",
       business_id: qr.business_id,
-      staff_id: qr.staff_id,
       provider_account_id: provider.provider_account_id,
       reference,
       base_amount_pence: String(amountPence),
-      tip_amount_pence: "0"
+      tip_amount_pence: "0",
+      ...(qr.legacy ? {} : { qr_code_id: qr.id }),
+      ...(membershipId ? { membership_id: membershipId } : {}),
+      ...(locationId ? { business_location_id: locationId } : {}),
+      ...(staffId ? { staff_id: staffId } : {})
     };
     const session = await paymentProvider.createHostedCheckout({
       amountPence,
@@ -114,7 +150,10 @@ export async function POST(request: Request, context: { params: Promise<{ token:
 
     const { error: attemptError } = await db.from("business_payment_checkouts").upsert({
       business_id: qr.business_id,
-      staff_id: qr.staff_id,
+      staff_id: staffId,
+      qr_code_id: qr.legacy ? null : qr.id,
+      membership_id: membershipId,
+      business_location_id: locationId,
       provider: "stripe",
       provider_account_id: provider.provider_account_id,
       provider_checkout_id: session.checkoutId,
@@ -130,8 +169,7 @@ export async function POST(request: Request, context: { params: Promise<{ token:
     }, { onConflict: "provider,provider_checkout_id" });
 
     if (attemptError) {
-      // Do not hand out a payment URL that QuickPay cannot reconcile safely.
-      // The checkout URL is not returned if the local attempt cannot be stored.
+      // Never return a checkout URL when QuickPay cannot reconcile it.
       throw attemptError;
     }
 
