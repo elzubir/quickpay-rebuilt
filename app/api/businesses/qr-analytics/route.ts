@@ -23,7 +23,7 @@ export async function GET(request: Request) {
       .eq("business_id", context.business.id).gte("scanned_at", thirtyDaysAgo)
       .order("scanned_at", { ascending: false }).limit(10000),
     context.db.from("payment_transactions")
-      .select("id,amount_pence,refunded_pence,status,paid_at,membership_id,business_location_id,qr_code_id")
+      .select("id,amount_pence,refunded_pence,status,paid_at,membership_id,business_location_id,qr_code_id", { count: "exact" })
       .eq("business_id", context.business.id)
       .in("status", ["paid", "partially_refunded", "refunded"])
       .gte("paid_at", thirtyDaysAgo)
@@ -104,9 +104,10 @@ export async function GET(request: Request) {
 
   const payments = recentPayments.data || [];
   const payments30d = {
-    count: payments.length,
+    count: recentPayments.count || 0,
     netPence: payments.reduce((sum, row) =>
-      sum + Math.max(0, Number(row.amount_pence || 0) - Number(row.refunded_pence || 0)), 0)
+      sum + Math.max(0, Number(row.amount_pence || 0) - Number(row.refunded_pence || 0)), 0),
+    sampleCapped: payments.length === 10000
   };
 
   return NextResponse.json({
