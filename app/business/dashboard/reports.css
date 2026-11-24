@@ -1,0 +1,29 @@
+.qpr-reports{min-width:0}
+.qpr-report-toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.qpr-report-toolbar select{min-height:40px;padding:0 12px;border:1px solid var(--qp-border,#dce1ea);border-radius:11px;background:var(--qp-surface,#fff);color:inherit;font:inherit}
+.qpr-report-scope{margin:0 0 18px;color:var(--qp-muted,#687386);font-size:13px}
+.qpr-report-metrics{margin-bottom:10px}
+.qpr-report-secondary{margin-bottom:24px}
+.qpr-report-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.qpr-report-card{min-width:0;padding:18px;border:1px solid var(--qp-border,#e2e6ed);border-radius:16px;background:var(--qp-surface,#fff)}
+.qpr-report-card:last-child{grid-column:1/-1}
+.qpr-report-card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+.qpr-report-card-head h3{margin:5px 0 0;font-size:17px}
+.qpr-report-card-head>span{color:var(--qp-muted,#687386);font-size:12px}
+.qpr-bars{display:grid;gap:12px}
+.qpr-bar-row{display:grid;grid-template-columns:64px minmax(40px,1fr) 90px;align-items:center;gap:10px}
+.qpr-bar-row time{font-size:12px;color:var(--qp-muted,#687386)}
+.qpr-bar-row>strong{text-align:right;font-size:12px;font-variant-numeric:tabular-nums}
+.qpr-bar-track{height:9px;overflow:hidden;border-radius:999px;background:var(--qp-track,#eef0f5)}
+.qpr-bar-track span{display:block;height:100%;border-radius:inherit;background:var(--qp-accent,#5965d9)}
+.qpr-ranked-list{display:grid;gap:0}
+.qpr-ranked-list article{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--qp-border,#edf0f4)}
+.qpr-ranked-list article:first-child{border-top:0;padding-top:0}
+.qpr-ranked-list article>strong{white-space:nowrap;font-size:13px}
+.qpr-ranked-name{display:flex;align-items:center;gap:11px;min-width:0}
+.qpr-ranked-name>span{display:grid;place-items:center;width:26px;height:26px;border-radius:9px;background:var(--qp-track,#eef0f5);color:var(--qp-muted,#687386);font-size:12px}
+.qpr-ranked-name>div{display:grid;min-width:0;gap:3px}
+.qpr-ranked-name strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.qpr-ranked-name small{color:var(--qp-muted,#687386);font-size:11px}
+@media(max-width:760px){.qpr-report-grid{grid-template-columns:1fr}.qpr-report-card:last-child{grid-column:auto}.qpr-report-toolbar{width:100%}.qpr-report-toolbar select{flex:1}}
+@media(max-width:480px){.qpr-bar-row{grid-template-columns:50px minmax(30px,1fr) 76px;gap:7px}.qpr-report-card{padding:14px}}

@@ -30,6 +30,7 @@ import "./workspace-polish.css";
 import "./workspace-next.css";
 import "./workspace-refinement.css";
 import "./team-management.css";
+import "./reports.css";
 
 const QUICKPAY_BUILD_COMMIT = process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA || "";
 
@@ -53,6 +54,13 @@ type QrCodeRow = {
 type QrPreview = {
   display_name: string; qr: { public_token: string; active: boolean } | null;
   typeLabel: string; description: string;
+};
+type BusinessReportData = {
+  start: string; end: string; paidCount: number; grossPence: number;
+  refundedPence: number; taxPence: number; netPence: number; averagePence: number;
+  byDay: { day: string; paidCount: number; grossPence: number; netPence: number }[];
+  byMember: { membershipId: string | null; displayName: string; paidCount: number; grossPence: number; refundedPence: number; netPence: number }[];
+  byLocation: { locationId: string | null; displayName: string; paidCount: number; grossPence: number; netPence: number }[];
 };
 type TeamRole = {
   id: string; name: string; description: string; system_key: string | null; is_system: boolean;
@@ -235,6 +243,9 @@ export default function BusinessDashboardPage() {
     payments30d?: { count: number; netPence: number };
   } | null>(null);
   const [qrCodes, setQrCodes] = useState<QrCodeRow[]>([]);
+  const [reportRange, setReportRange] = useState<"7d"|"30d"|"90d"|"365d"|"all">("30d");
+  const [reportData, setReportData] = useState<BusinessReportData | null>(null);
+  const [reportLoading, setReportLoading] = useState(false);
   const [tab, setTab] = useState<TabId>("overview");
   const [openNavGroup, setOpenNavGroup] = useState<string | null>(null);
   const navRef = useRef<HTMLElement | null>(null);
@@ -1133,6 +1144,24 @@ export default function BusinessDashboardPage() {
     catch(e){setError(e instanceof Error?e.message:"Could not save this item.");}finally{setBusy(false);}
   }
   async function toggleOperation(type:"product"|"payment_link"|"location",id:string,active:boolean){setBusy(true);setError("");try{await runOperation("PATCH",{type,id,active});setNotice(active?"Item activated.":"Item paused.");}catch(e){setError(e instanceof Error?e.message:"Could not update item.");}finally{setBusy(false);}}
+  function downloadReportCsv() {
+    if (!reportData) return;
+    const rows: (string|number)[][] = [
+      ["Section", "Name", "Paid transactions", "Gross GBP", "Refunded GBP", "Tax recorded GBP", "Net GBP"],
+      ...reportData.byDay.map(row => ["Daily", row.day, row.paidCount, (row.grossPence/100).toFixed(2), "", "", (row.netPence/100).toFixed(2)]),
+      ...reportData.byMember.map(row => ["Team member", row.displayName, row.paidCount, (row.grossPence/100).toFixed(2), (row.refundedPence/100).toFixed(2), "", (row.netPence/100).toFixed(2)]),
+      ...reportData.byLocation.map(row => ["Location", row.displayName, row.paidCount, (row.grossPence/100).toFixed(2), "", "", (row.netPence/100).toFixed(2)])
+    ];
+    const csv = rows.map(row => row.map(value => '"' + String(value ?? "").replace(/"/g, '""') + '"').join(",")).join("\r\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "quickpay-report-" + reportRange + ".csv";
+    anchor.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   async function createQrCode(qrType: "business" | "member" | "location", membershipId?: string, locationId?: string) {
     if (!session || !business || !can("qr.manage")) return;
     setBusy(true); setError(""); setNotice("");
@@ -1436,6 +1465,32 @@ export default function BusinessDashboardPage() {
     }) }))
     .filter(group => group.items.length > 0);
   const visibleTabs = visibleNavGroups.flatMap(group => group.items);
+
+  useEffect(() => {
+    if (tab !== "reports" || !session?.access_token || !business?.id || !can("reports.view")) return;
+    let cancelled = false;
+    setReportLoading(true);
+    const loadReport = async () => {
+      try {
+        const response = await fetch("/api/businesses/reports?range=" + reportRange, {
+          headers: requestHeaders(session.access_token, business.id),
+          cache: "no-store"
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Unable to load business reports.");
+        if (!cancelled) setReportData(data.report as BusinessReportData);
+      } catch (e) {
+        if (!cancelled) {
+          setReportData(null);
+          setError(e instanceof Error ? e.message : "Unable to load business reports.");
+        }
+      } finally {
+        if (!cancelled) setReportLoading(false);
+      }
+    };
+    void loadReport();
+    return () => { cancelled = true; };
+  }, [tab, reportRange, session?.access_token, business?.id, can, requestHeaders]);
 
   useEffect(() => {
     if (!session?.access_token || !business?.id || !can("qr.view")) {
@@ -1818,7 +1873,64 @@ export default function BusinessDashboardPage() {
                 )}
                 {payoutError && payoutSnapshot && <p className="qp-refund-error" role="alert">{payoutError}</p>}
               </section>}
-              {tab==="reports" && <section className="qp-panel qp-ops-panel"><div className="qp-panel-head"><div><span className="qp-eyebrow">BUSINESS INTELLIGENCE</span><h2>Performance reports</h2><p className="qp-panel-copy">Financial totals use the complete ledger, not just the current 100-row page.</p></div><span className="qp-badge ready">Live database totals</span></div><div className="qp-ops-three"><article><small>Gross processed</small><strong>{currency(paymentSummary.grossPence)}</strong><span>Confirmed transactions</span></article><article><small>Net after refunds</small><strong>{currency(paymentSummary.netPence)}</strong><span>Gross less recorded refunds</span></article><article><small>Total transactions</small><strong>{paymentSummary.transactionCount.toLocaleString("en-GB")}</strong><span>{paymentSummary.paidCount.toLocaleString("en-GB")} paid transactions</span></article></div><div className="qp-ops-report-note">Custom date ranges, payment-method fees, staff comparisons, location comparisons and tax/settlement exports remain to be built.</div><div className="qp-panel-head qp-ops-subhead"><div><span className="qp-eyebrow">BUSINESS ACTIVITY</span><h2>Recent changes</h2></div></div>{activity.length?<div className="qp-ops-list">{activity.slice(0,8).map(a=><article className="qp-ops-list-row" key={a.id}><div><strong>{a.action.replace(/\./g," ")}</strong><small>{a.target_type} · {new Date(a.created_at).toLocaleString("en-GB")}</small></div></article>)}</div>:<div className="qp-empty-state"><BarChart3 size={22}/><strong>No recorded activity yet</strong></div>}</section>}
+              {tab==="reports" && <section className="qp-panel qp-ops-panel qpr-reports">
+                <div className="qp-panel-head">
+                  <div><span className="qp-eyebrow">BUSINESS INTELLIGENCE</span><h2>Performance reports</h2>
+                    <p className="qp-panel-copy">{reportData ? (reportData.start ? "Confirmed payment activity · "+new Date(reportData.start).toLocaleDateString("en-GB")+" – "+new Date(reportData.end).toLocaleDateString("en-GB") : "Confirmed payment activity") : "Server-side reporting across the full payment ledger."}</p>
+                  </div>
+                  <div className="qpr-report-toolbar">
+                    <select value={reportRange} onChange={e=>setReportRange(e.target.value as typeof reportRange)} aria-label="Reporting period">
+                      <option value="7d">Last 7 days</option><option value="30d">Last 30 days</option><option value="90d">Last 90 days</option><option value="365d">Last 12 months</option><option value="all">All recorded history</option>
+                    </select>
+                    <button className="qp-secondary-button" type="button" onClick={downloadReportCsv} disabled={!reportData || reportLoading}><ArrowDownToLine size={15}/> Export report</button>
+                  </div>
+                </div>
+                {reportLoading && <p className="qp-payment-loading">Calculating report from the complete ledger…</p>}
+                {reportData ? <>
+                  <p className="qpr-report-scope">{business?.permissions?.["payments.view_all"] || business?.role==="owner" ? "Business-wide performance" : "Your membership's attributed activity"} · {reportData.paidCount.toLocaleString("en-GB")} confirmed payments in this period.</p>
+                  <div className="qp-ops-three qpr-report-metrics">
+                    <article><small>Gross processed</small><strong>{currency(reportData.grossPence)}</strong><span>Before recorded refunds</span></article>
+                    <article><small>Refunded</small><strong>{currency(reportData.refundedPence)}</strong><span>Confirmed refund value</span></article>
+                    <article><small>Net after refunds</small><strong>{currency(reportData.netPence)}</strong><span>Gross less refunds</span></article>
+                  </div>
+                  <div className="qp-ops-three qpr-report-secondary">
+                    <article><small>Paid transactions</small><strong>{reportData.paidCount.toLocaleString("en-GB")}</strong><span>Confirmed successful payments</span></article>
+                    <article><small>Average net payment</small><strong>{currency(reportData.averagePence)}</strong><span>Net value per payment</span></article>
+                    <article><small>Tax recorded</small><strong>{currency(reportData.taxPence)}</strong><span>Tax amounts stored in the ledger</span></article>
+                  </div>
+                  <div className="qpr-report-grid">
+                    <section className="qpr-report-card">
+                      <div className="qpr-report-card-head"><div><span className="qp-eyebrow">TREND</span><h3>Daily payment activity</h3></div><span>Net</span></div>
+                      {reportData.byDay.length ? (() => {
+                        const recent = reportData.byDay.slice(-14);
+                        const maximum = Math.max(1, ...recent.map(row=>row.netPence));
+                        return <div className="qpr-bars">{recent.map(row=><div className="qpr-bar-row" key={row.day}>
+                          <time>{new Date(row.day+"T12:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short"})}</time>
+                          <div className="qpr-bar-track"><span style={{width:Math.max(2,row.netPence/maximum*100)+"%"}}/></div>
+                          <strong>{currency(row.netPence)}</strong>
+                        </div>)}</div>;
+                      })() : <div className="qp-empty-state"><BarChart3 size={22}/><strong>No confirmed payments in this period</strong></div>}
+                    </section>
+                    <section className="qpr-report-card">
+                      <div className="qpr-report-card-head"><div><span className="qp-eyebrow">TEAM PERFORMANCE</span><h3>By team member</h3></div><span>{reportData.byMember.length} members</span></div>
+                      {reportData.byMember.length ? <div className="qpr-ranked-list">{reportData.byMember.slice(0,10).map((item,index)=><article key={item.membershipId||"unassigned-"+index}>
+                        <div className="qpr-ranked-name"><span>{index+1}</span><div><strong>{item.displayName}</strong><small>{item.paidCount} payments</small></div></div>
+                        <strong>{currency(item.netPence)}</strong>
+                      </article>)}</div> : <div className="qp-empty-state"><Users size={22}/><strong>No member-attributed payments</strong></div>}
+                    </section>
+                    <section className="qpr-report-card">
+                      <div className="qpr-report-card-head"><div><span className="qp-eyebrow">BRANCH PERFORMANCE</span><h3>By location</h3></div><span>{reportData.byLocation.length} locations</span></div>
+                      {reportData.byLocation.length ? <div className="qpr-ranked-list">{reportData.byLocation.slice(0,10).map((item,index)=><article key={item.locationId||"unassigned-"+index}>
+                        <div className="qpr-ranked-name"><span>{index+1}</span><div><strong>{item.displayName}</strong><small>{item.paidCount} payments</small></div></div>
+                        <strong>{currency(item.netPence)}</strong>
+                      </article>)}</div> : <div className="qp-empty-state"><MapPin size={22}/><strong>No location-attributed payments</strong></div>}
+                    </section>
+                  </div>
+                  <p className="qp-ops-report-note">Reports use provider-confirmed ledger entries and include membership/location backfill where the original attribution is available. Provider processing fees, payout fees and bank settlement timing are not included. Scan counts are reported separately and are not treated as completed payments.</p>
+                </> : !reportLoading && <div className="qp-empty-state"><BarChart3 size={22}/><strong>Report unavailable</strong><span>Refresh the dashboard or check that the reporting migration is installed.</span></div>}
+                <div className="qp-panel-head qp-ops-subhead"><div><span className="qp-eyebrow">BUSINESS ACTIVITY</span><h3>Recent changes</h3></div></div>
+                {activity.length?<div className="qp-ops-list">{activity.slice(0,8).map(a=><article className="qp-ops-list-row" key={a.id}><div><strong>{a.action.replace(/\./g," ")}</strong><small>{a.target_type} · {new Date(a.created_at).toLocaleString("en-GB")}</small></div></article>)}</div>:<div className="qp-empty-state"><Activity size={22}/><strong>No recorded activity yet</strong></div>}
+              </section>}
               {tab==="customers" && <section className="qp-panel qp-ops-panel"><div className="qp-panel-head"><div><span className="qp-eyebrow">CUSTOMER DIRECTORY</span><h2>Customers</h2><p className="qp-panel-copy">Derived from customer email addresses attached to confirmed payment records.</p></div><span className="qp-badge ready">{customers.length} identified</span></div>{customers.length?<div className="qp-table-wrap"><table className="qp-payments-table"><thead><tr><th>Customer</th><th>Transactions</th><th>Gross paid</th><th>Refunded</th><th>Last payment</th></tr></thead><tbody>{customers.map(c=><tr key={c.customer_email}><td><strong>{c.customer_email}</strong></td><td>{c.transaction_count}</td><td><strong>{currency(c.gross_pence)}</strong></td><td>{currency(c.refunded_pence)}</td><td>{c.last_paid_at?new Date(c.last_paid_at).toLocaleDateString("en-GB"):"—"}</td></tr>)}</tbody></table></div>:<div className="qp-empty-state"><Users size={24}/><strong>No customer records</strong><span>Customers appear after a confirmed payment includes an email address.</span></div>}<p className="qp-ops-report-note">Standalone customer profiles, notes and marketing preferences are not active yet.</p></section>}
               {tab==="qr" && <section className="qp-panel qp-ops-panel">
                 <div className="qp-panel-head">
