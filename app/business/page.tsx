@@ -12,6 +12,7 @@ import "./business-studio.css";
 import "./access-v3.css";
 import "./business-redesign.css";
 import "./access-refinement.css";
+import "./access-v4.css";
 
 const passwordChecks = [
   { label: "12 characters or more", test: (v: string) => v.length >= 12 },
