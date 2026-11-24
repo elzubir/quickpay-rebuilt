@@ -27,6 +27,7 @@ import "./dashboard-redesign.css";
 import "./payment-first.css";
 import "./tutorials.css";
 import "./workspace-polish.css";
+import "./workspace-next.css";
 
 const QUICKPAY_BUILD_COMMIT = process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA || "";
 
@@ -189,6 +190,8 @@ export default function BusinessDashboardPage() {
   const [invoiceForm, setInvoiceForm] = useState({ customerName: "", customerEmail: "", subtotal: "", tax: "0", total: "", dueDate: "" });
   const [locationForm, setLocationForm] = useState({ name: "", addressLine1: "", city: "", postcode: "", phone: "", email: "" });
   const [tab, setTab] = useState<TabId>("overview");
+  const [openNavGroup, setOpenNavGroup] = useState<string | null>(null);
+  const navRef = useRef<HTMLElement | null>(null);
   const [completedGuides, setCompletedGuides] = useState<string[]>([]);
   const [expandedGuide, setExpandedGuide] = useState<string>("business-profile");
   useEffect(() => { try { const saved = JSON.parse(window.localStorage.getItem("quickpay-guide-progress") || "[]"); if (Array.isArray(saved)) setCompletedGuides(saved.filter((item): item is string => typeof item === "string")); } catch { setCompletedGuides([]); } }, []);
@@ -273,12 +276,11 @@ export default function BusinessDashboardPage() {
       if (reloadTimer !== null) window.clearTimeout(reloadTimer);
     };
   }, []);
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   useEffect(() => {
     const readViewFromUrl = () => {
       const requested = new URLSearchParams(window.location.search).get("view");
       setTab(tabs.some(item => item.id === requested) ? requested as TabId : "overview");
-      setMobileNavOpen(false);
+      setOpenNavGroup(null);
     };
     readViewFromUrl();
     window.addEventListener("popstate", readViewFromUrl);
@@ -286,18 +288,22 @@ export default function BusinessDashboardPage() {
   }, []);
 
   useEffect(() => {
-    if (!mobileNavOpen) return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    if (!openNavGroup) return;
+    const closeWhenOutside = (event: PointerEvent) => {
+      if (event.target instanceof Node && navRef.current && !navRef.current.contains(event.target)) {
+        setOpenNavGroup(null);
+      }
+    };
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMobileNavOpen(false);
+      if (event.key === "Escape") setOpenNavGroup(null);
     };
-    window.addEventListener("keydown", closeOnEscape);
+    document.addEventListener("pointerdown", closeWhenOutside);
+    document.addEventListener("keydown", closeOnEscape);
     return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", closeOnEscape);
+      document.removeEventListener("pointerdown", closeWhenOutside);
+      document.removeEventListener("keydown", closeOnEscape);
     };
-  }, [mobileNavOpen]);
+  }, [openNavGroup]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -388,7 +394,7 @@ export default function BusinessDashboardPage() {
   }, [commandOpen]);
 
   function navigateTab(nextTab: TabId) {
-    setMobileNavOpen(false);
+    setOpenNavGroup(null);
     setQrPreview(null);
     const nextUrl = new URL(window.location.href);
     if (nextUrl.searchParams.get("view") !== nextTab) {
@@ -1209,44 +1215,64 @@ export default function BusinessDashboardPage() {
   if (loading) return <main className="qp-dashboard-loading"><div className="qp-spinner"/><span>Opening your business workspace…</span></main>;
 
   return (
-    <main className="qp-dashboard-shell">
-      {motionScene && <QuickPayMotionOverlay scene={motionScene} caption={motionCaption}/>} 
-      {mobileNavOpen && <button type="button" className="qp-sidebar-scrim" aria-label="Close navigation" onClick={()=>setMobileNavOpen(false)}/>}
-      <aside className={`qp-sidebar ${mobileNavOpen ? "is-open" : ""}`}>
-        <div className="qp-sidebar-brand-row">
-          <QuickPayBrand href="/business/dashboard?view=overview" className="qp-rocket-launch" />
-          
-          <button type="button" className="qp-sidebar-close" aria-label="Close navigation" onClick={()=>setMobileNavOpen(false)}><X size={17}/></button>
-        </div>
-        <div className="qp-side-business"><span className="qp-side-business-icon"><Building2 size={17}/></span><div><strong>{business?.name || "New business"}</strong><small>{business?.role ? business.role + " workspace" : "Business workspace"}</small></div><span className={"qp-business-status-dot " + (business?.status === "active" ? "is-active" : "is-setup")} title={business?.status === "active" ? "Business active" : "Setup in progress"}/></div>
-        <nav className="qp-side-nav" aria-label="Business navigation">
-          {navGroups.map(group => <div className="qp-nav-group" key={group.label}>
-            <span className="qp-nav-group-label">{group.label}</span>
-            {group.items.map(item => <button type="button" key={item.id} className={tab===item.id?"active":""} aria-current={tab===item.id?"page":undefined} onClick={()=>{navigateTab(item.id);setQrPreview(null);setMobileNavOpen(false);}}><item.icon size={17}/><span>{item.label}</span>{tab===item.id&&<i className="qp-nav-active-mark"/>}</button>)}
-          </div>)}
-        </nav>
-        <div className="qp-sidebar-bottom">
-          {accountEmail.trim().toLowerCase()==="elzubirkuk@gmail.com"&&<a className="qp-dev-tools-link" href="/developer"><ShieldCheck size={15}/> Website editor <ArrowUpRight size={14}/></a>}
-          <button className="qp-signout" onClick={signOut}><LogOut size={16}/> Sign out</button>
-          
-        </div>
-      </aside>
+    <main className="qpn-workspace">
+      {motionScene && <QuickPayMotionOverlay scene={motionScene} caption={motionCaption}/>}
 
-      <section className="qp-dashboard-main">
-        <header className="qp-dashboard-topbar">
-          <div className="qp-topbar-leading">
-            <button type="button" className="qp-mobile-menu" aria-label="Open navigation" aria-expanded={mobileNavOpen} onClick={()=>setMobileNavOpen(true)}><Menu size={19}/></button>
-            <div className="qp-topbar-title"><strong>{tabs.find(item=>item.id===tab)?.label || "Home"}</strong></div>
+      <header className="qpn-topbar">
+        <div className="qpn-brand-area">
+          <QuickPayBrand href="/business/dashboard?view=overview" className="qpn-brand-lockup"/>
+          <span className="qpn-brand-divider"/>
+          <div className="qpn-brand-context">
+            <span>BUSINESS WORKSPACE</span>
+            <strong>{business?.name || "New workspace"}</strong>
           </div>
-          <div className="qp-topbar-right">
-            <button type="button" className="qp-command-trigger" onClick={() => setCommandOpen(true)} aria-label="Open quick navigation">
-              <Search size={16}/><span>Jump to a section</span><kbd>Ctrl K</kbd>
-            </button>
-            {businesses.length>1 && <label className="qp-business-select"><span>Workspace</span><select value={business?.id || ""} onChange={e=>void changeBusiness(e.target.value)}>{businesses.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select><ChevronDown size={14}/></label>}
-            <span className="qp-account-pill"><span/> {business?.role || "owner"}</span>
+        </div>
+        <div className="qpn-header-actions">
+          {businesses.length>1 && <label className="qpn-business-select"><span>Workspace</span><select value={business?.id || ""} onChange={e=>void changeBusiness(e.target.value)}>{businesses.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select><ChevronDown size={14}/></label>}
+          <button type="button" className="qpn-search-button" onClick={() => setCommandOpen(true)} aria-label="Search workspace sections">
+            <Search size={16}/><span>Search workspace</span><kbd>Ctrl K</kbd>
+          </button>
+          <div className="qpn-user-pill">
+            <span className="qpn-user-avatar">{(accountEmail || business?.name || "Q").trim().slice(0,1).toUpperCase()}</span>
+            <span className="qpn-user-copy"><strong>{business?.role || "owner"}</strong><small>{accountEmail || "QuickPay account"}</small></span>
           </div>
-        </header>
+          <button type="button" className="qpn-signout-button" onClick={signOut} aria-label="Sign out"><LogOut size={17}/><span>Sign out</span></button>
+        </div>
+      </header>
 
+      <nav className="qpn-navigation" ref={navRef} aria-label="Business workspace navigation">
+        <div className="qpn-navigation-inner">
+          <div className="qpn-nav-items">
+            {navGroups.map(group => {
+              const active = group.items.some(item => item.id === tab);
+              if (group.items.length === 1) {
+                const item = group.items[0];
+                return <button type="button" key={group.label} className={`qpn-nav-link ${tab===item.id ? "is-active" : ""}`} aria-current={tab===item.id ? "page" : undefined} onClick={()=>navigateTab(item.id)}>
+                  <item.icon size={16}/><span>{item.label}</span>
+                </button>;
+              }
+              const GroupIcon = group.items[0].icon;
+              return <div className="qpn-nav-menu-wrap" key={group.label}>
+                <button type="button" className={`qpn-nav-link qpn-nav-group-button ${active ? "has-active-item" : ""} ${openNavGroup===group.label ? "is-open" : ""}`} aria-haspopup="menu" aria-expanded={openNavGroup===group.label} onClick={()=>setOpenNavGroup(current=>current===group.label ? null : group.label)}>
+                  <GroupIcon size={16}/><span>{group.label}</span><ChevronDown size={13}/>
+                </button>
+                {openNavGroup===group.label && <div className="qpn-nav-dropdown" role="menu" aria-label={group.label}>
+                  <span className="qpn-dropdown-caption">{group.label}</span>
+                  {group.items.map(item=><button type="button" role="menuitem" key={item.id} className={tab===item.id ? "is-selected" : ""} onClick={()=>navigateTab(item.id)}>
+                    <item.icon size={16}/><span>{item.label}</span>{tab===item.id && <Check size={15}/>}
+                  </button>)}
+                </div>}
+              </div>;
+            })}
+          </div>
+          <div className="qpn-navigation-meta">
+            <span className="qpn-current-view"><small>VIEWING</small>{tabs.find(item=>item.id===tab)?.label || "Overview"}</span>
+            {accountEmail.trim().toLowerCase()==="elzubirkuk@gmail.com" && <a className="qpn-dev-link" href="/developer"><ShieldCheck size={15}/> Website editor</a>}
+          </div>
+        </div>
+      </nav>
+
+      <section className="qp-dashboard-main qpn-main">
         <div className="qp-dashboard-content">
           {error && <div className="qp-alert qp-alert-error">{error}<button onClick={()=>setError("")}><X size={15}/></button></div>}
           {notice && <div className="qp-alert qp-alert-success">{notice}<button onClick={()=>setNotice("")}><X size={15}/></button></div>}
@@ -1901,7 +1927,7 @@ export default function BusinessDashboardPage() {
       {commandOpen && <div className="qp-command-backdrop" role="presentation" onClick={()=>setCommandOpen(false)}><section className="qp-command-palette" role="dialog" aria-modal="true" aria-label="Quick navigation" onClick={event=>event.stopPropagation()}>
         <div className="qp-command-input"><Search size={19}/><input ref={commandInputRef} value={commandQuery} onChange={event=>setCommandQuery(event.target.value)} placeholder="Where would you like to go?" aria-label="Search workspace sections"/><kbd>ESC</kbd></div>
         <div className="qp-command-results"><span className="qp-command-caption">WORKSPACE SECTIONS</span>
-          {tabs.filter(item=>`${item.label} ${item.id}`.toLowerCase().includes(commandQuery.trim().toLowerCase())).map(item=><button type="button" key={item.id} onClick={()=>{navigateTab(item.id);setCommandOpen(false);setQrPreview(null);setMobileNavOpen(false);}}>
+          {tabs.filter(item=>`${item.label} ${item.id}`.toLowerCase().includes(commandQuery.trim().toLowerCase())).map(item=><button type="button" key={item.id} onClick={()=>{navigateTab(item.id);setCommandOpen(false);setQrPreview(null);}}>
             <span className="qp-command-result-icon"><item.icon size={17}/></span><strong>{item.label}</strong><small>{navGroups.find(group=>group.items.some(nav=>nav.id===item.id))?.label}</small><ArrowUpRight size={15}/>
           </button>)}
           {!tabs.some(item=>`${item.label} ${item.id}`.toLowerCase().includes(commandQuery.trim().toLowerCase())) && <p className="qp-command-empty">No matching section. Try payments, team, products or reports.</p>}
