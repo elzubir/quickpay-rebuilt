@@ -1,0 +1,47 @@
+/* QuickPay Access — calm, editorial two-column authentication experience */
+.qpa-v3{min-height:100vh;background:#f3f6f3;color:#193126}
+.qpa-v3-header{height:76px;padding:0 clamp(22px,5vw,76px);border-bottom:1px solid #e4ebe5;background:rgba(255,255,255,.92);backdrop-filter:blur(16px)}
+.qpa-v3-header .qp-brand-word{color:#173b2d}
+.qpa-v3-layout{width:min(1240px,calc(100% - 48px));min-height:calc(100vh - 132px);margin:28px auto;grid-template-columns:minmax(0,1.05fr) minmax(390px,.8fr);gap:clamp(28px,5vw,76px);align-items:stretch}
+.qpa-v3-story{position:relative;min-height:690px;justify-content:space-between;overflow:hidden;padding:clamp(30px,4vw,54px);border-radius:23px;background:radial-gradient(circle at 80% 10%,rgba(215,242,155,.2),transparent 30%),linear-gradient(145deg,#103c2e,#164d39 64%,#1c6044);color:#fff}
+.qpa-v3-story-glow{opacity:.45}
+.qpa-v3-kicker{color:#d7f29b;letter-spacing:2px}
+.qpa-v3-story h1{max-width:550px;margin:23px 0 15px;font-size:clamp(38px,5vw,62px);line-height:.99;letter-spacing:-2.8px}
+.qpa-v3-story h1 em{color:#d7f29b}
+.qpa-v3-story-lead{max-width:490px;color:rgba(246,250,246,.75);font-size:13px;line-height:1.8}
+.qpa-v3-visual{max-width:540px;margin:35px 0 0;padding:18px;border:1px solid rgba(255,255,255,.2);border-radius:16px;background:rgba(255,255,255,.09);box-shadow:0 20px 50px rgba(4,25,15,.13);backdrop-filter:blur(12px)}
+.qpa-v3-visual-top,.qpa-v3-visual-footer{color:rgba(255,255,255,.72)}
+.qpa-v3-visual-grid{gap:12px}
+.qpa-v3-visual-main,.qpa-v3-visual-side{border:1px solid rgba(255,255,255,.13);border-radius:11px;background:rgba(255,255,255,.09)}
+.qpa-v3-visual-main strong{color:#fff}
+.qpa-v3-visual-people i{background:#d7f29b;color:#173b2d}
+.qpa-v3-visual-side b{color:#fff}
+.qpa-v3-story-footer{color:rgba(255,255,255,.65)}
+.qpa-v3-form-panel{align-self:center;width:100%;max-width:490px;margin:auto;padding:clamp(26px,3.3vw,42px);border:1px solid #e1e9e2;border-radius:21px;background:#fff;box-shadow:0 18px 55px rgba(23,55,34,.07)}
+.qpa-v3-form-meta{margin-bottom:32px}
+.qpa-v3-form-icon{width:43px;height:43px;border-radius:13px;background:#eaf4ed;color:#26734f}
+.qpa-v3-encrypted{color:#62816b}
+.qpa-v3-form-heading>span{color:#26734f;font-size:9px;letter-spacing:1.8px;font-weight:850}
+.qpa-v3-form-heading h2{margin:11px 0 8px;color:#193a2b;font-size:clamp(25px,3vw,33px);line-height:1.12;letter-spacing:-1.2px}
+.qpa-v3-form-heading p{color:#829087;font-size:11px;line-height:1.7}
+.qpa-v3-form{gap:17px;margin-top:25px}
+.qpa-v3-field>span{margin-bottom:7px;color:#4b6052;font-size:10px;font-weight:750}
+.qpa-v3-input{height:48px;border:1px solid #dfe8e0;border-radius:9px;background:#fbfdfb;transition:border-color .18s,box-shadow .18s}
+.qpa-v3-input:focus-within{border-color:#78a989;box-shadow:0 0 0 3px rgba(38,115,79,.09)}
+.qpa-v3-input input{font-size:12px}
+.qpa-v3-input>svg{color:#819388}
+.qpa-v3-remember b{color:#40594a;font-size:10px}
+.qpa-v3-remember small{color:#89968d;font-size:9px;line-height:1.5}
+.qpa-v3-forgot,.qpa-v3-switch button{color:#24744d;font-size:10px;font-weight:800}
+.qpa-v3-password-rules{gap:9px}
+.qpa-v3-password-rules span{color:#89968d;font-size:9px}
+.qpa-v3-password-rules span.is-met{color:#26734f}
+.qpa-v3-submit{height:49px;border-radius:9px;background:#174d38;color:#fff;font-size:11px;font-weight:800;box-shadow:0 7px 15px rgba(23,77,56,.14);transition:transform .18s,background .18s}
+.qpa-v3-submit:hover{transform:translateY(-1px);background:#216448}
+.qpa-v3-switch{padding-top:19px;border-top:1px solid #edf1ed;color:#77857b;font-size:10px}
+.qpa-v3-security-note,.qpa-v3-help{color:#829087;font-size:9px;line-height:1.55}
+.qpa-v3-security-note svg{color:#38815a}
+.qpa-v3-footer{padding:0 30px 22px;color:#829087}
+@media(max-width:900px){.qpa-v3-layout{grid-template-columns:minmax(0,1fr);width:min(650px,calc(100% - 32px));min-height:unset}.qpa-v3-story{min-height:unset;padding:30px}.qpa-v3-visual{margin-top:24px}.qpa-v3-story-footer{margin-top:24px}.qpa-v3-form-panel{max-width:unset}}
+@media(max-width:560px){.qpa-v3-header{height:65px;padding:0 18px}.qpa-v3-header-actions span{display:none}.qpa-v3-layout{width:calc(100% - 22px);margin:12px auto 24px;gap:13px}.qpa-v3-story{padding:23px;border-radius:16px}.qpa-v3-story h1{font-size:39px}.qpa-v3-visual{padding:12px}.qpa-v3-form-panel{padding:23px;border-radius:16px}.qpa-v3-form-meta{margin-bottom:24px}}
+@media(prefers-reduced-motion:reduce){.qpa-v3 *{transition-duration:.01ms!important;animation-duration:.01ms!important}}
