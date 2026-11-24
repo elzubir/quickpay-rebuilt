@@ -154,3 +154,21 @@
 .qp5-product-footnote p{font-size:10px;color:#89958b;margin:0;text-align:right}
 @media(max-width:1000px){.qp5-product-heading{gap:35px}.qp5-product-showcase{grid-template-columns:1fr 1fr}.qp5-product-card{min-height:490px}.qp5-product-team{grid-column:1/-1;min-height:470px}.qp5-product-team .qp5-team-preview{max-width:600px;width:100%;margin-left:auto;margin-right:auto}.qp5-product-card h3{font-size:30px}}
 @media(max-width:700px){.qp5-product{padding:75px 20px}.qp5-product-heading{grid-template-columns:1fr;gap:15px;margin-bottom:30px}.qp5-product-heading h2{font-size:49px;letter-spacing:-3px}.qp5-product-intro p{font-size:13px}.qp5-product-showcase{grid-template-columns:1fr;gap:12px}.qp5-product-card,.qp5-product-team{grid-column:auto;min-height:460px;padding:22px 19px}.qp5-product-card h3{font-size:31px;margin-top:25px}.qp5-product-card>p{font-size:12px}.qp5-product-footnote{display:block}.qp5-product-footnote p{text-align:left;line-height:1.7;margin-top:10px}}
+
+
+/* Make sign-in the clearest action in the homepage header */
+.qp5-header-actions{gap:10px!important}
+.qp5-header-actions>a:first-child{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ min-height:42px!important;padding:0 19px!important;border:1px solid #244a35!important;
+ border-radius:999px!important;background:#244a35!important;color:#fff!important;
+ font-size:11px!important;font-weight:800!important;letter-spacing:.1px!important;
+ box-shadow:0 7px 18px #244a351c!important;transition:transform .2s,background .2s,box-shadow .2s!important
+}
+.qp5-header-actions>a:first-child:hover{transform:translateY(-2px)!important;background:#315f42!important;box-shadow:0 11px 22px #244a3528!important}
+.qp5-header-actions .qp5-start{min-height:42px!important;border:1px solid #dbe4d7!important;border-radius:999px!important;background:#f8faf6!important;color:#35523a!important;padding:0 17px!important}
+@media(max-width:700px){
+ .qp5-header-actions{gap:7px!important}
+ .qp5-header-actions>a:first-child,.qp5-header-actions .qp5-start{min-height:38px!important;padding:0 12px!important;font-size:10px!important}
+}
+@media(prefers-reduced-motion:reduce){.qp5-header-actions>a{transition:none!important}}
