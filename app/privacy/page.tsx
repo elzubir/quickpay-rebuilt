@@ -49,7 +49,7 @@ export default function PrivacyPage() {
         <section className="qpi-section">
           <h2>4. Payments and service providers</h2>
           <p>The current codebase includes Stripe-hosted checkout and payment-webhook functionality. Card entry for a hosted checkout takes place on the payment provider's page rather than in QuickPay's business dashboard. QuickPay may receive transaction and checkout details needed to show business records.</p>
-          <p>Supabase is used for authentication and database services. Vercel hosts the web application. Google Tag Manager and Google AdSense scripts are configured as optional website technologies and are only requested after the corresponding preference is allowed in the cookie controls.</p>
+          <p>Supabase is used for authentication and database services. Vercel hosts the web application. Google Tag Manager is requested when analytics and/or advertising is allowed. Google AdSense is requested when advertising is allowed.</p>
           <p>Connected-account onboarding and live payment processing must not be assumed to be available: the current project configuration keeps the connected-account integration in test mode. The operator must confirm the exact provider roles, contracts, subprocessors and transfer safeguards before launch.</p>
         </section>
 

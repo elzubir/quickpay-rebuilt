@@ -8,9 +8,10 @@ type QuickPayPublicNavProps = {
 };
 
 export default function QuickPayPublicNav({ active }: QuickPayPublicNavProps) {
-  const link = (href: string, label: string, key: QuickPayPublicNavProps["active"]) => (
-    <a href={href} aria-current={active === key ? "page" : undefined} className={active === key ? "is-active" : undefined}>{label}</a>
-  );
+  const link = (href: string, label: string, key: QuickPayPublicNavProps["active"]) => {
+    const current = key !== undefined && active === key;
+    return <a href={href} aria-current={current ? "page" : undefined} className={current ? "is-active" : undefined}>{label}</a>;
+  };
 
   return (
     <header className="qpi-nav-wrap">

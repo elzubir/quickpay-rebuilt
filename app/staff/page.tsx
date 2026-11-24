@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ArrowRight, Mail, ShieldCheck, UserRound, LockKeyhole } from "lucide-react";
+import { ArrowRight, Mail, UserRound, LockKeyhole } from "lucide-react";
 import QuickPayPublicNav from "@/components/QuickPayPublicNav";
 
 export const metadata: Metadata = {
