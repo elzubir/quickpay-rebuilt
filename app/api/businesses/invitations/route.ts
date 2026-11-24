@@ -52,7 +52,7 @@ async function sendInvitationEmail(
     data: { full_name: displayName, quickpay_staff_invitation: new URL(redirectTo).searchParams.get("invitation") },
     redirectTo
   });
-  if (!invited.error && invited.user) return { delivery: "account_invitation" as const, authUserId: invited.user.id };
+  if (!invited.error && invited.data.user) return { delivery: "account_invitation" as const, authUserId: invited.data.user.id };
 
   const message = invited.error?.message || "Supabase did not return an invited account.";
   if (!/already|registered|exists|user.*found/i.test(message) && !isResend) {
