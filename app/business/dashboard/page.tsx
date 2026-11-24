@@ -28,6 +28,7 @@ import "./payment-first.css";
 import "./tutorials.css";
 import "./workspace-polish.css";
 import "./workspace-next.css";
+import "./workspace-refinement.css";
 
 const QUICKPAY_BUILD_COMMIT = process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA || "";
 
