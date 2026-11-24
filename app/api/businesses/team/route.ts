@@ -194,7 +194,7 @@ export async function PATCH(request: Request) {
       if (/ownership is protected|cannot change your own|not found/i.test(message)) {
         return NextResponse.json({ error: message }, { status: 409 });
       }
-      if (/role administration|active organisation membership|cannot grant permissions/i.test(message)) {
+      if (/role administration|membership administration permission|active organisation membership|cannot grant permissions/i.test(message)) {
         return NextResponse.json({ error: "You are not authorised to make this team change." }, { status: 403 });
       }
       if (/unavailable|protected permission|reassign|not been removed|restore this membership/i.test(message)) {
