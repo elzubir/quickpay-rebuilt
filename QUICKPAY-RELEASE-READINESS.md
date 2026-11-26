@@ -34,7 +34,7 @@ The performance advisor reports 48 unused indexes. Do not delete these based on 
 
 ## Outstanding reliability work
 
-- The live database has 49 applied migration versions, while the repository previously had 46 migration files. Three migration files have corrected version filenames in this pass; four historical database migrations are still absent from the repository. Recover their exact DDL before calling a fresh-project bootstrap reproducible. Do not invent empty migration placeholders or reapply guessed SQL to production.
+- The live database has 49 applied migration versions and the repository now contains 49 versioned migration files. Three filenames were corrected to match the applied database versions. Four early migration files were reconstructed from the retained initial schema and the current database definitions because their original files were missing from Git history. Their version list now matches the remote history, but a clean-database bootstrap test is still required before calling fresh-project provisioning reproducible.
 - The repository has no `package-lock.json`; CI currently uses `npm install`. Vercel has also emitted a Next.js warning about missing SWC lockfile dependencies. A lockfile must be generated from the actual dependency graph and verified with `npm ci`; it must not be fabricated offline.
 - Auth password protection needs a dashboard-level change and post-change verification.
 - Authenticated browser tests are still needed for owner, admin, manager, staff, two-business isolation, invitation lifecycle, session revocation, payment links, QR attribution, refunds, disputes, payouts, and reports.
