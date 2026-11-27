@@ -75,8 +75,8 @@ async function sendInvitationEmail(
 export async function GET(request: Request) {
   const context = await getBusinessContext(request);
   if (!context.ok) return context.error;
-  if (!hasBusinessPermission(context, "team.view")) {
-    return NextResponse.json({ error: "You do not have permission to view team invitations." }, { status: 403 });
+  if (!hasBusinessPermission(context, "team.invite")) {
+    return NextResponse.json({ error: "You do not have permission to view invitation details." }, { status: 403 });
   }
   const { data, error } = await context.db.from("business_invitations")
     .select("id,invited_email,display_name,job_title,phone,role_id,permissions,status,expires_at,accepted_at,created_at,updated_at")
