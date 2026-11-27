@@ -7,7 +7,7 @@ export const runtime = "nodejs";
 export async function GET(request: Request) {
   const context = await getBusinessContext(request);
   if (!context.ok) return context.error;
-  if (!hasBusinessPermission(context, "payments.view")) {
+  if (!hasBusinessPermission(context, "disputes.view")) {
     return NextResponse.json({ error: "You do not have permission to view disputes." }, { status: 403 });
   }
 
