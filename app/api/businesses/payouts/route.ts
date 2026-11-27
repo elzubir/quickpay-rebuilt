@@ -27,7 +27,7 @@ function payoutSummary(payout: Stripe.Payout) {
 export async function GET(request: Request) {
   const context = await getBusinessContext(request);
   if (!context.ok) return context.error;
-  if (!hasBusinessPermission(context, "payments.view")) {
+  if (!hasBusinessPermission(context, "payouts.view")) {
     return NextResponse.json({ error: "You do not have permission to view payouts." }, { status: 403 });
   }
 
