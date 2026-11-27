@@ -16,7 +16,7 @@ export async function GET(
 ) {
   const businessContext = await getBusinessContext(request);
   if (!businessContext.ok) return businessContext.error;
-  if (!hasBusinessPermission(businessContext, "payments.view")) {
+  if (!hasBusinessPermission(businessContext, "payouts.view")) {
     return NextResponse.json({ error: "You do not have permission to view payout details." }, { status: 403 });
   }
 
