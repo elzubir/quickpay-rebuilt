@@ -53,9 +53,15 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "You do not have permission to view QR codes." }, { status: 403 });
   }
 
-  const { data, error } = await context.db.from("business_qr_codes")
+  let qrQuery = context.db.from("business_qr_codes")
     .select("id,qr_type,membership_id,business_location_id,public_token,active,created_at,updated_at")
-    .eq("business_id", context.business.id)
+    .eq("business_id", context.business.id);
+  // Staff may inspect their own payment QR; workspace-wide QR visibility
+  // requires the explicit all-payments permission.
+  if (!hasBusinessPermission(context, "payments.view_all")) {
+    qrQuery = qrQuery.eq("membership_id", context.membership.id);
+  }
+  const { data, error } = await qrQuery
     .order("created_at", { ascending: false })
     .limit(500);
   if (error) {
