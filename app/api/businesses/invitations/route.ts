@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 import { getBusinessContext, hasBusinessPermission } from "@/lib/business-auth";
+import { getCanonicalAppOrigin } from "@/lib/site-url.mjs";
 
 export const runtime = "nodejs";
 
@@ -169,7 +170,7 @@ export async function POST(request: Request) {
     }).select("id").single();
     if (insertError || !invitation) throw insertError || new Error("Could not create invitation.");
 
-    const redirect = new URL("/staff/accept", request.url);
+    const redirect = new URL("/staff/accept", getCanonicalAppOrigin());
     redirect.searchParams.set("invitation", invitation.id);
     redirect.searchParams.set("mode", "new");
     try {
@@ -222,7 +223,7 @@ export async function PATCH(request: Request) {
     const role = await validateInvitedRole(context, invitation.role_id);
     if (!role) return NextResponse.json({ error: "The invitation role is no longer available. Recreate the invitation with a valid role." }, { status: 409 });
 
-    const redirect = new URL("/staff/accept", request.url);
+    const redirect = new URL("/staff/accept", getCanonicalAppOrigin());
     redirect.searchParams.set("invitation", invitation.id);
     redirect.searchParams.set("mode", invitation.auth_user_id ? "new" : "existing");
     const delivery = await sendInvitationEmail(context, invitation.invited_email, invitation.display_name, redirect.toString(), true, invitation.auth_user_id);
