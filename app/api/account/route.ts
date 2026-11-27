@@ -58,6 +58,18 @@ export async function DELETE(request: Request) {
       }
     }
 
+    // Revoke the QuickPay device-session registry before deleting the Auth user.
+    // Supabase access JWTs can remain cryptographically valid until expiry;
+    // every protected business route checks this registry on each request.
+    const { error: revokeSessionsError } = await auth.db.from("quickpay_business_sessions")
+      .update({
+        revoked_at: new Date().toISOString(),
+        revoked_reason: "account_deleted"
+      })
+      .eq("user_id", auth.user.id)
+      .is("revoked_at", null);
+    if (revokeSessionsError) throw revokeSessionsError;
+
     const { error: deleteError } = await auth.db.auth.admin.deleteUser(auth.user.id);
     if (deleteError) throw deleteError;
     return NextResponse.json({ ok: true, message: "Your QuickPay account has been deleted." });
