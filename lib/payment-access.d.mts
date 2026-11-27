@@ -7,3 +7,4 @@ export type PaymentAccessInput = {
 };
 
 export function canMemberViewPayment(input: PaymentAccessInput): boolean;
+export function memberPaymentOrFilter(memberMembershipId: string, memberLegacyStaffProfileId?: string | null): string;
