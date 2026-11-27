@@ -391,21 +391,30 @@ export async function POST(request: Request) {
     if (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") {
       const session = event.data.object as Stripe.Checkout.Session;
       await recordPaidCheckout(db, stripe, providerAccountId, session);
-    } else if (event.type === "checkout.session.async_payment_failed") {
+    } else if (event.type === "checkout.session.async_payment_failed" || event.type === "checkout.session.expired") {
       const session = event.data.object as Stripe.Checkout.Session;
-      const { error } = await db.from("business_payment_checkouts").update({
-        status: "failed",
-        updated_at: new Date().toISOString()
-      }).eq("provider", "stripe").eq("provider_account_id", providerAccountId).eq("provider_checkout_id", session.id);
-      if (error) throw error;
-    } else if (event.type === "checkout.session.expired") {
-      const session = event.data.object as Stripe.Checkout.Session;
-      const { error } = await db.from("business_payment_checkouts").update({
-        status: "expired",
-        updated_at: new Date().toISOString()
-      }).eq("provider", "stripe").eq("provider_account_id", providerAccountId).eq("provider_checkout_id", session.id)
-        .neq("status", "completed");
-      if (error) throw error;
+      const nextStatus = event.type === "checkout.session.expired" ? "expired" : "failed";
+
+      // Stripe can deliver a failure/expiry notification before the Checkout
+      // attempt insert has completed. Treat a missing row as retryable instead
+      // of acknowledging and permanently losing the status transition.
+      const { data: attempt, error: attemptError } = await db.from("business_payment_checkouts")
+        .select("id,status")
+        .eq("provider", "stripe")
+        .eq("provider_account_id", providerAccountId)
+        .eq("provider_checkout_id", session.id)
+        .maybeSingle();
+      if (attemptError) throw attemptError;
+      if (!attempt) throw new Error("The checkout attempt has not been recorded yet; Stripe should retry this event.");
+
+      // Never downgrade a payment that has already been confirmed as complete.
+      if (attempt.status !== "completed") {
+        const { error: updateError } = await db.from("business_payment_checkouts").update({
+          status: nextStatus,
+          updated_at: new Date().toISOString()
+        }).eq("id", attempt.id).eq("provider_account_id", providerAccountId);
+        if (updateError) throw updateError;
+      }
     } else if (event.type === "charge.refunded") {
       const charge = event.data.object as Stripe.Charge;
       // The charge carries the cumulative refund amount, so applying this

@@ -1,13 +1,20 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
+import { checkPublicRateLimit } from "@/lib/public-rate-limit";
 import { isStripeTestSecret } from "@/lib/stripe-test-mode.mjs";
 export const runtime = "nodejs";
 
-export async function GET(_request: Request, { params }: { params: Promise<{ token: string }> }) {
+export async function GET(request: Request, { params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   if (!/^[a-f0-9]{64}$/.test(token)) return NextResponse.json({ error: "This payment link is not valid." }, { status: 404 });
   try {
     const db = supabaseAdmin();
+    if (!await checkPublicRateLimit(db, request, "public_business_link_profile", 90, 60)) {
+      return NextResponse.json({ error: "Too many requests. Please try again shortly." }, {
+        status: 429,
+        headers: { "Cache-Control": "no-store" }
+      });
+    }
     const { data: link, error } = await db.from("business_payment_links")
       .select("id,business_id,title,description,amount_mode,amount_pence,minimum_amount_pence,maximum_amount_pence,currency,allow_tips,expires_at,active")
       .eq("public_token", token).eq("active", true).maybeSingle();

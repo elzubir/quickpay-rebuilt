@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { getBusinessContext, hasBusinessPermission } from "@/lib/business-auth";
+import { canMemberViewPayment } from "@/lib/payment-access.mjs";
 import { getStripeConnectSecret } from "@/lib/stripe-connect";
 
 export const runtime = "nodejs";
@@ -23,14 +24,35 @@ export async function GET(
   if (!validUuid(paymentId)) return NextResponse.json({ error: "Choose a valid payment." }, { status: 400 });
 
   const { data: payment, error: paymentError } = await businessContext.db.from("payment_transactions")
-    .select("id,provider,provider_account_id,provider_payment_id,stripe_payment_intent_id,stripe_session_id,amount_pence,subtotal_pence,tax_amount_pence,total_amount_pence,tip_amount_pence,refunded_pence,currency,status,reference,staff_id,customer_email,paid_at,created_at,provider_livemode")
+    .select("id,provider,provider_account_id,provider_payment_id,stripe_payment_intent_id,stripe_session_id,amount_pence,subtotal_pence,tax_amount_pence,total_amount_pence,tip_amount_pence,refunded_pence,currency,status,reference,staff_id,customer_email,paid_at,created_at,provider_livemode,membership_id")
     .eq("id", paymentId)
     .eq("business_id", businessContext.business.id)
     .maybeSingle();
   if (paymentError) return NextResponse.json({ error: "Unable to load payment details." }, { status: 500 });
   if (!payment) return NextResponse.json({ error: "Payment not found in this business." }, { status: 404 });
-  if (!hasBusinessPermission(businessContext, "payments.view_all") && payment.staff_id !== businessContext.user.id) {
-    return NextResponse.json({ error: "You do not have access to this payment." }, { status: 403 });
+  const canViewAll = hasBusinessPermission(businessContext, "payments.view_all");
+  if (!canViewAll) {
+    const { data: memberProfile, error: memberProfileError } = await businessContext.db
+      .from("business_member_profiles")
+      .select("legacy_staff_profile_id")
+      .eq("business_id", businessContext.business.id)
+      .eq("membership_id", businessContext.membership.id)
+      .maybeSingle();
+
+    if (memberProfileError) {
+      return NextResponse.json({ error: "Unable to verify your payment access." }, { status: 503 });
+    }
+
+    const allowed = canMemberViewPayment({
+      canViewAll,
+      memberMembershipId: businessContext.membership.id,
+      memberLegacyStaffProfileId: memberProfile?.legacy_staff_profile_id || null,
+      paymentMembershipId: payment.membership_id || null,
+      paymentStaffId: payment.staff_id || null
+    });
+    if (!allowed) {
+      return NextResponse.json({ error: "You do not have access to this payment." }, { status: 403 });
+    }
   }
 
   const [refundResult, disputeResult, staffResult] = await Promise.all([

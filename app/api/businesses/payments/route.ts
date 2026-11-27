@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getBusinessContext, hasBusinessPermission } from "@/lib/business-auth";
 import { paymentDateCutoff, sanitizePaymentSearch } from "@/lib/payment-reporting.mjs";
+import { memberPaymentOrFilter } from "@/lib/payment-access.mjs";
 
 export const runtime = "nodejs";
 
@@ -28,12 +29,23 @@ export async function GET(request: Request) {
   const from = (page - 1) * pageSize;
   const canViewAllPayments = hasBusinessPermission(context, "payments.view_all");
   const canSeeCustomerEmail = hasBusinessPermission(context, "customers.view_sensitive");
+  let memberLegacyStaffProfileId: string | null = null;
+  if (!canViewAllPayments) {
+    const { data: memberProfile, error: memberProfileError } = await context.db
+      .from("business_member_profiles")
+      .select("legacy_staff_profile_id")
+      .eq("business_id", context.business.id)
+      .eq("membership_id", context.membership.id)
+      .maybeSingle();
+    if (memberProfileError) return NextResponse.json({ error: "Unable to verify your payment access." }, { status: 503 });
+    memberLegacyStaffProfileId = memberProfile?.legacy_staff_profile_id || null;
+  }
   let paymentQuery = context.db.from("payment_transactions")
     .select("id,stripe_session_id,stripe_payment_intent_id,amount_pence,subtotal_pence,tax_amount_pence,total_amount_pence,tip_amount_pence,refunded_pence,currency,status,reference,staff_id,membership_id,business_location_id,qr_code_id,customer_email,paid_at,created_at", { count: "exact" })
     .eq("business_id", context.business.id);
 
   if (!canViewAllPayments) {
-    paymentQuery = paymentQuery.or(`membership_id.eq.${context.membership.id},staff_id.eq.${context.user.id}`);
+    paymentQuery = paymentQuery.or(memberPaymentOrFilter(context.membership.id, memberLegacyStaffProfileId));
   }
   if (status !== "all") paymentQuery = paymentQuery.eq("status", status);
   if (range !== "all") {

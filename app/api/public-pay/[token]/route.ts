@@ -1,16 +1,23 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
+import { checkPublicRateLimit } from "@/lib/public-rate-limit";
 import { isStripeTestSecret } from "@/lib/stripe-test-mode.mjs";
 import { findPublicBusinessQr } from "@/lib/public-business-qr";
 
 export const runtime = "nodejs";
 
-export async function GET(_request: Request, context: { params: Promise<{ token: string }> }) {
+export async function GET(request: Request, context: { params: Promise<{ token: string }> }) {
   const { token } = await context.params;
   if (!/^[a-f0-9]{64}$/.test(token)) return NextResponse.json({ error: "This payment code is not valid." }, { status: 404 });
 
   try {
     const db = supabaseAdmin();
+    if (!await checkPublicRateLimit(db, request, "public_business_qr_profile", 90, 60)) {
+      return NextResponse.json({ error: "Too many requests. Please try again shortly." }, {
+        status: 429,
+        headers: { "Cache-Control": "no-store" }
+      });
+    }
     const qr = await findPublicBusinessQr(db, token);
     if (!qr) return NextResponse.json({ error: "This payment code is not active." }, { status: 404 });
 
