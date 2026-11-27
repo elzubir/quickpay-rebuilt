@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getBusinessContext, hasBusinessPermission } from "@/lib/business-auth";
+import { memberPaymentOrFilter } from "@/lib/payment-access.mjs";
 
 export const runtime = "nodejs";
 
@@ -17,10 +18,17 @@ export async function GET(request: Request) {
     .limit(100);
 
   if (!hasBusinessPermission(context, "payments.view_all")) {
+    const { data: memberProfile, error: memberProfileError } = await context.db
+      .from("business_member_profiles")
+      .select("legacy_staff_profile_id")
+      .eq("business_id", context.business.id)
+      .eq("membership_id", context.membership.id)
+      .maybeSingle();
+    if (memberProfileError) return NextResponse.json({ error: "Unable to verify dispute access." }, { status: 503 });
     const { data: ownPayments, error: ownPaymentsError } = await context.db.from("payment_transactions")
       .select("id")
       .eq("business_id", context.business.id)
-      .eq("staff_id", context.user.id)
+      .or(memberPaymentOrFilter(context.membership.id, memberProfile?.legacy_staff_profile_id || null))
       .limit(5000);
     if (ownPaymentsError) return NextResponse.json({ error: "Unable to verify dispute access." }, { status: 500 });
     const ids = (ownPayments || []).map(row => row.id);
