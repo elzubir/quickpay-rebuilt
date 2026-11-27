@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getBusinessContext, hasBusinessPermission } from "@/lib/business-auth";
 import { paymentDateCutoff, sanitizePaymentSearch } from "@/lib/payment-reporting.mjs";
+import { memberPaymentOrFilter } from "@/lib/payment-access.mjs";
 
 export const runtime = "nodejs";
 
@@ -24,6 +25,17 @@ export async function GET(request: Request) {
   }
 
   try {
+    let memberLegacyStaffProfileId: string | null = null;
+    if (!hasBusinessPermission(context, "payments.view_all")) {
+      const { data: memberProfile, error: memberProfileError } = await context.db
+        .from("business_member_profiles")
+        .select("legacy_staff_profile_id")
+        .eq("business_id", context.business.id)
+        .eq("membership_id", context.membership.id)
+        .maybeSingle();
+      if (memberProfileError) throw memberProfileError;
+      memberLegacyStaffProfileId = memberProfile?.legacy_staff_profile_id || null;
+    }
     const rows: Record<string, any>[] = [];
     const batchSize = 1000;
     const hardLimit = 50000;
@@ -36,7 +48,7 @@ export async function GET(request: Request) {
       // Workspace members can export their own membership-attributed payments.
       // Keep legacy staff attribution in scope during the migration period.
       if (!hasBusinessPermission(context, "payments.view_all")) {
-        query = query.or(`membership_id.eq.${context.membership.id},staff_id.eq.${context.user.id}`);
+        query = query.or(memberPaymentOrFilter(context.membership.id, memberLegacyStaffProfileId));
       }
       if (status !== "all") query = query.eq("status", status === "payment_failed" ? "failed" : status);
       // Match the UI's paidAt || createdAt date rule in SQL, so a short export
