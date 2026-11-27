@@ -26,6 +26,7 @@ export async function GET(request: Request) {
   const canViewProducts = hasBusinessPermission(context, "products.view");
   const canViewLinks = hasBusinessPermission(context, "links.view");
   const canViewInvoices = hasBusinessPermission(context, "invoices.view");
+  const canViewSensitiveCustomerData = hasBusinessPermission(context, "customers.view_sensitive");
   const canViewLocations = hasBusinessPermission(context, "locations.view");
   const canViewActivity = hasBusinessPermission(context, "activity.view");
   const canViewCustomers = hasBusinessPermission(context, "customers.view") &&
@@ -66,7 +67,12 @@ export async function GET(request: Request) {
   return NextResponse.json({
     products: canViewProducts ? products.data || [] : [],
     paymentLinks: canViewLinks ? links.data || [] : [],
-    invoices: canViewInvoices ? invoices.data || [] : [],
+    invoices: canViewInvoices
+      ? (invoices.data || []).map(invoice => ({
+          ...invoice,
+          customer_email: canViewSensitiveCustomerData ? invoice.customer_email : null
+        }))
+      : [],
     locations: canViewLocations ? locations.data || [] : [],
     activity: canViewActivity ? activity.data || [] : [],
     customers: canViewCustomers ? customers.data || [] : []
