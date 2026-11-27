@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getBusinessContext, hasBusinessPermission } from "@/lib/business-auth";
+import { memberPaymentOrFilter } from "@/lib/payment-access.mjs";
 import { getStripeConnectSecret, updateStripeConnectedAccountProfile } from "@/lib/stripe-connect";
 
 export const runtime = "nodejs";
@@ -11,27 +12,110 @@ function clean(value: unknown, max = 160) {
 export async function GET(request: Request) {
   const context = await getBusinessContext(request);
   if (!context.ok) return context.error;
-  if (!hasBusinessPermission(context, "overview.view")) return NextResponse.json({ error: "You do not have permission to view the business overview." }, { status: 403 });
+  if (!hasBusinessPermission(context, "overview.view")) {
+    return NextResponse.json({ error: "You do not have permission to view the business overview." }, { status: 403 });
+  }
+
+  const canViewBusinessSettings = hasBusinessPermission(context, "business.settings");
+  const canViewTax = hasBusinessPermission(context, "tax.view");
+  const canViewTeam = hasBusinessPermission(context, "team.view");
+  const canViewQr = hasBusinessPermission(context, "qr.view");
+  const canViewPayments = hasBusinessPermission(context, "payments.view") ||
+    hasBusinessPermission(context, "payments.view_all");
+  const canViewAllPayments = hasBusinessPermission(context, "payments.view_all");
+  const canViewLocations = hasBusinessPermission(context, "locations.view");
+
+  let memberLegacyStaffProfileId: string | null = null;
+  if (!canViewAllPayments && (canViewPayments || canViewQr)) {
+    const { data: memberProfile, error: memberProfileError } = await context.db
+      .from("business_member_profiles")
+      .select("legacy_staff_profile_id")
+      .eq("business_id", context.business.id)
+      .eq("membership_id", context.membership.id)
+      .maybeSingle();
+    if (memberProfileError) {
+      return NextResponse.json({ error: "Unable to verify your business overview access." }, { status: 503 });
+    }
+    memberLegacyStaffProfileId = memberProfile?.legacy_staff_profile_id || null;
+  }
+
+  const emptyCount = () => Promise.resolve({ count: 0, error: null });
+  let staffQuery = context.db.from("business_members")
+    .select("id", { count: "exact", head: true })
+    .eq("business_id", context.business.id).eq("active", true).neq("role", "owner");
+  if (context.membership.role_system_key === "collector") {
+    staffQuery = staffQuery.eq("id", context.membership.id);
+  }
+
+  let qrQuery = context.db.from("business_qr_codes")
+    .select("id", { count: "exact", head: true })
+    .eq("business_id", context.business.id).eq("active", true);
+  if (!canViewAllPayments) qrQuery = qrQuery.eq("membership_id", context.membership.id);
+
+  let paymentQuery = context.db.from("payment_transactions")
+    .select("id", { count: "exact", head: true })
+    .eq("business_id", context.business.id);
+  if (!canViewAllPayments) {
+    paymentQuery = paymentQuery.or(
+      memberPaymentOrFilter(context.membership.id, memberLegacyStaffProfileId)
+    );
+  }
+
   const [taxResult, providerResult, staffResult, qrResult, paymentResult, locationResult] = await Promise.all([
-    context.db.from("business_tax_settings").select("tax_country_code,registration_status,registration_id_last4,tax_behavior,vat_scheme,automatic_tax_enabled").eq("business_id", context.business.id).maybeSingle(),
-    context.db.from("business_provider_accounts").select("provider,connection_status,details_submitted,charges_enabled,payouts_enabled,tax_enabled,livemode").eq("business_id", context.business.id),
-    context.db.from("business_members").select("id", { count: "exact", head: true }).eq("business_id", context.business.id).eq("active", true).neq("role", "owner"),
-    context.db.from("staff_qr_codes").select("id", { count: "exact", head: true }).eq("business_id", context.business.id).eq("active", true),
-    context.db.from("payment_transactions").select("id", { count: "exact", head: true }).eq("business_id", context.business.id),
-    context.db.from("business_locations").select("id,name,address_line_1,address_line_2,city,postcode,country_code,is_default,active").eq("business_id", context.business.id).eq("active", true).order("is_default", { ascending: false }).order("created_at", { ascending: true })
+    canViewTax
+      ? context.db.from("business_tax_settings")
+          .select("tax_country_code,registration_status,registration_id_last4,tax_behavior,vat_scheme,automatic_tax_enabled")
+          .eq("business_id", context.business.id).maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
+    canViewBusinessSettings
+      ? context.db.from("business_provider_accounts")
+          .select("provider,connection_status,details_submitted,charges_enabled,payouts_enabled,tax_enabled,livemode")
+          .eq("business_id", context.business.id)
+      : Promise.resolve({ data: [], error: null }),
+    canViewTeam ? staffQuery : emptyCount(),
+    canViewQr ? qrQuery : emptyCount(),
+    canViewPayments ? paymentQuery : emptyCount(),
+    canViewLocations
+      ? context.db.from("business_locations")
+          .select("id,name,address_line_1,address_line_2,city,postcode,country_code,is_default,active")
+          .eq("business_id", context.business.id).eq("active", true)
+          .order("is_default", { ascending: false }).order("created_at", { ascending: true })
+      : Promise.resolve({ data: [], error: null })
   ]);
+
   if ([taxResult.error, providerResult.error, staffResult.error, qrResult.error, paymentResult.error, locationResult.error].some(Boolean)) {
     return NextResponse.json({ error: "Unable to load the business overview. Check that the latest QuickPay database migrations are applied." }, { status: 500 });
   }
+
+  const business = canViewBusinessSettings ? context.business : {
+    ...context.business,
+    legal_name: null,
+    business_type: "other",
+    industry: null,
+    business_description: null,
+    website_url: null,
+    company_number: null,
+    support_email: null,
+    support_phone: null
+  };
+
   return NextResponse.json({
-    business: context.business, role: context.membership.role, roleName: context.membership.role_name, roleSystemKey: context.membership.role_system_key, permissions: context.membership.resolved_permissions,
-    tax: taxResult.data || { tax_country_code: "GB", registration_status: "not_registered", registration_id_last4: null, tax_behavior: "exclusive", vat_scheme: null, automatic_tax_enabled: false },
-    providers: providerResult.data || [],
+    business,
+    role: context.membership.role,
+    roleName: context.membership.role_name,
+    roleSystemKey: context.membership.role_system_key,
+    permissions: context.membership.resolved_permissions,
+    tax: canViewTax
+      ? taxResult.data || { tax_country_code: "GB", registration_status: "not_registered", registration_id_last4: null, tax_behavior: "exclusive", vat_scheme: null, automatic_tax_enabled: false }
+      : null,
+    providers: canViewBusinessSettings ? providerResult.data || [] : [],
     metrics: {
-      activeStaff: staffResult.count || 0, activeQrCodes: qrResult.count || 0,
-      transactions: paymentResult.count || 0, locations: locationResult.data || []
+      activeStaff: canViewTeam ? staffResult.count || 0 : null,
+      activeQrCodes: canViewQr ? qrResult.count || 0 : null,
+      transactions: canViewPayments ? paymentResult.count || 0 : null,
+      locations: canViewLocations ? locationResult.data || [] : []
     }
-  });
+  }, { headers: { "Cache-Control": "private, no-store" } });
 }
 
 export async function PATCH(request: Request) {
