@@ -1,5 +1,6 @@
 import Stripe from "stripe";
 import { getStripeConnectSetupStatus } from "@/lib/stripe-connect-config.mjs";
+import { appendIndexedQueryParams } from "@/lib/stripe-include-query.mjs";
 
 export const STRIPE_CONNECT_API_VERSION = "2026-10-28.endive";
 
@@ -85,10 +86,11 @@ export async function createStripeConnectedAccount(secret: string, input: {
   websiteUrl?: string | null;
   businessAddress?: { line1?: string | null; line2?: string | null; city?: string | null; postalCode?: string | null } | null;
 }) {
-  const include = new URLSearchParams();
-  for (const value of ["configuration.merchant", "identity", "defaults", "requirements"]) {
-    include.append("include[]", value);
-  }
+  const include = appendIndexedQueryParams(
+    new URLSearchParams(),
+    "include",
+    ["configuration.merchant", "identity", "defaults", "requirements"]
+  );
   const businessDetails: Record<string, unknown> = {};
   // Stripe's Accounts v2 identity object accepts a registered legal name and
   // principal-place-of-business address. Do not send payment credentials or
@@ -186,11 +188,11 @@ export async function createStripeOnboardingLink(secret: string, accountId: stri
 }
 
 export async function retrieveStripeConnectedAccount(secret: string, accountId: string) {
-  const query = new URLSearchParams();
-  query.append("include[]", "configuration.merchant");
-  query.append("include[]", "identity");
-  query.append("include[]", "defaults");
-  query.append("include[]", "requirements");
+  const query = appendIndexedQueryParams(
+    new URLSearchParams(),
+    "include",
+    ["configuration.merchant", "identity", "defaults", "requirements"]
+  );
   return stripeV2Request<StripeConnectAccountSnapshot>(
     secret,
     `core/accounts/${encodeURIComponent(accountId)}?${query.toString()}`
