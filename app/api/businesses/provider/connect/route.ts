@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getBusinessContext, hasBusinessPermission } from "@/lib/business-auth";
+import { getCanonicalAppOrigin } from "@/lib/site-url.mjs";
 import {
   connectedAccountState,
   createStripeConnectedAccount,
@@ -8,17 +9,6 @@ import {
 } from "@/lib/stripe-connect";
 
 export const runtime = "nodejs";
-
-function siteBaseUrl() {
-  const configured = process.env.NEXT_PUBLIC_APP_URL ||
-    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "");
-  if (!configured) throw new Error("Set NEXT_PUBLIC_APP_URL or provide the Vercel deployment URL.");
-  const url = new URL(configured);
-  if (url.protocol !== "https:" && url.hostname !== "localhost" && url.hostname !== "127.0.0.1") {
-    throw new Error("QuickPay's canonical app URL must use HTTPS.");
-  }
-  return url.origin;
-}
 
 export async function POST(request: Request) {
   const context = await getBusinessContext(request);
@@ -101,7 +91,7 @@ export async function POST(request: Request) {
       if (saveError) throw saveError;
     }
 
-    const link = await createStripeOnboardingLink(secret, accountId, siteBaseUrl());
+    const link = await createStripeOnboardingLink(secret, accountId, getCanonicalAppOrigin());
     if (!link.url) throw new Error("Stripe did not return a secure onboarding URL.");
     return NextResponse.json({ url: link.url, status: "pending", mode: "test" });
   } catch (error) {
