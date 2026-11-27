@@ -72,3 +72,13 @@ test("member payment filters reject invalid interpolated identifiers", async () 
   const { memberPaymentOrFilter } = await import("../lib/payment-access.mjs");
   assert.throws(() => memberPaymentOrFilter("x),or(id.not.is.null"), TypeError);
 });
+
+test("payment detail denies a conflicting membership even when legacy staff ID matches", () => {
+  assert.equal(canMemberViewPayment({
+    canViewAll: false,
+    memberMembershipId: "member-a",
+    memberLegacyStaffProfileId: "staff-a",
+    paymentMembershipId: "member-b",
+    paymentStaffId: "staff-a"
+  }), false);
+});
