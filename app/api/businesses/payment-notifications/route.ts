@@ -28,7 +28,11 @@ async function memberPaymentIds(context: Extract<Awaited<ReturnType<typeof getBu
 export async function GET(request: Request) {
   const context = await getBusinessContext(request);
   if (!context.ok) return context.error;
-  if (!hasBusinessPermission(context, "payments.view")) {
+  const canViewPayments = hasBusinessPermission(context, "payments.view") ||
+    hasBusinessPermission(context, "payments.view_all");
+  const canViewAllPayments = hasBusinessPermission(context, "payments.view_all");
+  const canViewPayouts = hasBusinessPermission(context, "payouts.view");
+  if (!canViewPayments && !canViewPayouts) {
     return NextResponse.json({ error: "You do not have permission to view payment alerts." }, { status: 403 });
   }
 
@@ -39,10 +43,19 @@ export async function GET(request: Request) {
       .order("created_at", { ascending: false })
       .limit(50);
 
-    if (!hasBusinessPermission(context, "payments.view_all")) {
-      const ids = await memberPaymentIds(context);
-      if (!ids.length) return NextResponse.json({ notifications: [], unreadCount: 0 });
-      query = query.in("payment_transaction_id", ids);
+    if (canViewAllPayments) {
+      if (!canViewPayouts) query = query.not("payment_transaction_id", "is", null);
+    } else {
+      const ids = canViewPayments ? await memberPaymentIds(context) : [];
+      if (ids.length && canViewPayouts) {
+        query = query.or(`payment_transaction_id.in.(${ids.join(",")}),payment_transaction_id.is.null`);
+      } else if (ids.length) {
+        query = query.in("payment_transaction_id", ids);
+      } else if (canViewPayouts) {
+        query = query.is("payment_transaction_id", null);
+      } else {
+        return NextResponse.json({ notifications: [], unreadCount: 0 });
+      }
     }
 
     const { data, error } = await query;
@@ -70,7 +83,11 @@ export async function GET(request: Request) {
 export async function PATCH(request: Request) {
   const context = await getBusinessContext(request);
   if (!context.ok) return context.error;
-  if (!hasBusinessPermission(context, "payments.view")) {
+  const canViewPayments = hasBusinessPermission(context, "payments.view") ||
+    hasBusinessPermission(context, "payments.view_all");
+  const canViewAllPayments = hasBusinessPermission(context, "payments.view_all");
+  const canViewPayouts = hasBusinessPermission(context, "payouts.view");
+  if (!canViewPayments && !canViewPayouts) {
     return NextResponse.json({ error: "You do not have permission to update payment alerts." }, { status: 403 });
   }
 
@@ -85,10 +102,19 @@ export async function PATCH(request: Request) {
       .eq("business_id", context.business.id)
       .is("read_at", null);
 
-    if (!hasBusinessPermission(context, "payments.view_all")) {
-      const ids = await memberPaymentIds(context);
-      if (!ids.length) return NextResponse.json({ error: "Payment alert not found." }, { status: 404 });
-      query = query.in("payment_transaction_id", ids);
+    if (canViewAllPayments) {
+      if (!canViewPayouts) query = query.not("payment_transaction_id", "is", null);
+    } else {
+      const ids = canViewPayments ? await memberPaymentIds(context) : [];
+      if (ids.length && canViewPayouts) {
+        query = query.or(`payment_transaction_id.in.(${ids.join(",")}),payment_transaction_id.is.null`);
+      } else if (ids.length) {
+        query = query.in("payment_transaction_id", ids);
+      } else if (canViewPayouts) {
+        query = query.is("payment_transaction_id", null);
+      } else {
+        return NextResponse.json({ error: "Payment alert not found." }, { status: 404 });
+      }
     }
 
     const { data, error } = await query.select("id").maybeSingle();
