@@ -15,6 +15,12 @@ export async function GET(request: Request) {
   }
 
   const canViewQr = hasBusinessPermission(context, "qr.view");
+  let qrQuery = context.db.from("business_qr_codes")
+    .select("id,membership_id,qr_type,business_location_id,public_token,active,created_at")
+    .eq("business_id", context.business.id).eq("qr_type", "member").eq("active", true);
+  if (!hasBusinessPermission(context, "payments.view_all")) {
+    qrQuery = qrQuery.eq("membership_id", context.membership.id);
+  }
   const [{ data: memberships, error: memberError }, { data: profiles, error: profileError }, { data: roles, error: rolesError }, { data: staffProfiles, error: staffError }, { data: locations, error: locationError }, { data: qrCodes, error: qrError }] = await Promise.all([
     context.db.from("business_members")
       .select("id,user_id,role,role_id,active,created_at,last_active_at,removed_at,suspended_at")
@@ -28,9 +34,7 @@ export async function GET(request: Request) {
       .select("id,active,removed_at,business_location_id,created_at,role")
       .eq("business_id", context.business.id),
     context.db.from("business_locations").select("id,name,active").eq("business_id", context.business.id),
-    canViewQr
-      ? context.db.from("business_qr_codes").select("id,membership_id,qr_type,business_location_id,public_token,active,created_at").eq("business_id", context.business.id).eq("qr_type", "member").eq("active", true)
-      : Promise.resolve({ data: [], error: null })
+    canViewQr ? qrQuery : Promise.resolve({ data: [], error: null })
   ]);
   if (memberError || profileError || rolesError || staffError || locationError || qrError) {
     return NextResponse.json({ error: "Unable to load the organisation team directory." }, { status: 500 });
