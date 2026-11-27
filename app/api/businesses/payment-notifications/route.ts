@@ -86,7 +86,7 @@ export async function PATCH(request: Request) {
       .is("read_at", null);
 
     if (!hasBusinessPermission(context, "payments.view_all")) {
-      const ids = await collectorPaymentIds(context);
+      const ids = await memberPaymentIds(context);
       if (!ids.length) return NextResponse.json({ error: "Payment alert not found." }, { status: 404 });
       query = query.in("payment_transaction_id", ids);
     }
