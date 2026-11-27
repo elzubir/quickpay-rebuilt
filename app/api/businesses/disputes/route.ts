@@ -45,7 +45,7 @@ export async function GET(request: Request) {
   const paymentIds = [...new Set((rows || []).map(row => row.payment_transaction_id))];
   const { data: payments, error: paymentsError } = paymentIds.length
     ? await context.db.from("payment_transactions")
-        .select("id,reference,staff_id,amount_pence,currency")
+        .select("id,reference,staff_id,membership_id,amount_pence,currency")
         .eq("business_id", context.business.id)
         .in("id", paymentIds)
     : { data: [], error: null };
@@ -53,11 +53,18 @@ export async function GET(request: Request) {
 
   const paymentMap = new Map((payments || []).map(payment => [payment.id, payment]));
   const staffIds = [...new Set((payments || []).map(payment => payment.staff_id).filter((id): id is string => Boolean(id)))];
-  const { data: staffRows, error: staffError } = staffIds.length
-    ? await context.db.from("staff_profiles").select("id,display_name").eq("business_id", context.business.id).in("id", staffIds)
-    : { data: [], error: null };
-  if (staffError) return NextResponse.json({ error: "Unable to load staff dispute attribution." }, { status: 500 });
-  const staffNames = new Map((staffRows || []).map(person => [person.id, person.display_name]));
+  const membershipIds = [...new Set((payments || []).map(payment => payment.membership_id).filter((id): id is string => Boolean(id)))];
+  const [staffRowsResult, memberRowsResult] = await Promise.all([
+    staffIds.length
+      ? context.db.from("staff_profiles").select("id,display_name").eq("business_id", context.business.id).in("id", staffIds)
+      : Promise.resolve({ data: [], error: null }),
+    membershipIds.length
+      ? context.db.from("business_member_profiles").select("membership_id,display_name").eq("business_id", context.business.id).in("membership_id", membershipIds)
+      : Promise.resolve({ data: [], error: null })
+  ]);
+  if (staffRowsResult.error || memberRowsResult.error) return NextResponse.json({ error: "Unable to load dispute attribution." }, { status: 500 });
+  const staffNames = new Map((staffRowsResult.data || []).map(person => [person.id, person.display_name]));
+  const memberNames = new Map((memberRowsResult.data || []).map(person => [person.membership_id, person.display_name]));
 
   const disputes = (rows || []).map(row => {
     const payment = paymentMap.get(row.payment_transaction_id);
@@ -74,7 +81,9 @@ export async function GET(request: Request) {
       createdAt: row.provider_created_at || row.created_at,
       closedAt: row.closed_at,
       paymentReference: payment?.reference || "Service payment",
-      staffName: payment?.staff_id ? staffNames.get(payment.staff_id) || "Former staff member" : "Not attributed"
+      staffName: payment?.membership_id
+        ? memberNames.get(payment.membership_id) || "Former team member"
+        : payment?.staff_id ? staffNames.get(payment.staff_id) || "Former staff member" : "Not attributed"
     };
   });
 
