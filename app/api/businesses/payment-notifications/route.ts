@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getBusinessContext, hasBusinessPermission } from "@/lib/business-auth";
+import { memberPaymentOrFilter } from "@/lib/payment-access.mjs";
 
 export const runtime = "nodejs";
 
@@ -7,11 +8,18 @@ function validUuid(value: string) {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 }
 
-async function collectorPaymentIds(context: Extract<Awaited<ReturnType<typeof getBusinessContext>>, { ok: true }>) {
+async function memberPaymentIds(context: Extract<Awaited<ReturnType<typeof getBusinessContext>>, { ok: true }>) {
+  const { data: memberProfile, error: memberProfileError } = await context.db
+    .from("business_member_profiles")
+    .select("legacy_staff_profile_id")
+    .eq("business_id", context.business.id)
+    .eq("membership_id", context.membership.id)
+    .maybeSingle();
+  if (memberProfileError) throw memberProfileError;
   const { data, error } = await context.db.from("payment_transactions")
     .select("id")
     .eq("business_id", context.business.id)
-    .eq("staff_id", context.user.id)
+    .or(memberPaymentOrFilter(context.membership.id, memberProfile?.legacy_staff_profile_id || null))
     .limit(5000);
   if (error) throw error;
   return (data || []).map(row => row.id);
@@ -32,7 +40,7 @@ export async function GET(request: Request) {
       .limit(50);
 
     if (!hasBusinessPermission(context, "payments.view_all")) {
-      const ids = await collectorPaymentIds(context);
+      const ids = await memberPaymentIds(context);
       if (!ids.length) return NextResponse.json({ notifications: [], unreadCount: 0 });
       query = query.in("payment_transaction_id", ids);
     }
