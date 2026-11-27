@@ -31,7 +31,7 @@ The Checkout route falls back to `https://quickpay-rebuilt.vercel.app` if `NEXT_
 ## Verification checklist
 
 1. Confirm the latest Vercel production deployment is successful.
-2. In Stripe live mode, confirm Apple Pay and Google Pay are enabled in the payment-method configuration.
+2. In Stripe test mode, confirm the configured payment methods include the options you intend to test. Do not use live mode for these checks.
 3. Test from compatible browsers/devices with a wallet containing an active card; wallet buttons are not guaranteed to appear on every device.
 4. Verify the Checkout Session has the intended success/cancel URLs and does not contain a hard-coded `allowed_payment_method_types` list.
 5. Validate only in Stripe test mode with a matching `sk_test_` key. Do not use live keys or perform live charges from this project.
@@ -78,7 +78,7 @@ Connect is deliberately disabled unless all the following conditions are met in 
 | STRIPE_CONNECT_PLATFORM_WEBHOOK_SECRET | Secret for the Accounts v2 thin-event destination |
 | NEXT_PUBLIC_APP_URL | Canonical HTTPS app URL |
 
-The current Vercel project inventory does not contain the Connect-specific environment variables, so Connect remains disabled. The production alias still points to commit 72ea0d015253219bcd0532ddb38654da4207a95b, which predates the latest test-mode guards and dashboard work; the main-branch safeguards are not yet deployed to production. The legacy platform checkout and webhook routes have also been changed to reject live-mode Stripe secrets/events, so no QuickPay checkout route can use a live Stripe key in the current code. An authorised adult platform representative must configure the dedicated test setup directly in Vercel and Stripe. Never copy production credentials into Preview, retrieve/decrypt secret values, or disable the test-only guard.
+The production Vercel project now has `STRIPE_CONNECT_ENABLED=true` and `STRIPE_CONNECT_TEST_MODE_ONLY=true`; the connected-account and platform webhook secret variables and `STRIPE_SECRET_KEY` are present as masked sensitive environment variables. Their secret values were not decrypted or exposed during this audit. The code rejects any Stripe secret that is not a test key, rejects live-mode webhook events, and requires stored provider accounts to have `livemode=false`. This enables only the test-mode code path; it does not prove that any business has a working connected account. The Supabase provider table currently contains two test-mode records, zero active connections, and zero charges/payouts enabled. The production alias currently points to the READY deployment for commit `0bf713b5340f469fb70ba6149465049d08fd65e6`, which includes the latest test-mode guards and the indexed Stripe v2 include-query fix. PR #19 adds further backend reliability/security changes; those are not live until merged and deployed. Never copy production credentials into Preview, retrieve/decrypt secret values, or disable the test-only guard.
 
 ### Stripe webhook destinations
 
@@ -113,7 +113,7 @@ Use Stripe test data only after the test environment and both webhook destinatio
 8. Use two businesses to test tenant isolation, staff permission limits and cross-business token/identifier tampering.
 9. Simulate webhook delay, retry, timeout, out-of-order delivery and temporary Stripe/Supabase failures.
 
-CI currently covers dependency auditing, fourteen unit tests across payment-ledger, payment-filter, payout-reconciliation and Stripe test-mode guards, TypeScript and the Next.js build. It does **not** replace these provider-backed browser/webhook tests. No end-to-end Stripe payment or refund has been completed yet.
+CI now installs from the generated npm lockfile with `npm ci`, runs `npm audit`, all unit tests, TypeScript and the Next.js build. The additional indexed Stripe v2 query regression test is included. CI does **not** replace provider-backed browser/webhook tests. No end-to-end Stripe payment or refund has been completed yet.
 
 ### Known remaining scope
 
@@ -123,7 +123,7 @@ CI currently covers dependency auditing, fourteen unit tests across payment-ledg
 - Stripe test-mode receipt email delivery is not automatic. The Checkout adapter passes the supplied address as receipt_email; receipt URLs are exposed when Stripe provides them.
 - OAuth/migration of a standalone Stripe account as an account in its own right is not included in the current Accounts v2 hosted-onboarding path.
 - Native Tap to Pay, native mobile app and additional provider adapters remain separate projects.
-- Four historic Supabase migrations remain untracked in GitHub; supabase/schema.sql is a partial snapshot, not a fresh-project bootstrap.
-- The repository still has no package-lock.json; CI uses npm install rather than deterministic npm ci.
+- The live database has 50 applied migrations and the repository has 50 matching migration files. A clean database bootstrap test is still outstanding; `supabase/schema.sql` is a partial snapshot, not a replacement for migrations.
+- A `package-lock.json` and `npm ci` are implemented on PR #19. They are not on `main` until that PR merges.
 
 **No live transaction was created or tested in this work.** The current main branch rejects live Stripe keys, but production still runs an older deployment without the latest guard. Do not use production checkout or assume the new protections are active until the production deployment is updated and checked. Do not use a live key or remove the test-mode guard. An eligible adult legal/business representative must own the provider setup and complete any real-world verification only after Stripe confirms platform eligibility and approval.
