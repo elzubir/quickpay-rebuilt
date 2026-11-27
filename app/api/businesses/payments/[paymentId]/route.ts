@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { getBusinessContext, hasBusinessPermission } from "@/lib/business-auth";
+import { canMemberViewPayment } from "@/lib/payment-access.mjs";
 import { getStripeConnectSecret } from "@/lib/stripe-connect";
 
 export const runtime = "nodejs";
@@ -42,7 +43,6 @@ export async function GET(
       return NextResponse.json({ error: "Unable to verify your payment access." }, { status: 503 });
     }
 
-    const { canMemberViewPayment } = await import("@/lib/payment-access.mjs");
     const allowed = canMemberViewPayment({
       canViewAll,
       memberMembershipId: businessContext.membership.id,
