@@ -28,15 +28,14 @@ export function rememberBusinessSession(sessionId: string, remember: boolean) {
   }
 }
 
-export function allowBusinessSession(sessionId: string): boolean {
+/**
+ * Local storage is only a tab-lifetime hint. The authoritative remember flag
+ * is read from quickpay_business_sessions after the bearer token is verified.
+ */
+export function hasActiveTabSession(sessionId: string): boolean {
   const key = sessionKey(sessionId);
   if (!key) return false;
-  const preference = safeStorage(localStorage, PREFERENCE_PREFIX + key);
-  if (preference === "remember") return true;
-  if (preference === "tab") return safeStorage(sessionStorage, TAB_PREFIX + key) === "active";
-  // Existing sessions from before the remembered-device setting are kept once as remembered.
-  rememberBusinessSession(sessionId, true);
-  return true;
+  return safeStorage(sessionStorage, TAB_PREFIX + key) === "active";
 }
 
 export function isRememberedBusinessSession(sessionId: string): boolean {
