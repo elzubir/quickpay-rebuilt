@@ -249,8 +249,7 @@ export default function BusinessDashboardPage() {
   const [reportData, setReportData] = useState<BusinessReportData | null>(null);
   const [reportLoading, setReportLoading] = useState(false);
   const [tab, setTab] = useState<TabId>("overview");
-  const [openNavGroup, setOpenNavGroup] = useState<string | null>(null);
-  const navRef = useRef<HTMLElement | null>(null);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [completedGuides, setCompletedGuides] = useState<string[]>([]);
   const [expandedGuide, setExpandedGuide] = useState<string>("business-profile");
   useEffect(() => { try { const saved = JSON.parse(window.localStorage.getItem("quickpay-guide-progress") || "[]"); if (Array.isArray(saved)) setCompletedGuides(saved.filter((item): item is string => typeof item === "string")); } catch { setCompletedGuides([]); } }, []);
@@ -339,30 +338,13 @@ export default function BusinessDashboardPage() {
     const readViewFromUrl = () => {
       const requested = new URLSearchParams(window.location.search).get("view");
       setTab(tabs.some(item => item.id === requested) ? requested as TabId : "overview");
-      setOpenNavGroup(null);
+      setSidebarOpen(false);
     };
     readViewFromUrl();
     window.addEventListener("popstate", readViewFromUrl);
     return () => window.removeEventListener("popstate", readViewFromUrl);
   }, []);
 
-  useEffect(() => {
-    if (!openNavGroup) return;
-    const closeWhenOutside = (event: PointerEvent) => {
-      if (event.target instanceof Node && navRef.current && !navRef.current.contains(event.target)) {
-        setOpenNavGroup(null);
-      }
-    };
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpenNavGroup(null);
-    };
-    document.addEventListener("pointerdown", closeWhenOutside);
-    document.addEventListener("keydown", closeOnEscape);
-    return () => {
-      document.removeEventListener("pointerdown", closeWhenOutside);
-      document.removeEventListener("keydown", closeOnEscape);
-    };
-  }, [openNavGroup]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -457,7 +439,7 @@ export default function BusinessDashboardPage() {
   }, [commandOpen]);
 
   function navigateTab(nextTab: TabId) {
-    setOpenNavGroup(null);
+    setSidebarOpen(false);
     setQrPreview(null);
     const nextUrl = new URL(window.location.href);
     if (nextUrl.searchParams.get("view") !== nextTab) {
@@ -1543,56 +1525,65 @@ export default function BusinessDashboardPage() {
     <main className="qpn-workspace">
 
       <header className="qpn-topbar">
-        <div className="qpn-brand-area">
-          <QuickPayBrand href="/business/dashboard?view=overview" className="qpn-brand-lockup"/>
-          <span className="qpn-brand-divider"/>
-          <div className="qpn-brand-context">
-            <span>BUSINESS WORKSPACE</span>
-            <strong>{business?.name || "New workspace"}</strong>
+        <div className="qpn-topbar-leading">
+          <button type="button" className="qpn-mobile-toggle" onClick={()=>setSidebarOpen(value=>!value)} aria-label={sidebarOpen ? "Close workspace navigation" : "Open workspace navigation"} aria-expanded={sidebarOpen}>
+            <Menu size={19}/>
+          </button>
+          <div className="qpn-topbar-title">
+            <span>BUSINESS WORKSPACE <i/> {business?.name || "Your business"}</span>
+            <strong>{visibleTabs.find(item=>item.id===tab)?.label || "Overview"}</strong>
           </div>
         </div>
         <div className="qpn-header-actions">
-          {businesses.length>1 && <label className="qpn-business-select"><span>Workspace</span><select value={business?.id || ""} onChange={e=>void changeBusiness(e.target.value)}>{businesses.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select><ChevronDown size={14}/></label>}
+          {businesses.length>1 && <label className="qpn-business-select"><span>Business</span><select value={business?.id || ""} onChange={e=>void changeBusiness(e.target.value)}>{businesses.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select><ChevronDown size={14}/></label>}
+          <span className="qpn-environment-badge"><i/> TEST ENVIRONMENT</span>
           <button type="button" className="qpn-search-button" onClick={() => setCommandOpen(true)} aria-label="Search workspace sections">
-            <Search size={16}/><span>Search workspace</span><kbd>Ctrl K</kbd>
+            <Search size={16}/><span>Search</span><kbd>Ctrl K</kbd>
           </button>
-          <a className="qpn-profile-link" href="/business/profile" data-qp-transition>My profile</a>
+          <a className="qpn-profile-link" href="/business/profile" data-qp-transition>My profile <ArrowUpRight size={13}/></a>
           <div className="qpn-user-pill">
             <span className="qpn-user-avatar">{(accountEmail || business?.name || "Q").trim().slice(0,1).toUpperCase()}</span>
             <span className="qpn-user-copy"><strong>{business?.roleName || business?.role || "owner"}</strong><small>{accountEmail || "QuickPay account"}</small></span>
           </div>
-          <button type="button" className="qpn-signout-button" onClick={signOut} aria-label="Sign out"><LogOut size={17}/><span>Sign out</span></button>
+          <button type="button" className="qpn-signout-button" onClick={signOut} aria-label="Sign out"><LogOut size={16}/><span>Sign out</span></button>
         </div>
       </header>
 
-      <nav className="qpn-navigation" ref={navRef} aria-label="Business workspace navigation">
+      {sidebarOpen && <button type="button" className="qpn-sidebar-backdrop" aria-label="Close workspace navigation" onClick={()=>setSidebarOpen(false)}/>}
+
+      <nav className={`qpn-navigation ${sidebarOpen ? "is-open" : ""}`} aria-label="Business workspace navigation">
         <div className="qpn-navigation-inner">
-          <div className="qpn-nav-items">
-            {visibleNavGroups.map(group => {
-              const active = group.items.some(item => item.id === tab);
-              if (group.items.length === 1) {
-                const item = group.items[0];
-                return <button type="button" key={group.label} className={`qpn-nav-link ${tab===item.id ? "is-active" : ""}`} aria-current={tab===item.id ? "page" : undefined} onClick={()=>navigateTab(item.id)}>
-                  <item.icon size={16}/><span>{item.label}</span>
-                </button>;
-              }
-              const GroupIcon = group.items[0].icon;
-              return <div className="qpn-nav-menu-wrap" key={group.label}>
-                <button type="button" className={`qpn-nav-link qpn-nav-group-button ${active ? "has-active-item" : ""} ${openNavGroup===group.label ? "is-open" : ""}`} aria-haspopup="menu" aria-expanded={openNavGroup===group.label} onClick={()=>setOpenNavGroup(current=>current===group.label ? null : group.label)}>
-                  <GroupIcon size={16}/><span>{group.label}</span><ChevronDown size={13}/>
-                </button>
-                {openNavGroup===group.label && <div className="qpn-nav-dropdown" role="menu" aria-label={group.label}>
-                  <span className="qpn-dropdown-caption">{group.label}</span>
-                  {group.items.map(item=><button type="button" role="menuitem" key={item.id} className={tab===item.id ? "is-selected" : ""} onClick={()=>navigateTab(item.id)}>
-                    <item.icon size={16}/><span>{item.label}</span>{tab===item.id && <Check size={15}/>}
-                  </button>)}
-                </div>}
-              </div>;
-            })}
+          <div className="qpn-sidebar-brand">
+            <QuickPayBrand href="/business/dashboard?view=overview" className="qpn-brand-lockup"/>
+            <span>MERCHANT WORKSPACE</span>
           </div>
+
+          <div className="qpn-sidebar-business">
+            <span className="qpn-sidebar-business-mark">
+              {business?.logo_url ? <img src={business.logo_url} alt=""/> : <Building2 size={18}/>}
+            </span>
+            <div>
+              <small>ACTIVE BUSINESS</small>
+              <strong>{business?.name || "Loading workspace"}</strong>
+              <span>{business?.roleName || business?.role || "Business access"}</span>
+            </div>
+            {businesses.length>1 && <ChevronDown size={14}/>}
+          </div>
+
+          <div className="qpn-nav-items">
+            {visibleNavGroups.map(group=><section className="qpn-sidebar-group" key={group.label}>
+              <span className="qpn-sidebar-section-label">{group.label}</span>
+              {group.items.map(item=><button type="button" key={item.id} className={`qpn-nav-link ${tab===item.id ? "is-active" : ""}`} aria-current={tab===item.id ? "page" : undefined} onClick={()=>navigateTab(item.id)}>
+                <item.icon size={17}/><span>{item.label}</span>{tab===item.id && <i className="qpn-nav-active-mark"/>}
+              </button>)}
+            </section>)}
+          </div>
+
           <div className="qpn-navigation-meta">
-            <span className="qpn-current-view"><small>VIEWING</small>{visibleTabs.find(item=>item.id===tab)?.label || "Overview"}</span>
+            <a className="qpn-sidebar-footer-link" href="/business/profile" data-qp-transition><UserRound size={16}/><span>Personal account</span><ArrowUpRight size={13}/></a>
+            <a className="qpn-sidebar-footer-link" href="/help"><CircleHelp size={16}/><span>Help centre</span><ArrowUpRight size={13}/></a>
             {accountEmail.trim().toLowerCase()==="elzubirkuk@gmail.com" && <a className="qpn-dev-link" href="/developer"><ShieldCheck size={15}/> Website editor</a>}
+            <div className="qpn-sidebar-version">QUICKPAY · BUSINESS WORKSPACE</div>
           </div>
         </div>
       </nav>
