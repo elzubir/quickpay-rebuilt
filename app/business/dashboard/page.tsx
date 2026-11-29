@@ -1633,6 +1633,7 @@ export default function BusinessDashboardPage() {
           <button type="button" className="qpn-search-button" onClick={() => setCommandOpen(true)} aria-label="Search workspace sections">
             <Search size={16}/><span>Search</span><kbd>Ctrl K</kbd>
           </button>
+          <a className="qpn-profile-link" href="/business/home" data-qp-transition>All projects <ArrowUpRight size={13}/></a>
           <a className="qpn-profile-link" href="/business/profile" data-qp-transition>My profile <ArrowUpRight size={13}/></a>
           <div className="qpn-user-pill">
             <span className="qpn-user-avatar">{(accountEmail || business?.name || "Q").trim().slice(0,1).toUpperCase()}</span>
