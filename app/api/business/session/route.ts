@@ -34,8 +34,10 @@ export async function POST(request: Request) {
       rememberDevice?: unknown;
       newSignIn?: unknown;
     };
-    const remember = body.rememberDevice !== false;
     const requestedPreferenceChange = body.newSignIn === true;
+    // Restoring an unregistered session must never silently opt the browser
+    // into persistence. Only an explicit, recent sign-in can set remember=true.
+    const remember = requestedPreferenceChange && body.rememberDevice !== false;
     const recentAuthentication = hasRecentAuthentication(token);
     if (requestedPreferenceChange && !recentAuthentication) {
       return NextResponse.json({ error: "Sign in again before changing the remembered-device setting." }, { status: 403 });
