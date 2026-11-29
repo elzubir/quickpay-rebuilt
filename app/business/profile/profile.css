@@ -128,6 +128,13 @@
 .qpp-session-note{display:flex;align-items:flex-start;gap:9px;margin-top:14px;border-top:1px solid #edf1ee;padding-top:13px;color:#7c8b80}
 .qpp-session-note svg{flex:none;color:#72927b;margin-top:2px}
 .qpp-session-note span{font-size:8px;line-height:1.65}
+.qpp-password-management{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding-top:13px;border-top:1px solid #edf1ee}
+.qpp-password-management>div{display:grid;gap:4px;min-width:0}
+.qpp-password-management strong{font-size:10px;color:#344a3d}
+.qpp-password-management small{font-size:8px;line-height:1.45;color:#87948b}
+.qpp-password-management button{flex:none;min-height:32px;padding:0 9px;display:inline-flex;align-items:center;gap:6px;border:1px solid #dce8df;border-radius:8px;background:#f8fbf8;color:#286c4a;font-size:8px;font-weight:800;cursor:pointer;transition:background .18s,border-color .18s,transform .18s}
+.qpp-password-management button:hover:not(:disabled){background:#edf7ef;border-color:#bdd7c4;transform:translateY(-1px)}
+.qpp-password-management button:disabled{opacity:.55;cursor:wait}
 .qpp-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:24px 2px;color:#92a097;font-size:9px}
 .qpp-footer>span:first-child{font-weight:800;letter-spacing:1.1px;color:#668070;display:flex;align-items:center;gap:8px}
 .qpp-footer i{width:4px;height:4px;border-radius:50%;background:#88ae91}
