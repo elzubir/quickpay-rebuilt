@@ -3,9 +3,9 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  ArrowRight, ArrowUpRight, BadgeCheck, Building2, Check, ChevronRight, Clock3,
+  ArrowRight, ArrowUpRight, ArrowDownToLine, BadgeCheck, Building2, Check, ChevronRight, Clock3,
   ExternalLink, Globe2, KeyRound, LogOut, Mail, MapPin, Pencil, Plus, Save,
-  ShieldCheck, Smartphone, UserRound, X
+  ShieldCheck, Settings2, Smartphone, UserRound, X
 } from "lucide-react";
 import QuickPayBrand from "@/components/QuickPayBrand";
 import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
@@ -125,6 +125,7 @@ export default function BusinessProfilePage() {
   const [profileTimezone, setProfileTimezone] = useState("Europe/London");
   const [createOpen, setCreateOpen] = useState(false);
   const [passwordResetBusy, setPasswordResetBusy] = useState(false);
+  const [otherDevicesBusy, setOtherDevicesBusy] = useState(false);
   const [createStep, setCreateStep] = useState<1 | 2>(1);
   const [businessForm, setBusinessForm] = useState<BusinessForm>(emptyBusinessForm);
 
@@ -386,6 +387,75 @@ export default function BusinessProfilePage() {
     }
   }
 
+  async function signOutOtherDevices() {
+    setOtherDevicesBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const { data } = await getSupabaseBrowserClient().auth.getSession();
+      const token = data.session?.access_token;
+      if (!token) throw new Error("Your session has expired. Sign in again.");
+      const response = await fetch("/api/profile", {
+        method: "DELETE",
+        headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+        body: JSON.stringify({ revokeOthers: true }),
+        cache: "no-store"
+      });
+      const result = await readJson(response);
+      if (!response.ok) throw new Error(result.error || "Could not sign out the other devices.");
+      setProfileData(current => current ? {
+        ...current,
+        devices: current.devices.filter(device => device.current)
+      } : current);
+      setNotice(result.revokedCount
+        ? `Signed out ${result.revokedCount} other browser session${result.revokedCount===1?"":"s"}.`
+        : "There were no other active browser sessions to sign out.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not sign out the other devices.");
+    } finally {
+      setOtherDevicesBusy(false);
+    }
+  }
+
+  function downloadAccountData() {
+    if (!profileData) return;
+    const exportData = {
+      product: "QuickPay",
+      exportedAt: new Date().toISOString(),
+      account: {
+        email: profileData.user.email,
+        emailVerified: profileData.user.emailVerified,
+        joinedAt: profileData.user.joinedAt,
+        profile: profileData.profile,
+        activeDevices: profileData.devices.map(device => ({
+          deviceLabel: device.device_label,
+          remembered: device.remember_device,
+          createdAt: device.created_at,
+          lastSeenAt: device.last_seen_at,
+          current: device.current
+        }))
+      },
+      businessWorkspaces: businesses.map(item => ({
+        name: item.name,
+        slug: item.slug,
+        status: item.status,
+        role: item.role,
+        country: item.country_code,
+        currency: item.currency
+      }))
+    };
+    const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "quickpay-account-export.json";
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+    setNotice("Your account information export has been prepared.");
+  }
+
   function closeCreate() {
     if (busy) return;
     setCreateOpen(false);
@@ -450,8 +520,15 @@ export default function BusinessProfilePage() {
           </article>
         </section>
 
+        <nav className="qpp-account-nav" aria-label="Personal account sections">
+          <a className="is-active" href="#qpp-workspaces"><Building2 size={15}/> Overview</a>
+          <a href="#qpp-personal"><UserRound size={15}/> Personal details</a>
+          <a href="#qpp-security"><ShieldCheck size={15}/> Security</a>
+          <a href="#qpp-preferences"><Settings2 size={15}/> Preferences</a>
+        </nav>
+
         <div className="qpp-layout">
-          <section className="qpp-workspaces">
+          <section className="qpp-workspaces" id="qpp-workspaces">
             <div className="qpp-section-heading">
               <div>
                 <span className="qpp-overline">YOUR WORKSPACE DIRECTORY</span>
@@ -514,7 +591,7 @@ export default function BusinessProfilePage() {
           </section>
 
           <aside className="qpp-sidebar">
-            <section className="qpp-panel qpp-profile-panel">
+            <section className="qpp-panel qpp-profile-panel" id="qpp-personal">
               <div className="qpp-panel-heading">
                 <div><span className="qpp-overline">PERSONAL DETAILS</span><h2>Your profile</h2></div>
                 {!editingProfile && <button type="button" className="qpp-icon-action" aria-label="Edit personal profile" onClick={()=>setEditingProfile(true)}><Pencil size={15}/></button>}
@@ -542,7 +619,7 @@ export default function BusinessProfilePage() {
               <div className="qpp-profile-footer"><span>Member since {profileData?.user.joinedAt ? new Date(profileData.user.joinedAt).toLocaleDateString("en-GB",{month:"short",year:"numeric"}) : "—"}</span><span>Saved to QuickPay</span></div>
             </section>
 
-            <section className="qpp-panel qpp-security-panel">
+            <section className="qpp-panel qpp-security-panel" id="qpp-security">
               <div className="qpp-panel-heading">
                 <div><span className="qpp-overline">ACCOUNT SECURITY</span><h2>Remembered devices</h2></div>
                 <span className="qpp-security-icon"><ShieldCheck size={18}/></span>
@@ -574,6 +651,40 @@ export default function BusinessProfilePage() {
                 <button type="button" onClick={()=>void sendPasswordReset()} disabled={passwordResetBusy}>
                   <Mail size={14}/>{passwordResetBusy?"Sending…":"Send reset link"}
                 </button>
+              </div>
+              <div className="qpp-security-actions">
+                <button type="button" onClick={()=>void signOutOtherDevices()} disabled={otherDevicesBusy || busy}>
+                  <LogOut size={14}/>{otherDevicesBusy?"Signing out…":"Sign out other devices"}
+                </button>
+              </div>
+            </section>
+
+            <section className="qpp-panel qpp-preferences-panel" id="qpp-preferences">
+              <div className="qpp-panel-heading">
+                <div><span className="qpp-overline">ACCOUNT PREFERENCES</span><h2>Language &amp; regional settings</h2></div>
+                <span className="qpp-security-icon"><Globe2 size={18}/></span>
+              </div>
+              <form className="qpp-profile-form" onSubmit={saveProfile}>
+                <label>Interface language
+                  <span className="qpp-setting-value">English (United Kingdom) <small>Current available language</small></span>
+                </label>
+                <label>Time zone
+                  <select value={profileTimezone} onChange={e=>setProfileTimezone(e.target.value)}>
+                    {Array.from(new Set([profileTimezone,...timeZones])).map(zone=><option value={zone} key={zone}>{zone.replaceAll("_"," ")}</option>)}
+                  </select>
+                </label>
+                <div className="qpp-time-preview">
+                  <span>Current local time</span>
+                  <strong>{new Intl.DateTimeFormat("en-GB",{timeZone:profileTimezone,hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date())}</strong>
+                </div>
+                <button type="submit" className="qpp-primary-button" disabled={busy}>
+                  <Save size={15}/>{busy?"Saving…":"Save preferences"}
+                </button>
+              </form>
+              <div className="qpp-preferences-divider"/>
+              <div className="qpp-export-row">
+                <div><strong>Download your account information</strong><small>Export your personal profile, active devices and business workspace list as a JSON file.</small></div>
+                <button type="button" className="qpp-secondary-button" onClick={downloadAccountData}><ArrowDownToLine size={14}/> Export data</button>
               </div>
             </section>
           </aside>
