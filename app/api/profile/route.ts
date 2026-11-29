@@ -126,7 +126,20 @@ export async function DELETE(request: Request) {
   if (!auth.ok) return auth.error;
 
   try {
-    const body = await request.json() as { sessionId?: unknown };
+    const body = await request.json() as { sessionId?: unknown; revokeOthers?: unknown };
+    if (body.revokeOthers === true) {
+      const { data, error } = await auth.db.from("quickpay_business_sessions")
+        .update({ revoked_at: new Date().toISOString(), revoked_reason: "user_signed_out_other_devices" })
+        .eq("user_id", auth.user.id)
+        .neq("id", auth.session.id)
+        .is("revoked_at", null)
+        .select("id");
+      if (error) throw error;
+      return NextResponse.json({
+        ok: true,
+        revokedCount: data?.length || 0
+      }, { headers: { "Cache-Control": "private, no-store, max-age=0" } });
+    }
     const sessionId = typeof body.sessionId === "string" ? body.sessionId.trim() : "";
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(sessionId)) {
       return NextResponse.json({ error: "Choose a valid remembered device." }, { status: 400 });
