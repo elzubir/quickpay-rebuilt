@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, ArrowUpRight, Check, Eye, EyeOff, LockKeyhole, Mail, UserRound, Building2, ShieldCheck, Fingerprint, CircleHelp } from "lucide-react";
 import QuickPayBrand from "@/components/QuickPayBrand";
 import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
-import { allowBusinessSession, isRememberedBusinessSession, readJwtSessionId, rememberBusinessSession } from "@/lib/session-preferences";
+import { forgetBusinessSession, hasActiveTabSession, readJwtSessionId, rememberBusinessSession } from "@/lib/session-preferences";
 import "./business.css";
 import "./business-access.css";
 import "./business-studio.css";
@@ -21,14 +21,24 @@ const passwordChecks = [
   { label: "At least one symbol", test: (v: string) => /[^A-Za-z0-9]/.test(v) },
 ];
 
-async function registerBrowserSession(accessToken: string, remember: boolean) {
+async function registerBrowserSession(accessToken: string, remember: boolean, newSignIn = false) {
   const response = await fetch("/api/business/session", {
     method: "POST",
     headers: { Authorization: "Bearer " + accessToken, "Content-Type": "application/json" },
-    body: JSON.stringify({ rememberDevice: remember })
+    body: JSON.stringify({ rememberDevice: remember, newSignIn }),
+    cache: "no-store"
   });
   const data = await response.json();
-  if (!response.ok) throw new Error(data.error || "QuickPay could not remember this browser.");
+  if (!response.ok) throw new Error(data.error || "QuickPay could not restore this browser.");
+  return data as { rememberDevice: boolean; idleExpiresAt: string; absoluteExpiresAt: string };
+}
+
+async function revokeCurrentBrowser(accessToken: string) {
+  await fetch("/api/business/session", {
+    method: "DELETE",
+    headers: { Authorization: "Bearer " + accessToken },
+    cache: "no-store"
+  }).catch(() => undefined);
 }
 
 export default function BusinessAccessPage() {
@@ -62,12 +72,17 @@ export default function BusinessAccessPage() {
         if (sessionError) throw sessionError;
         if (!active || !data.session) return;
         const sessionId = readJwtSessionId(data.session.access_token);
-        if (!sessionId || !allowBusinessSession(sessionId)) {
-          await auth.auth.signOut();
+        if (!sessionId) throw new Error("Your sign-in session could not be identified. Sign in again.");
+        const registered = await registerBrowserSession(data.session.access_token, true, false);
+        if (!registered.rememberDevice && !hasActiveTabSession(sessionId)) {
+          await revokeCurrentBrowser(data.session.access_token);
+          forgetBusinessSession(sessionId);
+          await auth.auth.signOut({ scope: "local" });
+          if (active) setMessage("This browser was not saved as a remembered device. Sign in again and choose Remember this browser to keep access after closing the tab.");
           return;
         }
-        await registerBrowserSession(data.session.access_token, isRememberedBusinessSession(sessionId));
-        if (active) router.replace("/business/dashboard");
+        rememberBusinessSession(sessionId, registered.rememberDevice);
+        if (active) router.replace("/business/profile");
       } catch (e) {
         const reason = e instanceof Error ? e.message : "Unable to restore your business session.";
         if (active && /expired|revoked|no longer active|sign in again/i.test(reason)) {
@@ -94,9 +109,11 @@ export default function BusinessAccessPage() {
     if (!sessionId) throw new Error("QuickPay could not identify this sign-in session. Please try again.");
     rememberBusinessSession(sessionId, remember);
     try {
-      await registerBrowserSession(accessToken, remember);
+      const registered = await registerBrowserSession(accessToken, remember, true);
+      rememberBusinessSession(sessionId, registered.rememberDevice);
     } catch (e) {
-      await getSupabaseBrowserClient().auth.signOut();
+      await getSupabaseBrowserClient().auth.signOut({ scope: "local" });
+      forgetBusinessSession(sessionId);
       throw e;
     }
   }
@@ -126,7 +143,7 @@ export default function BusinessAccessPage() {
           setMessage("Check your inbox for the confirmation link. Your workspace can be created after your email is confirmed.");
         } else {
           await establishSession(data.session.access_token, rememberDevice);
-          router.replace("/business/dashboard");
+          router.replace("/business/profile");
         }
       } else {
         const { data, error: signInError } = await auth.auth.signInWithPassword({
