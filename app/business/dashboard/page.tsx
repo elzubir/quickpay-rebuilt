@@ -253,6 +253,47 @@ export default function BusinessDashboardPage() {
   const [reportLoading, setReportLoading] = useState(false);
   const [tab, setTab] = useState<TabId>("overview");
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  type DashboardWidgetKey = "welcome" | "shortcuts" | "metrics" | "performance" | "activity";
+  const dashboardWidgetLabels: Record<DashboardWidgetKey, string> = {
+    welcome: "Business welcome", shortcuts: "Quick actions", metrics: "Performance metrics",
+    performance: "Payment activity & checklist", activity: "Latest transactions & workspace activity"
+  };
+  const defaultDashboardWidgets: DashboardWidgetKey[] = ["welcome", "shortcuts", "metrics", "performance", "activity"];
+  const [dashboardWidgetOrder, setDashboardWidgetOrder] = useState<DashboardWidgetKey[]>(defaultDashboardWidgets);
+  const [dashboardWidgetVisibility, setDashboardWidgetVisibility] = useState<Record<DashboardWidgetKey, boolean>>({
+    welcome: true, shortcuts: true, metrics: true, performance: true, activity: true
+  });
+  const [dashboardCustomisationOpen, setDashboardCustomisationOpen] = useState(false);
+  useEffect(() => {
+    if (!business?.id) return;
+    try {
+      const saved = JSON.parse(window.localStorage.getItem(`quickpay-dashboard-layout:${business.id}`) || "null");
+      if (!saved || typeof saved !== "object") {
+        setDashboardWidgetOrder(defaultDashboardWidgets);
+        setDashboardWidgetVisibility({ welcome: true, shortcuts: true, metrics: true, performance: true, activity: true });
+        return;
+      }
+      const order = Array.isArray(saved.order) ? saved.order.filter((key: unknown): key is DashboardWidgetKey => defaultDashboardWidgets.includes(key as DashboardWidgetKey)) : [];
+      setDashboardWidgetOrder([...order, ...defaultDashboardWidgets.filter(key => !order.includes(key))]);
+      setDashboardWidgetVisibility({ welcome: true, shortcuts: true, metrics: true, performance: true, activity: true, ...(saved.visibility || {}) });
+    } catch {
+      setDashboardWidgetOrder(defaultDashboardWidgets);
+      setDashboardWidgetVisibility({ welcome: true, shortcuts: true, metrics: true, performance: true, activity: true });
+    }
+  }, [business?.id]);
+  const saveDashboardLayout = (order: DashboardWidgetKey[], visibility: Record<DashboardWidgetKey, boolean>) => {
+    setDashboardWidgetOrder(order);
+    setDashboardWidgetVisibility(visibility);
+    if (business?.id) window.localStorage.setItem(`quickpay-dashboard-layout:${business.id}`, JSON.stringify({ order, visibility }));
+  };
+  const moveDashboardWidget = (key: DashboardWidgetKey, direction: -1 | 1) => {
+    const index = dashboardWidgetOrder.indexOf(key);
+    const nextIndex = index + direction;
+    if (index < 0 || nextIndex < 0 || nextIndex >= dashboardWidgetOrder.length) return;
+    const next = [...dashboardWidgetOrder];
+    [next[index], next[nextIndex]] = [next[nextIndex], next[index]];
+    saveDashboardLayout(next, dashboardWidgetVisibility);
+  };
   const [completedGuides, setCompletedGuides] = useState<string[]>([]);
   const [expandedGuide, setExpandedGuide] = useState<string>("business-profile");
   useEffect(() => { try { const saved = JSON.parse(window.localStorage.getItem("quickpay-guide-progress") || "[]"); if (Array.isArray(saved)) setCompletedGuides(saved.filter((item): item is string => typeof item === "string")); } catch { setCompletedGuides([]); } }, []);
@@ -1694,7 +1735,18 @@ export default function BusinessDashboardPage() {
               </div>
 
               {tab==="overview" && <div className="qph-home">
-                <section className="qph-welcome">
+                <div className="qph-dashboard-customise">
+                  <div><span>YOUR WORKSPACE</span><strong>Make this overview yours</strong><small>Your layout is saved in this browser for this business.</small></div>
+                  <button type="button" className="qph-customise-trigger" aria-expanded={dashboardCustomisationOpen} onClick={()=>setDashboardCustomisationOpen(open=>!open)}><Settings2 size={15}/>{dashboardCustomisationOpen?"Close customisation":"Customise dashboard"}</button>
+                </div>
+                {dashboardCustomisationOpen && <section className="qph-customise-panel" aria-label="Customise dashboard widgets">
+                  <div className="qph-customise-panel-heading"><div><strong>Dashboard layout</strong><p>Show, hide or reorder the sections in your overview.</p></div><button type="button" onClick={()=>saveDashboardLayout(defaultDashboardWidgets,{welcome:true,shortcuts:true,metrics:true,performance:true,activity:true})}>Reset layout</button></div>
+                  <div className="qph-customise-options">{dashboardWidgetOrder.map((key,index)=><div className="qph-customise-option" key={key}>
+                    <label><input type="checkbox" checked={dashboardWidgetVisibility[key]} onChange={event=>saveDashboardLayout(dashboardWidgetOrder,{...dashboardWidgetVisibility,[key]:event.target.checked})}/><span><strong>{dashboardWidgetLabels[key]}</strong><small>{dashboardWidgetVisibility[key]?"Visible on overview":"Hidden from overview"}</small></span></label>
+                    <div><button type="button" aria-label={`Move ${dashboardWidgetLabels[key]} up`} disabled={index===0} onClick={()=>moveDashboardWidget(key,-1)}>↑</button><button type="button" aria-label={`Move ${dashboardWidgetLabels[key]} down`} disabled={index===dashboardWidgetOrder.length-1} onClick={()=>moveDashboardWidget(key,1)}>↓</button></div>
+                  </div>)}</div>
+                </section>}
+                {dashboardWidgetVisibility.welcome && <section className="qph-welcome" style={{order:dashboardWidgetOrder.indexOf("welcome")}}>
                   <div className="qph-welcome-copy">
                     <h2>{business.name}</h2>
                     <p>Business overview</p>
@@ -1703,9 +1755,9 @@ export default function BusinessDashboardPage() {
                       {can("products.manage") && <button className="qph-secondary-action" type="button" onClick={()=>navigateTab("products")}><Package size={15}/> Manage menu</button>}
                     </div>
                   </div>
-                </section>
+                </section>}
 
-                <section className="qpx-quick-actions" aria-label="Workspace shortcuts">
+                {dashboardWidgetVisibility.shortcuts && <section className="qpx-quick-actions" aria-label="Workspace shortcuts" style={{order:dashboardWidgetOrder.indexOf("shortcuts")}}>
                   <div className="qpx-quick-actions-heading"><div><h3>Quick actions</h3><p>Start collecting, share a menu or review a payment.</p></div></div>
                   <div className="qpx-action-grid">
                     <button type="button" onClick={()=>navigateTab("links")}><span className="qpx-action-icon"><Link2 size={18}/></span><span><strong>Create payment link</strong><small>Share a payment request</small></span><ArrowUpRight size={15}/></button>
@@ -1713,9 +1765,9 @@ export default function BusinessDashboardPage() {
                     <button type="button" onClick={()=>navigateTab("products")}><span className="qpx-action-icon"><Package size={18}/></span><span><strong>Menu & items</strong><small>Prices, descriptions and availability</small></span><ArrowUpRight size={15}/></button>
                     {can("team.view") && <button type="button" onClick={()=>navigateTab("team")}><span className="qpx-action-icon"><Users size={18}/></span><span><strong>Team access</strong><small>People can use their own phones</small></span><ArrowUpRight size={15}/></button>}
                   </div>
-                </section>
+                </section>}
 
-                <section className="qph-metrics" aria-label="Business performance">
+                {dashboardWidgetVisibility.metrics && <section className="qph-metrics" aria-label="Business performance" style={{order:dashboardWidgetOrder.indexOf("metrics")}}>
                   <article className="qph-metric qph-metric-featured">
                     <span className="qph-metric-label">NET AFTER REFUNDS</span>
                     <strong>{currency(paymentSummary.netPence)}</strong>
@@ -1740,9 +1792,9 @@ export default function BusinessDashboardPage() {
                     <span className="qph-metric-foot">Payment destinations available to share</span>
                     <i><QrCode size={18}/></i>
                   </article>
-                </section>
+                </section>}
 
-                <div className="qph-main-grid">
+                {dashboardWidgetVisibility.performance && <div className="qph-main-grid" style={{order:dashboardWidgetOrder.indexOf("performance")}}>
                   <section className="qph-card qph-performance">
                     <div className="qph-card-heading">
                       <div><span className="qph-overline">PERFORMANCE</span><h3>Recent payment activity</h3><p>Daily totals within the latest 100 transactions loaded into this workspace.</p></div>
@@ -1774,9 +1826,9 @@ export default function BusinessDashboardPage() {
                     </div>
                     <button className="qph-inline-link" type="button" onClick={()=>navigateTab("settings")}>Review business details <ArrowUpRight size={15}/></button>
                   </section>
-                </div>
+                </div>}
 
-                <div className="qph-lower-grid">
+                {dashboardWidgetVisibility.activity && <div className="qph-lower-grid" style={{order:dashboardWidgetOrder.indexOf("activity")}}>
                   <section className="qph-card qph-recent">
                     <div className="qph-card-heading">
                       <div><span className="qph-overline">MONEY IN</span><h3>Latest transactions</h3><p>Your latest records, with staff attribution.</p></div>
@@ -1796,7 +1848,7 @@ export default function BusinessDashboardPage() {
                     <div className="qph-card-heading"><div><span className="qph-overline">WORKSPACE PULSE</span><h3>Recent changes</h3><p>Latest activity recorded by this workspace.</p></div><button className="qph-inline-link" type="button" onClick={()=>navigateTab("activity")}>Full activity <ArrowUpRight size={15}/></button></div>
                     {activity.length ? <div className="qph-activity-list">{activity.slice(0,6).map(item=><div key={item.id}><span><Activity size={14}/></span><div><strong>{item.action.replace(/\./g," ")}</strong><small>{item.target_type} · {new Date(item.created_at).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</small></div></div>)}</div> : <div className="qph-inline-empty"><strong>No activity recorded yet</strong><span>Changes to your workspace will be listed here.</span></div>}
                   </section>
-                </div>
+                </div>}
               </div>}
 
               {tab==="tutorials" && <section className="qpt-guides">
