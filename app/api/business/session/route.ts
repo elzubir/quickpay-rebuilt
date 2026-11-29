@@ -17,9 +17,12 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Your owner session is invalid or your email is not confirmed." }, { status: 401 });
     }
     if (!getSessionIdFromJwt(token)) return NextResponse.json({ error: "The sign-in session could not be identified." }, { status: 401 });
-    const body = await request.json().catch(() => ({})) as { rememberDevice?: unknown };
+    const body = await request.json().catch(() => ({})) as {
+      rememberDevice?: unknown;
+      newSignIn?: unknown;
+    };
     const remember = body.rememberDevice !== false;
-    const registered = await registerBusinessSession(db, token, data.user, request, remember);
+    const registered = await registerBusinessSession(db, token, data.user, request, remember, body.newSignIn === true);
     if (registered.error || !registered.session) {
       const reason = registered.error || "This browser could not be remembered.";
       const status = /migration|could not register|could not be refreshed|temporarily unavailable/i.test(reason) ? 503 : 401;
