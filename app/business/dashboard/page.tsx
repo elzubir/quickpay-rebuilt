@@ -13,7 +13,7 @@ import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
 import { forgetBusinessSession, hasActiveTabSession, readJwtSessionId, rememberBusinessSession } from "@/lib/session-preferences";
 import RememberedDevices from "@/components/RememberedDevices";
 import QuickPayBrand from "@/components/QuickPayBrand";
-import { QuickPayFlowIllustration, QuickPayMotionOverlay, type QuickPayMotionScene } from "@/components/QuickPayMotion";
+
 import "../business.css";
 import "./dashboard.css";
 import "./ux.css";
@@ -31,6 +31,7 @@ import "./workspace-next.css";
 import "./workspace-refinement.css";
 import "./team-management.css";
 import "./reports.css";
+import "./workspace-motion-fix.css";
 
 const QUICKPAY_BUILD_COMMIT = process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA || "";
 
@@ -425,9 +426,6 @@ export default function BusinessDashboardPage() {
   const [accountDeleteEmail, setAccountDeleteEmail] = useState("");
   const [accountDeletePhrase, setAccountDeletePhrase] = useState("");
   const [accountDeletePassword, setAccountDeletePassword] = useState("");
-  const [motionScene, setMotionScene] = useState<QuickPayMotionScene | null>(null);
-  const [motionCaption, setMotionCaption] = useState("Everything your business needs, moving together.");
-  const motionTimerRef = useRef<number | null>(null);
   const [commandOpen, setCommandOpen] = useState(false);
   const [commandQuery, setCommandQuery] = useState("");
   const commandInputRef = useRef<HTMLInputElement>(null);
@@ -465,28 +463,8 @@ export default function BusinessDashboardPage() {
       nextUrl.searchParams.set("view", nextTab);
       window.history.pushState({ quickpayView: nextTab }, "", nextUrl);
     }
-    if (nextTab === tab) return;
-    setTab(nextTab);
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    if (motionTimerRef.current) window.clearTimeout(motionTimerRef.current);
-    const nextScene: QuickPayMotionScene =
-      ["payments", "disputes", "tap", "payouts", "links", "invoices"].includes(nextTab) ? "rush" :
-      ["team", "qr", "locations"].includes(nextTab) ? "tide" : "tear";
-    const captions: Record<TabId, string> = {
-      overview: "The whole business, at a glance.", payments: "Review completed transactions and refunds.", disputes: "Track provider-reported disputes and evidence deadlines.", tap: "Explore the planned mobile contactless payment experience.", payouts: "A clearer view of money moving to your business.",
-      links: "Build a payment request, ready to share.", invoices: "Keep invoice drafts organised.", customers: "Understand the people behind each sale.",
-      products: "Your catalogue, ready for the next sale.", team: "People and access, under control.", qr: "Every staff QR, connected to its owner.",
-      locations: "Every branch, in its right place.", reports: "See the numbers that matter.", activity: "A clear trail of important workspace changes.",
-      settings: "Business profile and Stripe connection.", account: "Your account and security.", tutorials: "Quick guides to common tasks."
-    };
-    setMotionCaption(captions[nextTab]);
-    setMotionScene(nextScene);
-    motionTimerRef.current = window.setTimeout(() => setMotionScene(null), nextScene === "tide" ? 1240 : 1160);
+    if (nextTab !== tab) setTab(nextTab);
   }
-
-  useEffect(() => () => {
-    if (motionTimerRef.current) window.clearTimeout(motionTimerRef.current);
-  }, []);
 
   const requestHeaders = useCallback((token: string, businessId?: string) => ({
     Authorization: "Bearer " + token,
@@ -1562,7 +1540,6 @@ export default function BusinessDashboardPage() {
 
   return (
     <main className="qpn-workspace">
-      {motionScene && <QuickPayMotionOverlay scene={motionScene} caption={motionCaption}/>}
 
       <header className="qpn-topbar">
         <div className="qpn-brand-area">
@@ -1620,7 +1597,7 @@ export default function BusinessDashboardPage() {
       </nav>
 
       <section className="qp-dashboard-main qpn-main">
-        <div className="qp-dashboard-content">
+        <div className="qp-dashboard-content" key={tab}>
           {error && <div className="qp-alert qp-alert-error">{error}<button onClick={()=>setError("")}><X size={15}/></button></div>}
           {notice && <div className="qp-alert qp-alert-success">{notice}<button onClick={()=>setNotice("")}><X size={15}/></button></div>}
 
