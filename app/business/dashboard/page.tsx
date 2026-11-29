@@ -5,7 +5,7 @@ import type { LucideIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
 import {
-  Activity, ArrowDownToLine, ArrowUpRight, Banknote, BarChart3, Building2, BookOpen, Check, ChevronDown, CircleHelp,
+  Activity, ArrowDownToLine, ArrowUpRight, Banknote, BarChart3, Bell, Building2, BookOpen, Check, ChevronDown, CircleHelp,
   CreditCard, FileText, LayoutDashboard, Link2, LogOut, MapPin, Package, Palette, Plus, QrCode, Receipt, Settings2,
   ShieldCheck, Store, Trash2, Users, UserRound, Wallet, X, Menu, KeyRound, Pencil, Printer, Search, Smartphone
 } from "lucide-react";
@@ -212,6 +212,8 @@ export default function BusinessDashboardPage() {
   const [disputes, setDisputes] = useState<DisputeRow[]>([]);
   const [paymentNotifications, setPaymentNotifications] = useState<PaymentNotificationRow[]>([]);
   const [paymentNotificationsLoading, setPaymentNotificationsLoading] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const notificationsRef = useRef<HTMLDivElement | null>(null);
   const [payoutSnapshot, setPayoutSnapshot] = useState<PayoutSnapshot | null>(null);
   const [payoutLoading, setPayoutLoading] = useState(false);
   const [payoutError, setPayoutError] = useState("");
@@ -441,6 +443,7 @@ export default function BusinessDashboardPage() {
 
   function navigateTab(nextTab: TabId) {
     setSidebarOpen(false);
+    setNotificationsOpen(false);
     setQrPreview(null);
     const nextUrl = new URL(window.location.href);
     if (nextUrl.searchParams.get("view") !== nextTab) {
@@ -1370,12 +1373,31 @@ export default function BusinessDashboardPage() {
         // A temporary dashboard network error should not clear the last known alerts.
       }
     };
+    void refreshAlerts();
     const timer = window.setInterval(() => { void refreshAlerts(); }, 45_000);
     return () => {
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [session?.access_token, business?.id]);
+  }, [session?.access_token, business?.id, requestHeaders]);
+
+  useEffect(() => {
+    if (!notificationsOpen) return;
+    const closeOutside = (event: PointerEvent) => {
+      if (event.target instanceof Node && notificationsRef.current && !notificationsRef.current.contains(event.target)) {
+        setNotificationsOpen(false);
+      }
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setNotificationsOpen(false);
+    };
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [notificationsOpen]);
 
 
   async function downloadPaymentsCsv() {
@@ -1538,6 +1560,35 @@ export default function BusinessDashboardPage() {
         <div className="qpn-header-actions">
           {businesses.length>1 && <label className="qpn-business-select"><span>Business</span><select value={business?.id || ""} onChange={e=>void changeBusiness(e.target.value)}>{businesses.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select><ChevronDown size={14}/></label>}
           <span className="qpn-environment-badge"><i/> TEST ENVIRONMENT</span>
+          <div className="qpn-notification-wrap" ref={notificationsRef}>
+            <button
+              type="button"
+              className={`qpn-notification-button ${notificationsOpen ? "is-open" : ""}`}
+              onClick={()=>setNotificationsOpen(value=>!value)}
+              aria-label={`Payment alerts, ${paymentNotifications.filter(item=>!item.readAt).length} unread`}
+              aria-expanded={notificationsOpen}
+              aria-haspopup="dialog"
+            >
+              <Bell size={17}/>
+              {paymentNotifications.some(item=>!item.readAt) && <span className="qpn-notification-count">{paymentNotifications.filter(item=>!item.readAt).length>99?"99+":paymentNotifications.filter(item=>!item.readAt).length}</span>}
+            </button>
+            {notificationsOpen && <section className="qpn-notification-popover" role="dialog" aria-label="Payment alerts">
+              <div className="qpn-notification-popover-head">
+                <div><strong>Payment alerts</strong><small>Updates from this business</small></div>
+                <span>{paymentNotifications.filter(item=>!item.readAt).length} unread</span>
+              </div>
+              <div className="qpn-notification-list">
+                {paymentNotifications.length ? paymentNotifications.slice(0,5).map(item=><article className={`qpn-notification-item severity-${item.severity} ${item.readAt?"is-read":""}`} key={item.id}>
+                  <span className="qpn-notification-indicator"/>
+                  <div><strong>{item.title}</strong><p>{item.message}</p><small>{item.category} · {new Date(item.createdAt).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</small></div>
+                  {!item.readAt && <button type="button" onClick={()=>void markPaymentNotificationRead(item.id)} disabled={paymentNotificationsLoading} aria-label={`Mark ${item.title} as read`}><Check size={14}/></button>}
+                </article>) : <div className="qpn-notification-empty"><Bell size={20}/><strong>You’re all caught up</strong><span>New disputes, refunds and payout updates will appear here.</span></div>}
+              </div>
+              <div className="qpn-notification-popover-foot">
+                <button type="button" onClick={()=>navigateTab("disputes")}>Open payment alerts <ArrowUpRight size={14}/></button>
+              </div>
+            </section>}
+          </div>
           <button type="button" className="qpn-search-button" onClick={() => setCommandOpen(true)} aria-label="Search workspace sections">
             <Search size={16}/><span>Search</span><kbd>Ctrl K</kbd>
           </button>
