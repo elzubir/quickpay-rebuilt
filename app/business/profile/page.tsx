@@ -488,7 +488,7 @@ export default function BusinessProfilePage() {
       <header className="qpp-topbar">
         <QuickPayBrand href="/" className="qpp-brand"/>
         <div className="qpp-topbar-actions">
-          <span className="qpp-secure-indicator"><i/> Personal account</span>
+          <a className="qpp-back-overview" href="/business/home"><Building2 size={15}/> Project overview <ArrowUpRight size={13}/></a><span className="qpp-secure-indicator"><i/> Account settings</span>
           <button type="button" className="qpp-logout" onClick={signOut}><LogOut size={16}/> Sign out</button>
         </div>
       </header>
