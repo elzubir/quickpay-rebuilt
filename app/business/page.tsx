@@ -63,7 +63,7 @@ export default function BusinessAccessPage() {
     const isTeamAccess = params.get("from") === "staff";
     setTeamAccess(isTeamAccess);
     if (params.get("mode") === "signup" && !isTeamAccess) setMode("signup");
-    if (params.get("confirmed") === "1") setMessage("Email confirmed. Sign in to open your workspace.");
+    if (params.get("confirmed") === "1") setMessage("Email confirmed. Sign in to open your QuickPay profile.");
     if (params.get("reason") === "expired") setMessage("Your previous device session ended. Sign in to continue.");
     const restore = async () => {
       try {
@@ -140,7 +140,7 @@ export default function BusinessAccessPage() {
           setMessage("An account with this email already exists. Sign in instead.");
         } else if (!data.session) {
           setConfirmationPending(true);
-          setMessage("Check your inbox for the confirmation link. Your workspace can be created after your email is confirmed.");
+          setMessage("Check your inbox for the confirmation link. Your profile and business workspace can be set up after your email is confirmed.");
         } else {
           await establishSession(data.session.access_token, rememberDevice);
           router.replace("/business/profile");
@@ -151,7 +151,7 @@ export default function BusinessAccessPage() {
         });
         if (signInError || !data.session) throw signInError || new Error("QuickPay did not return a valid session.");
         await establishSession(data.session.access_token, rememberDevice);
-        router.replace("/business/dashboard");
+        router.replace("/business/profile");
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : "We could not complete sign-in.");
@@ -204,7 +204,7 @@ export default function BusinessAccessPage() {
           <div className="qpa-v3-form-heading">
             <span>{mode === "signup" ? "CREATE YOUR ACCOUNT" : teamAccess ? "TEAM MEMBER ACCESS" : "WELCOME BACK"}</span>
             <h2 id="qpa-v3-form-title">{mode === "signup" ? "Start with your account." : teamAccess ? "Sign in to your team workspace." : "Sign in to QuickPay."}</h2>
-            <p>{mode === "signup" ? "Create your owner account to start setting up your business workspace." : teamAccess ? "Use the email address and personal password you created when accepting your business invitation. Your owner does not need to share their password." : "Sign in with your business account to continue to your workspace."}</p>
+            <p>{mode === "signup" ? "Create your owner account to start setting up your business workspace." : teamAccess ? "Use the email address and personal password you created when accepting your invitation. After signing in, open the workspace you were invited to." : "Sign in to your QuickPay account to manage your profile and business workspaces."}</p>
           </div>
 
           <form onSubmit={submit} className="qpa-v3-form">
@@ -217,7 +217,7 @@ export default function BusinessAccessPage() {
             {mode === "signup" && <label className="qpa-v3-remember qpa-v3-signup-remember"><input type="checkbox" checked={rememberDevice} onChange={e=>setRememberDevice(e.target.checked)}/><span><b>Remember this browser</b><small>Up to 30 days, with sign-out after 14 inactive days.</small></span></label>}
             {error && <div className="qpa-v3-alert is-error" role="alert">{error}</div>}
             {message && <div className="qpa-v3-alert is-message" role="status">{message}</div>}
-            <button className="qpa-v3-submit" type="submit" disabled={busy}>{busy?"Checking your details…":mode==="signup"?"Create owner account":"Continue to your workspace"}<ArrowRight size={17}/></button>
+            <button className="qpa-v3-submit" type="submit" disabled={busy}>{busy?"Checking your details…":mode==="signup"?"Create owner account":"Continue to your profile"}<ArrowRight size={17}/></button>
           </form>
           {confirmationPending && <button className="qpa-v3-resend" type="button" disabled={resending} onClick={()=>void resendConfirmation()}>{resending?"Sending confirmation…":"Resend confirmation email"}</button>}
           {teamAccess ? <div className="qpa-v3-switch"><span>Have not received or accepted an invitation?</span><a href="/staff">View team access instructions</a></div> : <div className="qpa-v3-switch"><span>{mode==="signup"?"Already have an account?":"New to QuickPay?"}</span><button type="button" onClick={()=>{setMode(mode==="signup"?"login":"signup");setError("");setMessage("");setConfirmationPending(false);}}>{mode==="signup"?"Sign in":"Create an account"}</button></div>}
