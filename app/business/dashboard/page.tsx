@@ -32,6 +32,7 @@ import "./workspace-refinement.css";
 import "./team-management.css";
 import "./reports.css";
 import "./workspace-motion-fix.css";
+import "./tap-to-pay.css";
 
 const QUICKPAY_BUILD_COMMIT = process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA || "";
 
