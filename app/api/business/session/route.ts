@@ -2,21 +2,10 @@ import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { getSessionIdFromJwt } from "@/lib/quickpay-devices";
 import { getBusinessUser, registerBusinessSession } from "@/lib/business-auth";
+import { hasRecentAuthentication } from "@/lib/business-session-auth";
 
 export const runtime = "nodejs";
 
-function hasRecentAuthentication(token: string) {
-  try {
-    const segment = token.split(".")[1];
-    if (!segment) return false;
-    const payload = JSON.parse(Buffer.from(segment, "base64url").toString("utf8")) as { auth_time?: unknown };
-    const authTime = Number(payload.auth_time);
-    const ageSeconds = Date.now() / 1000 - authTime;
-    return Number.isFinite(authTime) && ageSeconds >= 0 && ageSeconds <= 10 * 60;
-  } catch {
-    return false;
-  }
-}
 
 export async function POST(request: Request) {
   const authorization = request.headers.get("authorization")?.trim() || "";
