@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { getSessionIdFromJwt } from "@/lib/quickpay-devices";
 import { getBusinessUser, registerBusinessSession } from "@/lib/business-auth";
-import { hasRecentAuthentication } from "@/lib/business-session-auth";
+import { hasRecentAuthentication } from "@/lib/business-session-auth.mjs";
 
 export const runtime = "nodejs";
 
