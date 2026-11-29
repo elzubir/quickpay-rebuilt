@@ -124,6 +124,7 @@ export default function BusinessProfilePage() {
   const [profilePhone, setProfilePhone] = useState("");
   const [profileTimezone, setProfileTimezone] = useState("Europe/London");
   const [createOpen, setCreateOpen] = useState(false);
+  const [passwordResetBusy, setPasswordResetBusy] = useState(false);
   const [createStep, setCreateStep] = useState<1 | 2>(1);
   const [businessForm, setBusinessForm] = useState<BusinessForm>(emptyBusinessForm);
 
@@ -331,6 +332,25 @@ export default function BusinessProfilePage() {
     }
   }
 
+  async function sendPasswordReset() {
+    const email = profileData?.user.email;
+    if (!email) return;
+    setPasswordResetBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const { error: resetError } = await getSupabaseBrowserClient().auth.resetPasswordForEmail(email, {
+        redirectTo: window.location.origin + "/business/reset-password"
+      });
+      if (resetError) throw resetError;
+      setNotice("A password reset link has been sent to " + email + ". Use the link on this same QuickPay address.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not send the password reset email.");
+    } finally {
+      setPasswordResetBusy(false);
+    }
+  }
+
   async function revokeDevice(device: ProfileDevice) {
     if (!profileData) return;
     setBusy(true);
@@ -533,6 +553,12 @@ export default function BusinessProfilePage() {
               <div className="qpp-session-note">
                 <KeyRound size={15}/>
                 <span>Remember this browser keeps this device recognised for up to 30 days. For privacy, use the tab-only option on shared computers.</span>
+              </div>
+              <div className="qpp-password-management">
+                <div><strong>Password</strong><small>Reset your password using a secure email link.</small></div>
+                <button type="button" onClick={()=>void sendPasswordReset()} disabled={passwordResetBusy}>
+                  <Mail size={14}/>{passwordResetBusy?"Sending…":"Send reset link"}
+                </button>
               </div>
             </section>
           </aside>
