@@ -1,0 +1,623 @@
+"use client";
+
+import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  ArrowRight, ArrowUpRight, BadgeCheck, Building2, Check, ChevronRight, Clock3,
+  ExternalLink, Globe2, KeyRound, LogOut, Mail, MapPin, Pencil, Plus, Save,
+  ShieldCheck, Smartphone, UserRound, X
+} from "lucide-react";
+import QuickPayBrand from "@/components/QuickPayBrand";
+import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
+import {
+  forgetBusinessSession, hasActiveTabSession, readJwtSessionId, rememberBusinessSession
+} from "@/lib/session-preferences";
+import "./profile.css";
+
+type Profile = {
+  user_id: string;
+  full_name: string;
+  phone: string | null;
+  timezone: string;
+  created_at: string;
+  updated_at: string;
+};
+type ProfileDevice = {
+  id: string;
+  device_label: string;
+  remember_device: boolean;
+  created_at: string;
+  last_seen_at: string;
+  idle_expires_at: string;
+  current: boolean;
+};
+type Business = {
+  id: string;
+  name: string;
+  slug: string;
+  status: string;
+  logo_url: string | null;
+  brand_primary_color: string;
+  brand_accent_color: string;
+  country_code: string;
+  currency: string;
+  role: string;
+};
+type ProfileResponse = {
+  user: { id: string; email: string; emailVerified: boolean; joinedAt: string | null };
+  profile: Profile;
+  devices: ProfileDevice[];
+  currentSessionId: string;
+};
+type BusinessForm = {
+  name: string;
+  legalName: string;
+  businessType: string;
+  industry: string;
+  businessDescription: string;
+  companyNumber: string;
+  websiteUrl: string;
+  supportEmail: string;
+  supportPhone: string;
+  addressLine1: string;
+  addressLine2: string;
+  city: string;
+  postcode: string;
+};
+
+const emptyBusinessForm: BusinessForm = {
+  name: "",
+  legalName: "",
+  businessType: "sole_trader",
+  industry: "Retail",
+  businessDescription: "",
+  companyNumber: "",
+  websiteUrl: "",
+  supportEmail: "",
+  supportPhone: "",
+  addressLine1: "",
+  addressLine2: "",
+  city: "",
+  postcode: ""
+};
+
+const timeZones = [
+  "Europe/London", "Europe/Dublin", "Europe/Stockholm", "Europe/Paris",
+  "Europe/Berlin", "Europe/Rome", "Europe/Madrid", "Europe/Istanbul",
+  "Africa/Tripoli", "Africa/Cairo", "Asia/Riyadh", "Asia/Dubai",
+  "America/New_York", "America/Los_Angeles", "UTC"
+];
+
+function initials(name: string, email: string) {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length > 1) return (words[0][0] + words[1][0]).toUpperCase();
+  return (words[0]?.slice(0, 2) || email.slice(0, 2) || "Q").toUpperCase();
+}
+
+function formatDate(value: string | null | undefined) {
+  if (!value) return "Not available";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Not available";
+  return date.toLocaleString("en-GB", {
+    day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit"
+  });
+}
+
+function niceRole(role: string) {
+  return role === "collector" ? "Team member" : role.charAt(0).toUpperCase() + role.slice(1);
+}
+
+async function readJson(response: Response) {
+  return response.json().catch(() => ({}));
+}
+
+export default function BusinessProfilePage() {
+  const router = useRouter();
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [profileData, setProfileData] = useState<ProfileResponse | null>(null);
+  const [businesses, setBusinesses] = useState<Business[]>([]);
+  const [editingProfile, setEditingProfile] = useState(false);
+  const [profileName, setProfileName] = useState("");
+  const [profilePhone, setProfilePhone] = useState("");
+  const [profileTimezone, setProfileTimezone] = useState("Europe/London");
+  const [createOpen, setCreateOpen] = useState(false);
+  const [passwordResetBusy, setPasswordResetBusy] = useState(false);
+  const [createStep, setCreateStep] = useState<1 | 2>(1);
+  const [businessForm, setBusinessForm] = useState<BusinessForm>(emptyBusinessForm);
+
+  const displayName = profileData?.profile.full_name || profileData?.user.email.split("@")[0] || "there";
+  const currentDevice = useMemo(
+    () => profileData?.devices.find(device => device.current) || null,
+    [profileData]
+  );
+
+  const loadProfile = useCallback(async (token: string) => {
+    const headers = { Authorization: "Bearer " + token };
+    const [profileResponse, businessResponse] = await Promise.all([
+      fetch("/api/profile", { headers, cache: "no-store" }),
+      fetch("/api/businesses", { headers, cache: "no-store" })
+    ]);
+    const [profileJson, businessJson] = await Promise.all([
+      readJson(profileResponse), readJson(businessResponse)
+    ]);
+    if (!profileResponse.ok) throw new Error(profileJson.error || "Could not load your personal profile.");
+    if (!businessResponse.ok) throw new Error(businessJson.error || "Could not load your business workspaces.");
+
+    const profile = profileJson as ProfileResponse;
+    setProfileData(profile);
+    setBusinesses(businessJson.businesses || []);
+    setProfileName(profile.profile.full_name || "");
+    setProfilePhone(profile.profile.phone || "");
+    setProfileTimezone(profile.profile.timezone || "Europe/London");
+    return profile;
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    const auth = getSupabaseBrowserClient();
+    const { data: { subscription } } = auth.auth.onAuthStateChange((event, nextSession) => {
+      if (!cancelled && !nextSession && event === "SIGNED_OUT") {
+        router.replace("/business?mode=login");
+      }
+    });
+
+    const start = async () => {
+      try {
+        const { data, error: sessionError } = await auth.auth.getSession();
+        if (sessionError) throw sessionError;
+        if (cancelled) return;
+        if (!data.session) {
+          router.replace("/business?mode=login");
+          return;
+        }
+
+        const sessionId = readJwtSessionId(data.session.access_token);
+        if (!sessionId) throw new Error("Your sign-in session could not be identified. Sign in again.");
+
+        // The database registry owns the remembered-device setting. Local
+        // storage only proves that a non-remembered session is still in this tab.
+        const registrationResponse = await fetch("/api/business/session", {
+          method: "POST",
+          headers: { Authorization: "Bearer " + data.session.access_token, "Content-Type": "application/json" },
+          body: JSON.stringify({ newSignIn: false }),
+          cache: "no-store"
+        });
+        const registration = await readJson(registrationResponse);
+        if (!registrationResponse.ok) throw new Error(registration.error || "Your browser session could not be verified.");
+
+        const remembered = registration.rememberDevice === true;
+        if (!remembered && !hasActiveTabSession(sessionId)) {
+          await fetch("/api/business/session", {
+            method: "DELETE",
+            headers: { Authorization: "Bearer " + data.session.access_token },
+            cache: "no-store"
+          }).catch(() => undefined);
+          forgetBusinessSession(sessionId);
+          await auth.auth.signOut({ scope: "local" });
+          if (!cancelled) router.replace("/business?mode=login&reason=expired");
+          return;
+        }
+
+        rememberBusinessSession(sessionId, remembered);
+        await loadProfile(data.session.access_token);
+      } catch (reason) {
+        if (!cancelled) {
+          const message = reason instanceof Error ? reason.message : "Unable to open your QuickPay profile.";
+          if (/expired|revoked|no longer active|sign in again/i.test(message)) {
+            const auth = getSupabaseBrowserClient();
+            const { data } = await auth.auth.getSession();
+            const sessionId = data.session ? readJwtSessionId(data.session.access_token) : null;
+            if (sessionId) forgetBusinessSession(sessionId);
+            await auth.auth.signOut({ scope: "local" });
+            router.replace("/business?mode=login&reason=expired");
+          } else {
+            setError(message);
+          }
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+
+    void start();
+    return () => {
+      cancelled = true;
+      subscription.unsubscribe();
+    };
+  }, [loadProfile, router]);
+
+  async function saveProfile(event: FormEvent) {
+    event.preventDefault();
+    if (!profileData) return;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const { data } = await getSupabaseBrowserClient().auth.getSession();
+      const token = data.session?.access_token;
+      if (!token) throw new Error("Your session has expired. Sign in again.");
+      const response = await fetch("/api/profile", {
+        method: "PATCH",
+        headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          fullName: profileName,
+          phone: profilePhone,
+          timezone: profileTimezone
+        }),
+        cache: "no-store"
+      });
+      const result = await readJson(response);
+      if (!response.ok) throw new Error(result.error || "Could not save your profile.");
+      setProfileData(current => current ? { ...current, profile: result.profile } : current);
+      setEditingProfile(false);
+      setNotice("Your personal profile has been saved.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not save your profile.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function createBusiness(event: FormEvent) {
+    event.preventDefault();
+    if (!profileData) return;
+    if (createStep === 1) {
+      setCreateStep(2);
+      return;
+    }
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const { data } = await getSupabaseBrowserClient().auth.getSession();
+      const token = data.session?.access_token;
+      if (!token) throw new Error("Your session has expired. Sign in again.");
+      const response = await fetch("/api/businesses", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: businessForm.name,
+          legalName: businessForm.legalName,
+          businessType: businessForm.businessType,
+          industry: businessForm.industry,
+          businessDescription: businessForm.businessDescription,
+          companyNumber: businessForm.companyNumber,
+          websiteUrl: businessForm.websiteUrl,
+          supportEmail: businessForm.supportEmail || profileData.user.email,
+          supportPhone: businessForm.supportPhone,
+          addressLine1: businessForm.addressLine1,
+          addressLine2: businessForm.addressLine2,
+          city: businessForm.city,
+          postcode: businessForm.postcode
+        }),
+        cache: "no-store"
+      });
+      const result = await readJson(response);
+      if (!response.ok) throw new Error(result.error || "Could not create your business workspace.");
+      const listResponse = await fetch("/api/businesses", {
+        headers: { Authorization: "Bearer " + token }, cache: "no-store"
+      });
+      const listData = await readJson(listResponse);
+      if (!listResponse.ok) throw new Error(listData.error || "Your workspace was created, but the list could not be refreshed.");
+      setBusinesses(listData.businesses || []);
+      setBusinessForm(emptyBusinessForm);
+      setCreateStep(1);
+      setCreateOpen(false);
+      setNotice("Your business workspace has been created. You can open it when you're ready.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not create your business workspace.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function signOut() {
+    const auth = getSupabaseBrowserClient();
+    try {
+      const { data } = await auth.auth.getSession();
+      const token = data.session?.access_token;
+      const sessionId = token ? readJwtSessionId(token) : null;
+      if (token) {
+        await fetch("/api/business/session", {
+          method: "DELETE", headers: { Authorization: "Bearer " + token }, cache: "no-store"
+        });
+      }
+      if (sessionId) forgetBusinessSession(sessionId);
+    } finally {
+      await auth.auth.signOut({ scope: "local" });
+      router.replace("/business?mode=login");
+    }
+  }
+
+  async function sendPasswordReset() {
+    const email = profileData?.user.email;
+    if (!email) return;
+    setPasswordResetBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const { error: resetError } = await getSupabaseBrowserClient().auth.resetPasswordForEmail(email, {
+        redirectTo: window.location.origin + "/business/reset-password"
+      });
+      if (resetError) throw resetError;
+      setNotice("A password reset link has been sent to " + email + ". Use the link on this same QuickPay address.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not send the password reset email.");
+    } finally {
+      setPasswordResetBusy(false);
+    }
+  }
+
+  async function revokeDevice(device: ProfileDevice) {
+    if (!profileData) return;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const { data } = await getSupabaseBrowserClient().auth.getSession();
+      const token = data.session?.access_token;
+      if (!token) throw new Error("Your session has expired. Sign in again.");
+      const response = await fetch("/api/profile", {
+        method: "DELETE",
+        headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+        body: JSON.stringify({ sessionId: device.id }),
+        cache: "no-store"
+      });
+      const result = await readJson(response);
+      if (!response.ok) throw new Error(result.error || "Could not revoke this device.");
+      if (result.currentSessionRevoked) {
+        forgetBusinessSession(readJwtSessionId(token) || "");
+        await getSupabaseBrowserClient().auth.signOut({ scope: "local" });
+        router.replace("/business?mode=login");
+        return;
+      }
+      const next = await fetch("/api/profile", { headers: { Authorization: "Bearer " + token }, cache: "no-store" });
+      const refreshed = await readJson(next);
+      if (!next.ok) throw new Error(refreshed.error || "The device was revoked, but the list could not refresh.");
+      setProfileData(refreshed as ProfileResponse);
+      setNotice("The selected device has been signed out.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not revoke this device.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function closeCreate() {
+    if (busy) return;
+    setCreateOpen(false);
+    setCreateStep(1);
+    setBusinessForm(emptyBusinessForm);
+  }
+
+  if (loading) {
+    return (
+      <main className="qpp-loading">
+        <div className="qpp-loading-mark"><span/></div>
+        <strong>Preparing your QuickPay profile</strong>
+        <p>Checking your account and saved devices.</p>
+      </main>
+    );
+  }
+
+  return (
+    <main className="qpp-page">
+      <header className="qpp-topbar">
+        <QuickPayBrand href="/" className="qpp-brand"/>
+        <div className="qpp-topbar-actions">
+          <span className="qpp-secure-indicator"><i/> Personal account</span>
+          <button type="button" className="qpp-logout" onClick={signOut}><LogOut size={16}/> Sign out</button>
+        </div>
+      </header>
+
+      <div className="qpp-shell">
+        <section className="qpp-hero">
+          <div className="qpp-hero-copy">
+            <span className="qpp-eyebrow">YOUR QUICKPAY ACCOUNT</span>
+            <h1>Welcome back, <em>{displayName}</em></h1>
+            <p>Your personal profile is the starting point for every business workspace you belong to.</p>
+          </div>
+          <div className="qpp-identity-card">
+            <div className="qpp-avatar">{initials(profileData?.profile.full_name || "", profileData?.user.email || "")}</div>
+            <div className="qpp-identity-copy">
+              <strong>{profileData?.profile.full_name || "Complete your profile"}</strong>
+              <span>{profileData?.user.email}</span>
+              <small className={profileData?.user.emailVerified ? "is-verified" : "is-pending"}>
+                {profileData?.user.emailVerified ? <><BadgeCheck size={14}/> Email verified</> : "Email verification pending"}
+              </small>
+            </div>
+          </div>
+        </section>
+
+        {error && <div className="qpp-alert qpp-alert-error" role="alert">{error}<button type="button" onClick={()=>setError("")}><X size={15}/></button></div>}
+        {notice && <div className="qpp-alert qpp-alert-success" role="status">{notice}<button type="button" onClick={()=>setNotice("")}><X size={15}/></button></div>}
+
+        <div className="qpp-layout">
+          <section className="qpp-workspaces">
+            <div className="qpp-section-heading">
+              <div>
+                <span className="qpp-overline">YOUR WORKSPACE DIRECTORY</span>
+                <h2>Business workspaces</h2>
+                <p>Open a workspace or set up a new business for your team.</p>
+              </div>
+              <button type="button" className="qpp-primary-button" onClick={()=>{setBusinessForm({...emptyBusinessForm,supportEmail:profileData?.user.email || ""});setCreateOpen(true);}}>
+                <Plus size={17}/> Create business
+              </button>
+            </div>
+
+            {businesses.length ? (
+              <div className="qpp-business-grid">
+                {businesses.map((business,index)=>(
+                  <article className="qpp-business-card" key={business.id} style={{animationDelay:(index*55)+"ms"}}>
+                    <div className="qpp-business-card-top">
+                      <span className="qpp-business-mark" style={{background:business.brand_primary_color || "#176b58"}}>
+                        {business.logo_url ? <img src={business.logo_url} alt="" /> : <Building2 size={20}/>}
+                      </span>
+                      <span className={"qpp-status "+(business.status==="active"?"is-active":"is-setup")}>
+                        <i/>{business.status==="active"?"Active":"Setup"}
+                      </span>
+                    </div>
+                    <h3>{business.name}</h3>
+                    <div className="qpp-business-meta">
+                      <span>{niceRole(business.role)}</span><span>·</span><span>{business.country_code || "GB"} / {business.currency || "GBP"}</span>
+                    </div>
+                    <div className="qpp-business-card-foot">
+                      <span className="qpp-business-slug">{business.slug}</span>
+                      <a href={"/business/dashboard?businessId="+encodeURIComponent(business.id)} data-qp-transition>
+                        Open workspace <ArrowUpRight size={15}/>
+                      </a>
+                    </div>
+                  </article>
+                ))}
+                <button type="button" className="qpp-add-business" onClick={()=>{setBusinessForm({...emptyBusinessForm,supportEmail:profileData?.user.email || ""});setCreateOpen(true);}}>
+                  <span><Plus size={18}/></span><strong>Add another business</strong><small>Keep each organisation in its own workspace.</small>
+                </button>
+              </div>
+            ) : (
+              <div className="qpp-empty-workspaces">
+                <div className="qpp-empty-art">
+                  <span className="qpp-empty-orbit qpp-orbit-one"/>
+                  <span className="qpp-empty-orbit qpp-orbit-two"/>
+                  <div><Building2 size={31}/></div>
+                </div>
+                <span className="qpp-overline">A GOOD PLACE TO START</span>
+                <h3>Your first workspace starts here.</h3>
+                <p>Create a business workspace to organise your team, locations, payment QR codes and activity. You can invite colleagues once the basics are in place.</p>
+                <button type="button" className="qpp-primary-button" onClick={()=>{setBusinessForm({...emptyBusinessForm,supportEmail:profileData?.user.email || ""});setCreateOpen(true);}}>
+                  Create your first business <ArrowRight size={17}/>
+                </button>
+              </div>
+            )}
+
+            <div className="qpp-info-strip">
+              <ShieldCheck size={18}/>
+              <span><strong>One account. Separate workspaces.</strong> Your personal sign-in stays yours, while every business controls its own team roles and access.</span>
+            </div>
+          </section>
+
+          <aside className="qpp-sidebar">
+            <section className="qpp-panel qpp-profile-panel">
+              <div className="qpp-panel-heading">
+                <div><span className="qpp-overline">PERSONAL DETAILS</span><h2>Your profile</h2></div>
+                {!editingProfile && <button type="button" className="qpp-icon-action" aria-label="Edit personal profile" onClick={()=>setEditingProfile(true)}><Pencil size={15}/></button>}
+              </div>
+              {editingProfile ? (
+                <form className="qpp-profile-form" onSubmit={saveProfile}>
+                  <label>Full name<input value={profileName} onChange={e=>setProfileName(e.target.value)} required minLength={2} maxLength={100} autoComplete="name"/></label>
+                  <label>Phone number <span>Optional</span><input value={profilePhone} onChange={e=>setProfilePhone(e.target.value)} maxLength={40} type="tel" autoComplete="tel"/></label>
+                  <label>Time zone<select value={profileTimezone} onChange={e=>setProfileTimezone(e.target.value)}>
+                    {Array.from(new Set([profileTimezone,...timeZones])).map(zone=><option value={zone} key={zone}>{zone.replaceAll("_"," ")}</option>)}
+                  </select></label>
+                  <div className="qpp-form-actions">
+                    <button type="button" className="qpp-secondary-button" onClick={()=>{setEditingProfile(false);setProfileName(profileData?.profile.full_name || "");setProfilePhone(profileData?.profile.phone || "");setProfileTimezone(profileData?.profile.timezone || "Europe/London");}}>Cancel</button>
+                    <button type="submit" className="qpp-primary-button" disabled={busy}><Save size={15}/> {busy?"Saving…":"Save profile"}</button>
+                  </div>
+                </form>
+              ) : (
+                <div className="qpp-profile-fields">
+                  <div><span>Full name</span><strong>{profileData?.profile.full_name || "Add your name"}</strong></div>
+                  <div><span>Phone</span><strong>{profileData?.profile.phone || "Not added"}</strong></div>
+                  <div><span>Time zone</span><strong>{profileData?.profile.timezone || "Europe/London"}</strong></div>
+                  <div><span>Account email</span><strong className="qpp-email-value">{profileData?.user.email}</strong></div>
+                </div>
+              )}
+              <div className="qpp-profile-footer"><span>Member since {profileData?.user.joinedAt ? new Date(profileData.user.joinedAt).toLocaleDateString("en-GB",{month:"short",year:"numeric"}) : "—"}</span><span>Saved to QuickPay</span></div>
+            </section>
+
+            <section className="qpp-panel qpp-security-panel">
+              <div className="qpp-panel-heading">
+                <div><span className="qpp-overline">ACCOUNT SECURITY</span><h2>Remembered devices</h2></div>
+                <span className="qpp-security-icon"><ShieldCheck size={18}/></span>
+              </div>
+              <p className="qpp-panel-description">Manage browsers that have access to your QuickPay account.</p>
+              {currentDevice && (
+                <div className="qpp-current-device">
+                  <span className="qpp-device-icon"><Smartphone size={17}/></span>
+                  <div><strong>{currentDevice.device_label}</strong><small>This browser · {currentDevice.remember_device?"Remembered":"This tab only"}</small></div>
+                  <span className="qpp-current-badge"><i/> Current</span>
+                </div>
+              )}
+              <div className="qpp-device-list">
+                {(profileData?.devices || []).filter(device=>!device.current).map(device=>(
+                  <div className="qpp-device-row" key={device.id}>
+                    <span className="qpp-device-icon"><Globe2 size={16}/></span>
+                    <div><strong>{device.device_label}</strong><small>Last active {formatDate(device.last_seen_at)}</small></div>
+                    <button type="button" onClick={()=>void revokeDevice(device)} disabled={busy}>Revoke</button>
+                  </div>
+                ))}
+                {!profileData?.devices.some(device=>!device.current) && <p className="qpp-no-devices">No other active devices are linked to your account.</p>}
+              </div>
+              <div className="qpp-session-note">
+                <KeyRound size={15}/>
+                <span>Remember this browser keeps this device recognised for up to 30 days. For privacy, use the tab-only option on shared computers.</span>
+              </div>
+              <div className="qpp-password-management">
+                <div><strong>Password</strong><small>Reset your password using a secure email link.</small></div>
+                <button type="button" onClick={()=>void sendPasswordReset()} disabled={passwordResetBusy}>
+                  <Mail size={14}/>{passwordResetBusy?"Sending…":"Send reset link"}
+                </button>
+              </div>
+            </section>
+          </aside>
+        </div>
+
+        <footer className="qpp-footer">
+          <span>QUICKPAY <i/> PERSONAL ACCOUNT</span>
+          <span>Use the same QuickPay address after updates to keep your browser session.</span>
+          <a href="/help">Need help? <ExternalLink size={13}/></a>
+        </footer>
+      </div>
+
+      {createOpen && (
+        <div className="qpp-modal-backdrop" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget)closeCreate();}}>
+          <section className="qpp-create-modal" role="dialog" aria-modal="true" aria-labelledby="qpp-create-title">
+            <div className="qpp-modal-heading">
+              <div><span className="qpp-overline">NEW BUSINESS WORKSPACE</span><h2 id="qpp-create-title">Set up your business</h2><p>Start with the essentials. You can add locations and invite your team afterwards.</p></div>
+              <button type="button" className="qpp-icon-action" onClick={closeCreate} aria-label="Close"><X size={18}/></button>
+            </div>
+            <div className="qpp-stepper"><span className={createStep===1?"is-current":"is-complete"}><i>{createStep===1?"1":<Check size={13}/>}</i> Business details</span><b/><span className={createStep===2?"is-current":""}><i>2</i> Customer contact</span></div>
+            <form className="qpp-create-form" onSubmit={createBusiness}>
+              {createStep===1 ? (
+                <>
+                  <div className="qpp-form-grid">
+                    <label>Trading name <b>Required</b><input value={businessForm.name} onChange={e=>setBusinessForm({...businessForm,name:e.target.value})} required minLength={2} maxLength={120} placeholder="e.g. Northside Coffee"/></label>
+                    <label>Legal business name <b>Required</b><input value={businessForm.legalName} onChange={e=>setBusinessForm({...businessForm,legalName:e.target.value})} required minLength={2} maxLength={160} placeholder="As shown on official records"/></label>
+                    <label>Business structure <b>Required</b><select value={businessForm.businessType} onChange={e=>setBusinessForm({...businessForm,businessType:e.target.value})}>
+                      <option value="sole_trader">Sole trader</option><option value="limited_company">Limited company</option><option value="partnership">Partnership</option><option value="llp">Limited liability partnership</option><option value="charity">Charity / non-profit</option><option value="other">Other</option>
+                    </select></label>
+                    <label>Industry <b>Required</b><select value={businessForm.industry} onChange={e=>setBusinessForm({...businessForm,industry:e.target.value})}>
+                      {["Retail","Hospitality","Food & drink","Professional services","Beauty & personal care","Trades & home services","Online business","Other"].map(item=><option key={item}>{item}</option>)}
+                    </select></label>
+                    <label className="qpp-wide-field">What does the business do? <b>Required</b><textarea value={businessForm.businessDescription} onChange={e=>setBusinessForm({...businessForm,businessDescription:e.target.value})} required minLength={20} maxLength={500} rows={4} placeholder="Describe the products or services your business provides."/></label>
+                    <label>Companies House number <span>Optional</span><input value={businessForm.companyNumber} onChange={e=>setBusinessForm({...businessForm,companyNumber:e.target.value})} maxLength={32} placeholder="If registered"/></label>
+                    <label>Website <span>Optional</span><input type="url" value={businessForm.websiteUrl} onChange={e=>setBusinessForm({...businessForm,websiteUrl:e.target.value})} placeholder="https://example.co.uk"/></label>
+                  </div>
+                </>
+              ) : (
+                <div className="qpp-form-grid">
+                  <label className="qpp-wide-field">Customer contact email <b>Required</b><input type="email" value={businessForm.supportEmail} onChange={e=>setBusinessForm({...businessForm,supportEmail:e.target.value})} required maxLength={254} placeholder={profileData?.user.email}/><small>Use an address customers can contact about their payments.</small></label>
+                  <label>Business phone <span>Optional</span><input type="tel" value={businessForm.supportPhone} onChange={e=>setBusinessForm({...businessForm,supportPhone:e.target.value})} maxLength={40}/></label>
+                  <label>Address line 1 <span>Optional</span><input value={businessForm.addressLine1} onChange={e=>setBusinessForm({...businessForm,addressLine1:e.target.value})} maxLength={160}/></label>
+                  <label>Address line 2 <span>Optional</span><input value={businessForm.addressLine2} onChange={e=>setBusinessForm({...businessForm,addressLine2:e.target.value})} maxLength={160}/></label>
+                  <label>Town or city <span>Optional</span><input value={businessForm.city} onChange={e=>setBusinessForm({...businessForm,city:e.target.value})} maxLength={100}/></label>
+                  <label>Postcode <span>Optional</span><input value={businessForm.postcode} onChange={e=>setBusinessForm({...businessForm,postcode:e.target.value})} maxLength={24}/></label>
+                </div>
+              )}
+              <div className="qpp-modal-foot">
+                <span>{createStep===1?"Step 1 of 2 · Business identity":"Step 2 of 2 · Customer contact"}</span>
+                <div>
+                  {createStep===2 && <button type="button" className="qpp-secondary-button" onClick={()=>setCreateStep(1)} disabled={busy}>Back</button>}
+                  <button type="submit" className="qpp-primary-button" disabled={busy}>{busy?"Saving…":createStep===1?"Continue":"Create workspace"} <ArrowRight size={16}/></button>
+                </div>
+              </div>
+              <p className="qpp-modal-disclaimer">This creates a QuickPay workspace only. It does not register a legal business or activate payment processing.</p>
+            </form>
+          </section>
+        </div>
+      )}
+    </main>
+  );
+}

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, ArrowUpRight, Check, Eye, EyeOff, LockKeyhole, Mail, UserRound, Building2, ShieldCheck, Fingerprint, CircleHelp } from "lucide-react";
 import QuickPayBrand from "@/components/QuickPayBrand";
 import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
-import { allowBusinessSession, isRememberedBusinessSession, readJwtSessionId, rememberBusinessSession } from "@/lib/session-preferences";
+import { forgetBusinessSession, hasActiveTabSession, readJwtSessionId, rememberBusinessSession } from "@/lib/session-preferences";
 import "./business.css";
 import "./business-access.css";
 import "./business-studio.css";
@@ -21,14 +21,24 @@ const passwordChecks = [
   { label: "At least one symbol", test: (v: string) => /[^A-Za-z0-9]/.test(v) },
 ];
 
-async function registerBrowserSession(accessToken: string, remember: boolean) {
+async function registerBrowserSession(accessToken: string, remember: boolean, newSignIn = false) {
   const response = await fetch("/api/business/session", {
     method: "POST",
     headers: { Authorization: "Bearer " + accessToken, "Content-Type": "application/json" },
-    body: JSON.stringify({ rememberDevice: remember })
+    body: JSON.stringify({ rememberDevice: remember, newSignIn }),
+    cache: "no-store"
   });
   const data = await response.json();
-  if (!response.ok) throw new Error(data.error || "QuickPay could not remember this browser.");
+  if (!response.ok) throw new Error(data.error || "QuickPay could not restore this browser.");
+  return data as { rememberDevice: boolean; idleExpiresAt: string; absoluteExpiresAt: string };
+}
+
+async function revokeCurrentBrowser(accessToken: string) {
+  await fetch("/api/business/session", {
+    method: "DELETE",
+    headers: { Authorization: "Bearer " + accessToken },
+    cache: "no-store"
+  }).catch(() => undefined);
 }
 
 export default function BusinessAccessPage() {
@@ -51,9 +61,19 @@ export default function BusinessAccessPage() {
     let active = true;
     const params = new URLSearchParams(window.location.search);
     const isTeamAccess = params.get("from") === "staff";
+    const justConfirmed = params.get("confirmed") === "1";
+    let confirmedRememberChoice = false;
+    if (justConfirmed) {
+      try {
+        const pendingChoice = localStorage.getItem("quickpay.auth.signup.remember.v1");
+        if (pendingChoice === "remember") confirmedRememberChoice = true;
+        localStorage.removeItem("quickpay.auth.signup.remember.v1");
+      } catch { /* Fail closed to a tab-only session when the preference cannot be recovered. */ }
+      setRememberDevice(confirmedRememberChoice);
+    }
     setTeamAccess(isTeamAccess);
     if (params.get("mode") === "signup" && !isTeamAccess) setMode("signup");
-    if (params.get("confirmed") === "1") setMessage("Email confirmed. Sign in to open your workspace.");
+    if (justConfirmed) setMessage("Email confirmed. Your QuickPay profile is ready.");
     if (params.get("reason") === "expired") setMessage("Your previous device session ended. Sign in to continue.");
     const restore = async () => {
       try {
@@ -62,12 +82,21 @@ export default function BusinessAccessPage() {
         if (sessionError) throw sessionError;
         if (!active || !data.session) return;
         const sessionId = readJwtSessionId(data.session.access_token);
-        if (!sessionId || !allowBusinessSession(sessionId)) {
-          await auth.auth.signOut();
+        if (!sessionId) throw new Error("Your sign-in session could not be identified. Sign in again.");
+        const registered = await registerBrowserSession(
+          data.session.access_token,
+          justConfirmed ? confirmedRememberChoice : true,
+          justConfirmed
+        );
+        if (!registered.rememberDevice && !hasActiveTabSession(sessionId)) {
+          await revokeCurrentBrowser(data.session.access_token);
+          forgetBusinessSession(sessionId);
+          await auth.auth.signOut({ scope: "local" });
+          if (active) setMessage("This browser was not saved as a remembered device. Sign in again and choose Remember this browser to keep access after closing the tab.");
           return;
         }
-        await registerBrowserSession(data.session.access_token, isRememberedBusinessSession(sessionId));
-        if (active) router.replace("/business/dashboard");
+        rememberBusinessSession(sessionId, registered.rememberDevice);
+        if (active) router.replace("/business/profile");
       } catch (e) {
         const reason = e instanceof Error ? e.message : "Unable to restore your business session.";
         if (active && /expired|revoked|no longer active|sign in again/i.test(reason)) {
@@ -94,9 +123,11 @@ export default function BusinessAccessPage() {
     if (!sessionId) throw new Error("QuickPay could not identify this sign-in session. Please try again.");
     rememberBusinessSession(sessionId, remember);
     try {
-      await registerBrowserSession(accessToken, remember);
+      const registered = await registerBrowserSession(accessToken, remember, true);
+      rememberBusinessSession(sessionId, registered.rememberDevice);
     } catch (e) {
-      await getSupabaseBrowserClient().auth.signOut();
+      await getSupabaseBrowserClient().auth.signOut({ scope: "local" });
+      forgetBusinessSession(sessionId);
       throw e;
     }
   }
@@ -109,6 +140,9 @@ export default function BusinessAccessPage() {
       if (mode === "signup") {
         if (ownerName.trim().length < 2) throw new Error("Enter your name.");
         if (passwordChecks.some(check => !check.test(password))) throw new Error("Your password must meet every requirement shown below.");
+        try {
+          localStorage.setItem("quickpay.auth.signup.remember.v1", rememberDevice ? "remember" : "tab");
+        } catch { /* We can still complete signup if storage is restricted. */ }
         const { data, error: signUpError } = await auth.auth.signUp({
           email: email.trim().toLowerCase(),
           password,
@@ -117,16 +151,21 @@ export default function BusinessAccessPage() {
             emailRedirectTo: `${window.location.origin}/business?confirmed=1`
           }
         });
-        if (signUpError) throw signUpError;
+        if (signUpError) {
+          try { localStorage.removeItem("quickpay.auth.signup.remember.v1"); } catch {}
+          throw signUpError;
+        }
         if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+          try { localStorage.removeItem("quickpay.auth.signup.remember.v1"); } catch {}
           setMode("login"); setConfirmationPending(false);
           setMessage("An account with this email already exists. Sign in instead.");
         } else if (!data.session) {
           setConfirmationPending(true);
-          setMessage("Check your inbox for the confirmation link. Your workspace can be created after your email is confirmed.");
+          setMessage("Check your inbox for the confirmation link. Your profile and business workspace can be set up after your email is confirmed.");
         } else {
+          try { localStorage.removeItem("quickpay.auth.signup.remember.v1"); } catch {}
           await establishSession(data.session.access_token, rememberDevice);
-          router.replace("/business/dashboard");
+          router.replace("/business/profile");
         }
       } else {
         const { data, error: signInError } = await auth.auth.signInWithPassword({
@@ -134,7 +173,7 @@ export default function BusinessAccessPage() {
         });
         if (signInError || !data.session) throw signInError || new Error("QuickPay did not return a valid session.");
         await establishSession(data.session.access_token, rememberDevice);
-        router.replace("/business/dashboard");
+        router.replace("/business/profile");
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : "We could not complete sign-in.");
@@ -187,7 +226,7 @@ export default function BusinessAccessPage() {
           <div className="qpa-v3-form-heading">
             <span>{mode === "signup" ? "CREATE YOUR ACCOUNT" : teamAccess ? "TEAM MEMBER ACCESS" : "WELCOME BACK"}</span>
             <h2 id="qpa-v3-form-title">{mode === "signup" ? "Start with your account." : teamAccess ? "Sign in to your team workspace." : "Sign in to QuickPay."}</h2>
-            <p>{mode === "signup" ? "Create your owner account to start setting up your business workspace." : teamAccess ? "Use the email address and personal password you created when accepting your business invitation. Your owner does not need to share their password." : "Sign in with your business account to continue to your workspace."}</p>
+            <p>{mode === "signup" ? "Create your owner account to start setting up your business workspace." : teamAccess ? "Use the email address and personal password you created when accepting your invitation. After signing in, open the workspace you were invited to." : "Sign in to your QuickPay account to manage your profile and business workspaces."}</p>
           </div>
 
           <form onSubmit={submit} className="qpa-v3-form">
@@ -200,7 +239,7 @@ export default function BusinessAccessPage() {
             {mode === "signup" && <label className="qpa-v3-remember qpa-v3-signup-remember"><input type="checkbox" checked={rememberDevice} onChange={e=>setRememberDevice(e.target.checked)}/><span><b>Remember this browser</b><small>Up to 30 days, with sign-out after 14 inactive days.</small></span></label>}
             {error && <div className="qpa-v3-alert is-error" role="alert">{error}</div>}
             {message && <div className="qpa-v3-alert is-message" role="status">{message}</div>}
-            <button className="qpa-v3-submit" type="submit" disabled={busy}>{busy?"Checking your details…":mode==="signup"?"Create owner account":"Continue to your workspace"}<ArrowRight size={17}/></button>
+            <button className="qpa-v3-submit" type="submit" disabled={busy}>{busy?"Checking your details…":mode==="signup"?"Create owner account":"Continue to your profile"}<ArrowRight size={17}/></button>
           </form>
           {confirmationPending && <button className="qpa-v3-resend" type="button" disabled={resending} onClick={()=>void resendConfirmation()}>{resending?"Sending confirmation…":"Resend confirmation email"}</button>}
           {teamAccess ? <div className="qpa-v3-switch"><span>Have not received or accepted an invitation?</span><a href="/staff">View team access instructions</a></div> : <div className="qpa-v3-switch"><span>{mode==="signup"?"Already have an account?":"New to QuickPay?"}</span><button type="button" onClick={()=>{setMode(mode==="signup"?"login":"signup");setError("");setMessage("");setConfirmationPending(false);}}>{mode==="signup"?"Sign in":"Create an account"}</button></div>}

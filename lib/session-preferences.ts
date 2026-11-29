@@ -1,6 +1,6 @@
 "use client";
 
-const PREFERENCE_PREFIX = "quickpay.auth.preference.v1:";
+const LEGACY_PREFERENCE_PREFIX = "quickpay.auth.preference.v1:";
 const TAB_PREFIX = "quickpay.auth.tab.v1:";
 
 function safeStorage(storage: Storage, key: string, value?: string | null) {
@@ -16,39 +16,32 @@ function sessionKey(sessionId: string) {
   return sessionId.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 80);
 }
 
+/**
+ * The database owns remember_device. Browser storage only retains a marker
+ * for a non-remembered session inside the current tab, so a shared computer
+ * is signed out when its tab session storage disappears.
+ */
 export function rememberBusinessSession(sessionId: string, remember: boolean) {
   const key = sessionKey(sessionId);
   if (!key) return;
-  if (remember) {
-    safeStorage(localStorage, PREFERENCE_PREFIX + key, "remember");
-    safeStorage(sessionStorage, TAB_PREFIX + key, null);
-  } else {
-    safeStorage(localStorage, PREFERENCE_PREFIX + key, "tab");
-    safeStorage(sessionStorage, TAB_PREFIX + key, "active");
-  }
+
+  // Remove the old, non-authoritative local preference value from earlier app versions.
+  safeStorage(localStorage, LEGACY_PREFERENCE_PREFIX + key, null);
+
+  if (remember) safeStorage(sessionStorage, TAB_PREFIX + key, null);
+  else safeStorage(sessionStorage, TAB_PREFIX + key, "active");
 }
 
-export function allowBusinessSession(sessionId: string): boolean {
+export function hasActiveTabSession(sessionId: string): boolean {
   const key = sessionKey(sessionId);
   if (!key) return false;
-  const preference = safeStorage(localStorage, PREFERENCE_PREFIX + key);
-  if (preference === "remember") return true;
-  if (preference === "tab") return safeStorage(sessionStorage, TAB_PREFIX + key) === "active";
-  // Existing sessions from before the remembered-device setting are kept once as remembered.
-  rememberBusinessSession(sessionId, true);
-  return true;
-}
-
-export function isRememberedBusinessSession(sessionId: string): boolean {
-  const key = sessionKey(sessionId);
-  if (!key) return false;
-  return safeStorage(localStorage, PREFERENCE_PREFIX + key) !== "tab";
+  return safeStorage(sessionStorage, TAB_PREFIX + key) === "active";
 }
 
 export function forgetBusinessSession(sessionId?: string) {
   if (!sessionId) return;
   const key = sessionKey(sessionId);
-  safeStorage(localStorage, PREFERENCE_PREFIX + key, null);
+  safeStorage(localStorage, LEGACY_PREFERENCE_PREFIX + key, null);
   safeStorage(sessionStorage, TAB_PREFIX + key, null);
 }
 
