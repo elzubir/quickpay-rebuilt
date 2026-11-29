@@ -71,8 +71,9 @@
 .qpp-business-meta{display:flex;align-items:center;gap:7px;color:#77847c;font-size:10px}
 .qpp-business-card-foot{border-top:1px solid #eef2ee;margin-top:17px;padding-top:12px;display:flex;align-items:center;justify-content:space-between;gap:12px}
 .qpp-business-slug{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#9aa49d;font-size:9px}
-.qpp-business-card-foot button{border:0;background:none;color:var(--qpp-green);font-size:10px;font-weight:800;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;cursor:pointer}
-.qpp-business-card-foot button:hover{text-decoration:underline}
+.qpp-business-card-foot button,.qpp-business-card-foot a{border:0;background:none;color:var(--qpp-green);font-size:10px;font-weight:800;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;cursor:pointer;text-decoration:none}
+.qpp-business-card-foot button:hover,.qpp-business-card-foot a:hover{text-decoration:underline}
+.qpp-business-card-foot a:focus-visible{outline:3px solid rgba(23,107,88,.28);outline-offset:3px;border-radius:5px}
 .qpp-add-business{min-height:178px;border:1px dashed #cbdacf;border-radius:14px;background:#f9fcf9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#516258;cursor:pointer;transition:background .18s,border-color .18s,transform .18s}
 .qpp-add-business:hover{background:#f0f8f2;border-color:#89b99a;transform:translateY(-2px)}
 .qpp-add-business>span{width:35px;height:35px;border-radius:11px;background:#e7f3ea;color:var(--qpp-green);display:grid;place-items:center}
