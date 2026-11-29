@@ -422,3 +422,56 @@
   .qpn-notification-popover{animation:none}
   .qpn-notification-button{transition:none}
 }
+
+
+/* Personal dashboard layout controls */
+.qpn-workspace .qph-home{display:flex!important;flex-direction:column!important;gap:19px!important}
+.qpn-dashboard-customise{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  padding:2px 1px 0;
+}
+.qpn-dashboard-customise>div{display:grid;gap:3px}
+.qph-dashboard-customise>div>span{color:#8290a1;font-size:7px;font-weight:900;letter-spacing:1.35px}
+.qph-dashboard-customise>div>strong{color:#24364c;font-size:13px;font-weight:800}
+.qph-dashboard-customise>div>small{color:#8995a5;font-size:9px}
+.qph-customise-trigger{
+  min-height:37px;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  padding:0 12px;border:1px solid #dfe6ed;border-radius:9px;background:#fff;
+  color:#344a61;font-size:9px;font-weight:800;cursor:pointer;
+  box-shadow:0 2px 7px rgba(23,40,63,.025);
+}
+.qph-customise-trigger:hover{border-color:#b9c9d6;background:#f8fafb}
+.qph-customise-panel{
+  padding:17px 18px;border:1px solid #dfe6ed;border-radius:12px;background:#fff;
+  box-shadow:0 8px 24px rgba(23,40,63,.055);
+}
+.qph-customise-panel-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:12px}
+.qph-customise-panel-heading>div{display:grid;gap:4px}
+.qph-customise-panel-heading strong{color:#26394e;font-size:12px;font-weight:850}
+.qph-customise-panel-heading p{margin:0;color:#8793a3;font-size:9px}
+.qph-customise-panel-heading>button{
+  padding:6px 9px;border:1px solid #e2e8ef;border-radius:7px;background:#fff;
+  color:#53677d;font-size:8px;font-weight:800;cursor:pointer;
+}
+.qph-customise-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.qph-customise-option{
+  min-width:0;display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:10px;border:1px solid #edf0f4;border-radius:9px;background:#fbfcfd;
+}
+.qph-customise-option>label{min-width:0;display:flex;align-items:center;gap:9px;cursor:pointer}
+.qph-customise-option input{width:15px;height:15px;accent-color:#315b4b}
+.qph-customise-option label>span{min-width:0;display:grid;gap:3px}
+.qph-customise-option label strong{color:#34465b;font-size:9px;font-weight:800}
+.qph-customise-option label small{color:#8995a5;font-size:8px}
+.qph-customise-option>div{display:flex;gap:4px}
+.qph-customise-option>div button{
+  width:25px;height:25px;border:1px solid #e2e8ef;border-radius:6px;background:#fff;
+  color:#53677d;font-size:12px;cursor:pointer;
+}
+.qph-customise-option>div button:disabled{opacity:.35;cursor:not-allowed}
+@media(max-width:680px){
+  .qph-dashboard-customise{align-items:flex-start;flex-direction:column}
+  .qph-customise-trigger{width:100%}
+  .qph-customise-options{grid-template-columns:1fr}
+  .qph-customise-panel-heading{align-items:flex-start}
+}
