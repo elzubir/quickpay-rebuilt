@@ -103,6 +103,16 @@ function formatDate(value: string | null | undefined) {
   });
 }
 
+function formatTimeInZone(timeZone: string) {
+  try {
+    return new Intl.DateTimeFormat("en-GB", {
+      timeZone, hour: "2-digit", minute: "2-digit", hour12: false
+    }).format(new Date());
+  } catch {
+    return "Unavailable";
+  }
+}
+
 function niceRole(role: string) {
   return role === "collector" ? "Team member" : role.charAt(0).toUpperCase() + role.slice(1);
 }
@@ -675,7 +685,7 @@ export default function BusinessProfilePage() {
                 </label>
                 <div className="qpp-time-preview">
                   <span>Current local time</span>
-                  <strong>{new Intl.DateTimeFormat("en-GB",{timeZone:profileTimezone,hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date())}</strong>
+                  <strong>{formatTimeInZone(profileTimezone)}</strong>
                 </div>
                 <button type="submit" className="qpp-primary-button" disabled={busy}>
                   <Save size={15}/>{busy?"Saving…":"Save preferences"}
