@@ -355,3 +355,77 @@
 @media(prefers-reduced-motion:reduce){
   .qpp-page *,.qpp-page *::before,.qpp-page *::after{animation:none!important;transition:none!important}
 }
+
+
+/* Account centre — structured navigation, security controls and real preferences. */
+.qpp-account-nav{
+  position:sticky;top:76px;z-index:15;
+  display:flex;align-items:center;gap:6px;
+  margin:0 0 17px;padding:7px;
+  border:1px solid #e4e9f1;border-radius:13px;
+  background:rgba(255,255,255,.94);
+  box-shadow:0 5px 18px rgba(30,48,83,.035);
+  backdrop-filter:blur(14px);
+}
+.qpp-account-nav a{
+  min-height:36px;display:inline-flex;align-items:center;gap:8px;
+  padding:0 13px;border:1px solid transparent;border-radius:8px;
+  color:#67758d;font-size:10px;font-weight:750;text-decoration:none;
+  transition:background .16s,border-color .16s,color .16s;
+}
+.qpp-account-nav a svg{color:#8190a8}
+.qpp-account-nav a:hover{background:#f5f7fd;color:#344b9d}
+.qpp-account-nav a.is-active{
+  border-color:#e0e6ff;background:#f0f2ff;color:#405cf5;
+}
+.qpp-account-nav a.is-active svg{color:#405cf5}
+.qpp-account-nav a:focus-visible{outline:3px solid rgba(64,92,245,.18);outline-offset:2px}
+.qpp-workspaces,.qpp-panel{scroll-margin-top:142px}
+.qpp-security-actions{
+  display:flex;justify-content:flex-end;margin-top:13px;padding-top:12px;
+  border-top:1px solid #edf0f5;
+}
+.qpp-security-actions button{
+  min-height:34px;display:inline-flex;align-items:center;gap:7px;
+  padding:0 10px;border:1px solid #e4e8f0;border-radius:8px;
+  background:#fff;color:#62718a;font-size:8px;font-weight:800;cursor:pointer;
+  transition:background .16s,border-color .16s,color .16s;
+}
+.qpp-security-actions button:hover:not(:disabled){
+  border-color:#f0d7d7;background:#fff8f8;color:#a34f4f;
+}
+.qpp-security-actions button:disabled{opacity:.55;cursor:wait}
+.qpp-preferences-panel .qpp-profile-form{gap:11px}
+.qpp-preferences-panel .qpp-profile-form label{gap:6px}
+.qpp-setting-value{
+  min-height:42px;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:0 12px;border:1px solid #e5e9f1;border-radius:9px;
+  background:#f8f9fc;color:#34435a;font-size:10px;font-weight:750;
+}
+.qpp-setting-value small{color:#8a96a9;font-size:8px;font-weight:600}
+.qpp-preferences-panel .qpp-primary-button{width:100%}
+.qpp-time-preview{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:11px 12px;border:1px solid #e6eaf2;border-radius:9px;background:#fafbfe;
+}
+.qpp-time-preview span{color:#8792a6;font-size:9px;font-weight:650}
+.qpp-time-preview strong{color:#2d3d55;font:750 16px "Space Grotesk",sans-serif}
+.qpp-preferences-divider{height:1px;margin:17px 0 14px;background:#edf0f5}
+.qpp-export-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.qpp-export-row>div{min-width:0;display:grid;gap:5px}
+.qpp-export-row strong{color:#2d3d55;font-size:10px}
+.qpp-export-row small{color:#8793a7;font-size:8px;line-height:1.6}
+.qpp-export-row button{flex:none;min-height:34px;padding:0 10px;font-size:8px}
+.qpp-footer{margin-top:3px}
+@media(max-width:900px){
+  .qpp-account-nav{top:66px;overflow-x:auto;scrollbar-width:none}
+  .qpp-account-nav::-webkit-scrollbar{display:none}
+  .qpp-account-nav a{flex:none}
+}
+@media(max-width:620px){
+  .qpp-account-nav{margin:0 0 13px;padding:5px}
+  .qpp-account-nav a{min-height:34px;padding:0 10px;font-size:9px}
+  .qpp-account-nav a svg{width:13px;height:13px}
+  .qpp-export-row{align-items:flex-start;flex-direction:column}
+  .qpp-export-row button{width:100%;justify-content:center}
+}
