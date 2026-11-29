@@ -62,13 +62,13 @@ export default function BusinessAccessPage() {
     const params = new URLSearchParams(window.location.search);
     const isTeamAccess = params.get("from") === "staff";
     const justConfirmed = params.get("confirmed") === "1";
-    let confirmedRememberChoice = true;
+    let confirmedRememberChoice = false;
     if (justConfirmed) {
       try {
         const pendingChoice = localStorage.getItem("quickpay.auth.signup.remember.v1");
-        if (pendingChoice === "tab") confirmedRememberChoice = false;
+        if (pendingChoice === "remember") confirmedRememberChoice = true;
         localStorage.removeItem("quickpay.auth.signup.remember.v1");
-      } catch { /* The database will still enforce the default remembered session. */ }
+      } catch { /* Fail closed to a tab-only session when the preference cannot be recovered. */ }
       setRememberDevice(confirmedRememberChoice);
     }
     setTeamAccess(isTeamAccess);
