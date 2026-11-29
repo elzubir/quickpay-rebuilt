@@ -435,6 +435,21 @@ export default function BusinessProfilePage() {
         {error && <div className="qpp-alert qpp-alert-error" role="alert">{error}<button type="button" onClick={()=>setError("")}><X size={15}/></button></div>}
         {notice && <div className="qpp-alert qpp-alert-success" role="status">{notice}<button type="button" onClick={()=>setNotice("")}><X size={15}/></button></div>}
 
+        <section className="qpp-summary-grid" aria-label="Account summary">
+          <article className="qpp-summary-card">
+            <span className="qpp-summary-icon"><Building2 size={19}/></span>
+            <div><small>BUSINESS WORKSPACES</small><strong>{businesses.length}</strong><span>{businesses.length === 1 ? "Workspace available" : "Workspaces available"}</span></div>
+          </article>
+          <article className="qpp-summary-card">
+            <span className="qpp-summary-icon"><ShieldCheck size={19}/></span>
+            <div><small>ACCOUNT STATUS</small><strong>{profileData?.user.emailVerified ? "Verified" : "Email pending"}</strong><span>{profileData?.user.emailVerified ? "Your email is confirmed" : "Check your inbox to confirm your email"}</span></div>
+          </article>
+          <article className="qpp-summary-card">
+            <span className="qpp-summary-icon"><Smartphone size={19}/></span>
+            <div><small>REGISTERED DEVICES</small><strong>{profileData?.devices.length || 0}</strong><span>{currentDevice?.device_label || "No current browser session"}</span></div>
+          </article>
+        </section>
+
         <div className="qpp-layout">
           <section className="qpp-workspaces">
             <div className="qpp-section-heading">
