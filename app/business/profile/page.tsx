@@ -366,10 +366,6 @@ export default function BusinessProfilePage() {
     }
   }
 
-  function openWorkspace(id: string) {
-    router.push("/business/dashboard?businessId=" + encodeURIComponent(id));
-  }
-
   function closeCreate() {
     if (busy) return;
     setCreateOpen(false);
@@ -450,9 +446,9 @@ export default function BusinessProfilePage() {
                     </div>
                     <div className="qpp-business-card-foot">
                       <span className="qpp-business-slug">{business.slug}</span>
-                      <button type="button" onClick={()=>openWorkspace(business.id)} disabled={busy}>
+                      <a href={"/business/dashboard?businessId="+encodeURIComponent(business.id)} data-qp-transition>
                         Open workspace <ArrowUpRight size={15}/>
-                      </button>
+                      </a>
                     </div>
                   </article>
                 ))}
