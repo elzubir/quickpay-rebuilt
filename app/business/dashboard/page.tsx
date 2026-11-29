@@ -10,7 +10,7 @@ import {
   ShieldCheck, Store, Trash2, Users, Wallet, X, Menu, KeyRound, Pencil, Printer, Search, Smartphone
 } from "lucide-react";
 import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
-import { allowBusinessSession, forgetBusinessSession, isRememberedBusinessSession, readJwtSessionId } from "@/lib/session-preferences";
+import { forgetBusinessSession, hasActiveTabSession, readJwtSessionId, rememberBusinessSession } from "@/lib/session-preferences";
 import RememberedDevices from "@/components/RememberedDevices";
 import QuickPayBrand from "@/components/QuickPayBrand";
 import { QuickPayFlowIllustration, QuickPayMotionOverlay, type QuickPayMotionScene } from "@/components/QuickPayMotion";
@@ -648,16 +648,27 @@ export default function BusinessDashboardPage() {
   }, [requestHeaders]);
 
   const refreshBusinesses = useCallback(async (token: string, preferredId?: string) => {
-    const response = await fetch("/api/businesses", { headers: requestHeaders(token) });
+    const response = await fetch("/api/businesses", { headers: requestHeaders(token), cache: "no-store" });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Unable to load your workspaces.");
     const list: Business[] = data.businesses || [];
     setBusinesses(list);
-    const selected = list.find(item => item.id === preferredId) || list[0] || null;
+    if (!preferredId) {
+      setBusiness(null);
+      setOverview(null);
+      router.replace("/business/profile");
+      return;
+    }
+    const selected = list.find(item => item.id === preferredId) || null;
+    if (!selected) {
+      setBusiness(null);
+      setOverview(null);
+      router.replace("/business/profile?workspace=unavailable");
+      return;
+    }
     setBusiness(selected);
-    if (selected) await loadBusiness(token, selected.id);
-    else setOverview(null);
-  }, [loadBusiness, requestHeaders]);
+    await loadBusiness(token, selected.id);
+  }, [loadBusiness, requestHeaders, router]);
 
   async function startStripeOnboarding() {
     if (!session || !business || !can("provider.manage")) return;
@@ -729,24 +740,37 @@ export default function BusinessDashboardPage() {
           return;
         }
         const sessionId = readJwtSessionId(data.session.access_token);
-        if (!sessionId || !allowBusinessSession(sessionId)) {
-          await auth.auth.signOut({ scope: "local" });
-          router.replace("/business?mode=login&reason=expired");
-          return;
-        }
-        const rememberDevice = isRememberedBusinessSession(sessionId);
+        if (!sessionId) throw new Error("Your sign-in session could not be identified. Sign in again.");
         const registrationResponse = await fetch("/api/business/session", {
           method: "POST",
           headers: { Authorization: "Bearer " + data.session.access_token, "Content-Type": "application/json" },
-          body: JSON.stringify({ rememberDevice }),
+          body: JSON.stringify({ newSignIn: false }),
           cache: "no-store"
         });
         const registrationData = await registrationResponse.json();
         if (!registrationResponse.ok) throw new Error(registrationData.error || "Could not verify this browser session.");
+        const remembered = registrationData.rememberDevice === true;
+        if (!remembered && !hasActiveTabSession(sessionId)) {
+          await fetch("/api/business/session", {
+            method: "DELETE",
+            headers: { Authorization: "Bearer " + data.session.access_token },
+            cache: "no-store"
+          }).catch(() => undefined);
+          forgetBusinessSession(sessionId);
+          await auth.auth.signOut({ scope: "local" });
+          router.replace("/business?mode=login&reason=expired");
+          return;
+        }
+        rememberBusinessSession(sessionId, remembered);
         if (cancelled) return;
         setSession({ access_token: data.session.access_token });
         setAccountEmail(data.session.user.email || "");
-        await refreshBusinesses(data.session.access_token);
+        const businessId = new URLSearchParams(window.location.search).get("businessId") || "";
+        if (!businessId) {
+          router.replace("/business/profile");
+          return;
+        }
+        await refreshBusinesses(data.session.access_token, businessId);
       } catch (e) {
         const reason = e instanceof Error ? e.message : "Unable to open the dashboard.";
         if (!cancelled && /expired|revoked|no longer active|sign in again/i.test(reason)) {
@@ -797,7 +821,12 @@ export default function BusinessDashboardPage() {
   async function changeBusiness(id: string) {
     if (!session) return;
     setBusy(true); setError(""); setNotice("");
-    try { await loadBusiness(session.access_token, id); }
+    try {
+      await loadBusiness(session.access_token, id);
+      const nextUrl = new URL(window.location.href);
+      nextUrl.searchParams.set("businessId", id);
+      window.history.replaceState(window.history.state, "", nextUrl);
+    }
     catch (e) { setError(e instanceof Error ? e.message : "Unable to switch business."); }
     finally { setBusy(false); }
   }
@@ -1549,6 +1578,7 @@ export default function BusinessDashboardPage() {
           <button type="button" className="qpn-search-button" onClick={() => setCommandOpen(true)} aria-label="Search workspace sections">
             <Search size={16}/><span>Search workspace</span><kbd>Ctrl K</kbd>
           </button>
+          <a className="qpn-profile-link" href="/business/profile" data-qp-transition>My profile</a>
           <div className="qpn-user-pill">
             <span className="qpn-user-avatar">{(accountEmail || business?.name || "Q").trim().slice(0,1).toUpperCase()}</span>
             <span className="qpn-user-copy"><strong>{business?.roleName || business?.role || "owner"}</strong><small>{accountEmail || "QuickPay account"}</small></span>
