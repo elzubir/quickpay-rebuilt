@@ -96,7 +96,7 @@ export default function BusinessAccessPage() {
           return;
         }
         rememberBusinessSession(sessionId, registered.rememberDevice);
-        if (active) router.replace("/business/profile");
+        if (active) router.replace("/business/home");
       } catch (e) {
         const reason = e instanceof Error ? e.message : "Unable to restore your business session.";
         if (active && /expired|revoked|no longer active|sign in again/i.test(reason)) {
@@ -165,7 +165,7 @@ export default function BusinessAccessPage() {
         } else {
           try { localStorage.removeItem("quickpay.auth.signup.remember.v1"); } catch {}
           await establishSession(data.session.access_token, rememberDevice);
-          router.replace("/business/profile");
+          router.replace("/business/home");
         }
       } else {
         const { data, error: signInError } = await auth.auth.signInWithPassword({
@@ -173,7 +173,7 @@ export default function BusinessAccessPage() {
         });
         if (signInError || !data.session) throw signInError || new Error("QuickPay did not return a valid session.");
         await establishSession(data.session.access_token, rememberDevice);
-        router.replace("/business/profile");
+        router.replace("/business/home");
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : "We could not complete sign-in.");
@@ -239,7 +239,7 @@ export default function BusinessAccessPage() {
             {mode === "signup" && <label className="qpa-v3-remember qpa-v3-signup-remember"><input type="checkbox" checked={rememberDevice} onChange={e=>setRememberDevice(e.target.checked)}/><span><b>Remember this browser</b><small>Up to 30 days, with sign-out after 14 inactive days.</small></span></label>}
             {error && <div className="qpa-v3-alert is-error" role="alert">{error}</div>}
             {message && <div className="qpa-v3-alert is-message" role="status">{message}</div>}
-            <button className="qpa-v3-submit" type="submit" disabled={busy}>{busy?"Checking your details…":mode==="signup"?"Create owner account":"Continue to your profile"}<ArrowRight size={17}/></button>
+            <button className="qpa-v3-submit" type="submit" disabled={busy}>{busy?"Checking your details…":mode==="signup"?"Create owner account":"Continue to QuickPay"}<ArrowRight size={17}/></button>
           </form>
           {confirmationPending && <button className="qpa-v3-resend" type="button" disabled={resending} onClick={()=>void resendConfirmation()}>{resending?"Sending confirmation…":"Resend confirmation email"}</button>}
           {teamAccess ? <div className="qpa-v3-switch"><span>Have not received or accepted an invitation?</span><a href="/staff">View team access instructions</a></div> : <div className="qpa-v3-switch"><span>{mode==="signup"?"Already have an account?":"New to QuickPay?"}</span><button type="button" onClick={()=>{setMode(mode==="signup"?"login":"signup");setError("");setMessage("");setConfirmationPending(false);}}>{mode==="signup"?"Sign in":"Create an account"}</button></div>}
