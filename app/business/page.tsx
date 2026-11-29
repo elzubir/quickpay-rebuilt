@@ -61,9 +61,19 @@ export default function BusinessAccessPage() {
     let active = true;
     const params = new URLSearchParams(window.location.search);
     const isTeamAccess = params.get("from") === "staff";
+    const justConfirmed = params.get("confirmed") === "1";
+    let confirmedRememberChoice = true;
+    if (justConfirmed) {
+      try {
+        const pendingChoice = localStorage.getItem("quickpay.auth.signup.remember.v1");
+        if (pendingChoice === "tab") confirmedRememberChoice = false;
+        localStorage.removeItem("quickpay.auth.signup.remember.v1");
+      } catch { /* The database will still enforce the default remembered session. */ }
+      setRememberDevice(confirmedRememberChoice);
+    }
     setTeamAccess(isTeamAccess);
     if (params.get("mode") === "signup" && !isTeamAccess) setMode("signup");
-    if (params.get("confirmed") === "1") setMessage("Email confirmed. Sign in to open your QuickPay profile.");
+    if (justConfirmed) setMessage("Email confirmed. Your QuickPay profile is ready.");
     if (params.get("reason") === "expired") setMessage("Your previous device session ended. Sign in to continue.");
     const restore = async () => {
       try {
@@ -73,7 +83,11 @@ export default function BusinessAccessPage() {
         if (!active || !data.session) return;
         const sessionId = readJwtSessionId(data.session.access_token);
         if (!sessionId) throw new Error("Your sign-in session could not be identified. Sign in again.");
-        const registered = await registerBrowserSession(data.session.access_token, true, false);
+        const registered = await registerBrowserSession(
+          data.session.access_token,
+          justConfirmed ? confirmedRememberChoice : true,
+          justConfirmed
+        );
         if (!registered.rememberDevice && !hasActiveTabSession(sessionId)) {
           await revokeCurrentBrowser(data.session.access_token);
           forgetBusinessSession(sessionId);
@@ -126,6 +140,9 @@ export default function BusinessAccessPage() {
       if (mode === "signup") {
         if (ownerName.trim().length < 2) throw new Error("Enter your name.");
         if (passwordChecks.some(check => !check.test(password))) throw new Error("Your password must meet every requirement shown below.");
+        try {
+          localStorage.setItem("quickpay.auth.signup.remember.v1", rememberDevice ? "remember" : "tab");
+        } catch { /* We can still complete signup if storage is restricted. */ }
         const { data, error: signUpError } = await auth.auth.signUp({
           email: email.trim().toLowerCase(),
           password,
@@ -134,14 +151,19 @@ export default function BusinessAccessPage() {
             emailRedirectTo: `${window.location.origin}/business?confirmed=1`
           }
         });
-        if (signUpError) throw signUpError;
+        if (signUpError) {
+          try { localStorage.removeItem("quickpay.auth.signup.remember.v1"); } catch {}
+          throw signUpError;
+        }
         if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+          try { localStorage.removeItem("quickpay.auth.signup.remember.v1"); } catch {}
           setMode("login"); setConfirmationPending(false);
           setMessage("An account with this email already exists. Sign in instead.");
         } else if (!data.session) {
           setConfirmationPending(true);
           setMessage("Check your inbox for the confirmation link. Your profile and business workspace can be set up after your email is confirmed.");
         } else {
+          try { localStorage.removeItem("quickpay.auth.signup.remember.v1"); } catch {}
           await establishSession(data.session.access_token, rememberDevice);
           router.replace("/business/profile");
         }
