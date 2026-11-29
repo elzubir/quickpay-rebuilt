@@ -7,7 +7,7 @@ import { QRCodeSVG } from "qrcode.react";
 import {
   Activity, ArrowDownToLine, ArrowUpRight, Banknote, BarChart3, Building2, BookOpen, Check, ChevronDown, CircleHelp,
   CreditCard, FileText, LayoutDashboard, Link2, LogOut, MapPin, Package, Palette, Plus, QrCode, Receipt, Settings2,
-  ShieldCheck, Store, Trash2, Users, Wallet, X, Menu, KeyRound, Pencil, Printer, Search, Smartphone
+  ShieldCheck, Store, Trash2, Users, UserRound, Wallet, X, Menu, KeyRound, Pencil, Printer, Search, Smartphone
 } from "lucide-react";
 import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
 import { forgetBusinessSession, hasActiveTabSession, readJwtSessionId, rememberBusinessSession } from "@/lib/session-preferences";
@@ -1567,7 +1567,6 @@ export default function BusinessDashboardPage() {
               <strong>{business?.name || "Loading workspace"}</strong>
               <span>{business?.roleName || business?.role || "Business access"}</span>
             </div>
-            {businesses.length>1 && <ChevronDown size={14}/>}
           </div>
 
           <div className="qpn-nav-items">
