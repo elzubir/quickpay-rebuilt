@@ -46,7 +46,12 @@ function expiry(remember: boolean) {
 }
 
 export async function registerBusinessSession(
-  db: AdminDb, token: string, user: User, request: Request, rememberDevice: boolean
+  db: AdminDb,
+  token: string,
+  user: User,
+  request: Request,
+  rememberDevice: boolean,
+  updatePreference = false
 ): Promise<{ session: BusinessSession | null; error: string | null }> {
   const authSessionId = getSessionIdFromJwt(token);
   if (!authSessionId) return { session: null, error: "Your sign-in session could not be identified. Sign in again." };
@@ -62,8 +67,23 @@ export async function registerBusinessSession(
       return { session: null, error: "Your remembered session has expired. Sign in again." };
     }
     const ua = request.headers.get("user-agent") || "";
-    const nextIdle = new Date(Math.min(now + (existing.remember_device ? BUSINESS_IDLE_REMEMBERED_MS : BUSINESS_IDLE_SHORT_MS), new Date(existing.absolute_expires_at).getTime())).toISOString();
-    const update: Record<string, string> = { last_seen_at: new Date().toISOString(), idle_expires_at: nextIdle };
+    // The database is the source of truth. Only an explicit, freshly
+    // authenticated sign-in may change the remembered-device preference.
+    const effectiveRemember = updatePreference ? rememberDevice : existing.remember_device;
+    const durations = updatePreference ? expiry(effectiveRemember) : null;
+    const absoluteExpiry = durations?.absolute || existing.absolute_expires_at;
+    const nextIdle = new Date(Math.min(
+      now + (effectiveRemember ? BUSINESS_IDLE_REMEMBERED_MS : BUSINESS_IDLE_SHORT_MS),
+      new Date(absoluteExpiry).getTime()
+    )).toISOString();
+    const update: Record<string, unknown> = {
+      last_seen_at: new Date().toISOString(),
+      idle_expires_at: nextIdle
+    };
+    if (updatePreference) {
+      update.remember_device = effectiveRemember;
+      update.absolute_expires_at = absoluteExpiry;
+    }
     if (!existing.device_label || existing.device_label === "Unknown browser") update.device_label = describeDevice(ua);
     const { data: refreshed, error: updateError } = await db.from("quickpay_business_sessions").update(update)
       .eq("id", existing.id).is("revoked_at", null)
