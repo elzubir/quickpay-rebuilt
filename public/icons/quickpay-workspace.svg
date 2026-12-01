@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6D9BFF"/><stop offset="1" stop-color="#3A66E0"/></linearGradient>
+    <linearGradient id="handle" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFC2FF"/><stop offset="1" stop-color="#F08CF5"/></linearGradient>
+    <linearGradient id="room" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1E2A5A"/><stop offset="1" stop-color="#3B3F86"/></linearGradient>
+    <linearGradient id="screen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22E0F0"/><stop offset="1" stop-color="#4A7BF7"/></linearGradient>
+    <linearGradient id="cone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF3B0" stop-opacity=".55"/><stop offset="1" stop-color="#FFF3B0" stop-opacity="0"/></linearGradient>
+    <clipPath id="l"><circle cx="110" cy="105" r="70"/></clipPath>
+  </defs>
+  <ellipse cx="128" cy="244" rx="70" ry="6" fill="#000" opacity=".08"/>
+  <circle cx="110" cy="105" r="70" fill="url(#room)"/>
+  <g clip-path="url(#l)">
+    <polygon points="108,92 52,172 164,172" fill="url(#cone)"/>
+    <line x1="108" y1="30" x2="108" y2="76" stroke="#FF3B14" stroke-width="4" stroke-linecap="round"/>
+    <path d="M92 90 a16 14 0 0 1 32 0z" fill="#FF3B14"/>
+    <circle cx="108" cy="93" r="5" fill="#E8FFFF"/>
+    <circle cx="108" cy="93" r="9" fill="#22E0F0" opacity=".35"/>
+    <rect x="76" y="106" width="64" height="42" rx="5" fill="#0E1433"/>
+    <rect x="80" y="110" width="56" height="34" rx="3" fill="url(#screen)"/>
+    <g stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".9">
+      <line x1="86" y1="118" x2="108" y2="118"/><line x1="92" y1="126" x2="124" y2="126"/><line x1="86" y1="134" x2="114" y2="134"/>
+    </g>
+    <rect x="104" y="148" width="8" height="8" fill="#0E1433"/>
+    <rect x="92" y="154" width="32" height="4" rx="2" fill="#0E1433"/>
+    <rect x="40" y="160" width="140" height="14" rx="4" fill="#FF9DB5"/>
+    <rect x="40" y="160" width="140" height="4" rx="2" fill="#FFC1D2"/>
+    <rect x="56" y="174" width="8" height="30" fill="#E57F9C"/><rect x="156" y="174" width="8" height="30" fill="#E57F9C"/>
+    <path d="M148 142 h14 v14 a5 5 0 0 1 -5 5 h-4 a5 5 0 0 1 -5 -5z" fill="#fff"/>
+    <path d="M162 146 h4 a4 4 0 0 1 0 9 h-4" fill="none" stroke="#fff" stroke-width="3"/>
+    <path d="M151 136 q-3 -5 0 -9 M158 136 q-3 -5 0 -9" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" opacity=".6"/>
+    <path d="M52 160 l3 -14 h12 l3 14z" fill="#FFB36B"/>
+    <path d="M61 146 q-12 -4 -12 -16 q10 2 12 12 q2 -12 12 -14 q0 12 -12 18z" fill="#3DDC84"/>
+  </g>
+  <path d="M60 70 a60 60 0 0 1 36 -26" stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none" opacity=".5"/>
+  <circle cx="110" cy="105" r="70" fill="none" stroke="url(#ring)" stroke-width="18"/>
+  <line x1="162" y1="158" x2="216" y2="228" stroke="url(#handle)" stroke-width="28" stroke-linecap="round"/>
+</svg>
