@@ -1732,7 +1732,7 @@ export default function BusinessDashboardPage() {
             <>
               <div className="qp-page-heading">
                 <div><h1>{tabs.find(item=>item.id===tab)?.label}</h1><p>{({overview:"Business at a glance.",tutorials:"Quick guides to common tasks.",payments:"Search and review payments.",disputes:"Review disputes and deadlines.",tap:"Contactless payments on mobile.",payouts:"Provider settlement activity.",links:"Create and manage payment links.",invoices:"Create and track invoices.",customers:"Customer payment history.",products:"Manage your catalogue.",team:"Manage staff and access.",qr:"Staff QR codes.",locations:"Manage business locations.",reports:"Payment performance.",activity:"Recent workspace changes.",settings:"Business profile and Stripe connection.",account:"Login and security."} as Record<TabId,string>)[tab]}</p></div>
-                <div className={"qp-status-chip "+(business.status==="active"?"ready":"setup")}><span/>{business.status==="active"?"Active workspace":"Setup in progress"}</div>
+                <div className={"qp-status-chip "+(business.status==="active"?"ready":"setup")}><img src="/icons/quickpay-workspace.svg" alt="" width="15" height="15"/>{business.status==="active"?"Active workspace":"Setup in progress"}</div>
               </div>
 
               {tab==="overview" && <div className="qph-home">
