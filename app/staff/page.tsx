@@ -16,7 +16,7 @@ export default function StaffAccessPage() {
         <header className="qpi-hero">
           <span className="qpi-eyebrow"><i/> QUICKPAY / TEAM ACCESS</span>
           <h1>Your access.<br/><em>Your own account.</em></h1>
-          <p>QuickPay team members sign in with their own verified account. You do not need the business owner's password or a shared staff PIN.</p>
+          <p><img src="/icons/quickpay-verified.svg" alt="" width="17" height="17" style={{verticalAlign:"-3px",marginRight:7}}/>QuickPay team members sign in with their own verified account. You do not need the business owner's password or a shared staff PIN.</p>
           <div className="qpi-hero-actions">
             <a className="qpi-button qp-rocket-launch" href="/business?mode=login&amp;from=staff">Team member sign in <ArrowRight size={16}/></a>
             <a className="qpi-button qpi-button-secondary" href="/help">Read the help guide</a>
