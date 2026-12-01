@@ -147,6 +147,7 @@ export default function BusinessProfilePage() {
   const [otherDevicesBusy, setOtherDevicesBusy] = useState(false);
   const [createStep, setCreateStep] = useState<1 | 2>(1);
   const [businessForm, setBusinessForm] = useState<BusinessForm>(emptyBusinessForm);
+  const [activeAccountSection, setActiveAccountSection] = useState("qpp-workspaces");
 
   const displayName = profileData?.profile.full_name || profileData?.user.email.split("@")[0] || "there";
   const currentDevice = useMemo(
@@ -543,10 +544,10 @@ export default function BusinessProfilePage() {
           <aside className="qpp-account-menu" aria-label="Account menu">
             <span className="qpp-account-menu-label">ACCOUNT MENU</span>
             <nav className="qpp-account-nav" aria-label="Personal account sections">
-              <a className="is-active" href="#qpp-workspaces"><Building2 size={16}/> Overview <ChevronRight size={14}/></a>
-              <a href="#qpp-personal"><UserRound size={16}/> Personal details <ChevronRight size={14}/></a>
-              <a href="#qpp-security"><ShieldCheck size={16}/> Security <ChevronRight size={14}/></a>
-              <a href="#qpp-preferences"><Settings2 size={16}/> Preferences <ChevronRight size={14}/></a>
+              <a className={activeAccountSection === "qpp-workspaces" ? "is-active" : ""} href="#qpp-workspaces" onClick={()=>setActiveAccountSection("qpp-workspaces")}><Building2 size={16}/> Overview <ChevronRight size={14}/></a>
+              <a className={activeAccountSection === "qpp-personal" ? "is-active" : ""} href="#qpp-personal" onClick={()=>setActiveAccountSection("qpp-personal")}><UserRound size={16}/> Personal details <ChevronRight size={14}/></a>
+              <a className={activeAccountSection === "qpp-security" ? "is-active" : ""} href="#qpp-security" onClick={()=>setActiveAccountSection("qpp-security")}><ShieldCheck size={16}/> Security <ChevronRight size={14}/></a>
+              <a className={activeAccountSection === "qpp-preferences" ? "is-active" : ""} href="#qpp-preferences" onClick={()=>setActiveAccountSection("qpp-preferences")}><Settings2 size={16}/> Preferences <ChevronRight size={14}/></a>
             </nav>
           </aside>
           <div className="qpp-account-content">
