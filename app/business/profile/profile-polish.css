@@ -1,0 +1,406 @@
+/* QuickPay Personal Account — UI-only refinement from annotated review. */
+.qpp-page{
+  --qpp-blue:#405cf5;
+  --qpp-ink:#18243b;
+  --qpp-muted:#718097;
+  --qpp-line:#e4e9f1;
+  --qpp-green:#405cf5;
+  --qpp-green-dark:#2944d5;
+  --qpp-green-soft:#f0f2ff;
+  padding-bottom:34px;
+  background:
+    radial-gradient(ellipse at 8% 0%,rgba(64,92,245,.07),transparent 36rem),
+    linear-gradient(180deg,#f8f9fc 0%,#f3f5f9 100%);
+  color:var(--qpp-ink);
+}
+.qpp-topbar{
+  height:72px;
+  padding-inline:max(24px,calc((100% - 1380px)/2));
+  background:rgba(255,255,255,.94);
+  border-bottom:1px solid #e6eaf1;
+  box-shadow:0 4px 18px rgba(27,43,75,.035);
+}
+.qpp-topbar-actions{gap:12px}
+.qpp-secure-indicator{display:none}
+.qpp-logout{
+  min-height:39px;
+  border-color:#e1e6ef;
+  border-radius:10px;
+  color:#46536a;
+  font-size:11px;
+}
+.qpp-logout:hover{background:#f5f7fc;border-color:#cbd3e2}
+.qpp-shell{width:min(1380px,calc(100% - 52px))}
+.qpp-hero{padding:34px 0 21px;gap:28px}
+.qpp-eyebrow,.qpp-overline{color:#65749a}
+.qpp-hero h1{
+  margin-top:11px;
+  color:#17223a;
+  font-family:"Space Grotesk","DM Sans",sans-serif;
+  font-size:clamp(32px,3.6vw,43px);
+  letter-spacing:-1.75px;
+}
+.qpp-hero h1 em{color:#405cf5}
+.qpp-hero p{max-width:590px;color:#718097;font-size:12px}
+.qpp-identity-card{
+  min-width:320px;
+  padding:14px 17px;
+  border:1px solid #e2e7f0;
+  border-radius:16px;
+  background:#fff;
+  box-shadow:0 10px 28px rgba(27,43,75,.05);
+}
+.qpp-avatar{
+  width:48px;height:48px;border-radius:15px;
+  background:linear-gradient(145deg,#405cf5,#7184f7);
+  box-shadow:0 8px 18px rgba(64,92,245,.18);
+}
+.qpp-identity-copy strong{color:#202c45;font-size:12px}
+.qpp-identity-copy>span{color:#748198;font-size:10px}
+.qpp-summary-grid{gap:14px;margin-bottom:20px}
+.qpp-summary-card{
+  min-height:94px;padding:16px 18px;
+  border:1px solid #e3e8f0;border-radius:15px;
+  background:rgba(255,255,255,.96);
+  box-shadow:0 7px 21px rgba(30,48,83,.035);
+}
+.qpp-summary-icon{width:44px;height:44px;border-color:#e1e6ff;background:#f0f2ff;color:#405cf5}
+.qpp-summary-card small{color:#7d8aa2}
+.qpp-summary-card strong{color:#1d2942;font-size:20px}
+.qpp-summary-card span:not(.qpp-summary-icon){color:#8490a5}
+.qpp-account-body{
+  display:grid;
+  grid-template-columns:218px minmax(0,1fr);
+  gap:18px;
+  align-items:start;
+}
+.qpp-account-menu{
+  position:sticky;
+  top:91px;
+  align-self:start;
+  min-width:0;
+  padding:14px 11px 12px;
+  border:1px solid #e3e8f0;
+  border-radius:16px;
+  background:#fff;
+  box-shadow:0 8px 24px rgba(30,48,83,.04);
+}
+.qpp-account-menu-label{
+  display:block;
+  padding:6px 11px 12px;
+  color:#8994a8;
+  font-size:8px;
+  font-weight:850;
+  letter-spacing:1.35px;
+}
+.qpp-account-nav{
+  position:static;
+  display:grid;
+  gap:5px;
+  margin:0;
+  padding:0;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+  backdrop-filter:none;
+}
+.qpp-account-nav a{
+  width:100%;
+  min-height:44px;
+  justify-content:flex-start;
+  gap:10px;
+  padding:0 11px;
+  border:1px solid transparent;
+  border-radius:9px;
+  color:#68758d;
+  font-size:10px;
+  font-weight:750;
+}
+.qpp-account-nav a svg:first-child{flex:none;color:#8793a9}
+.qpp-account-nav a svg:last-child{margin-left:auto;color:#a1aabd}
+.qpp-account-nav a:hover{border-color:#e8ebf4;background:#f8f9fd;color:#354b9e}
+.qpp-account-nav a.is-active{
+  border-color:#e0e5ff;
+  background:#f0f2ff;
+  color:#405cf5;
+}
+.qpp-account-nav a.is-active svg{color:#405cf5}
+.qpp-account-content{min-width:0}
+.qpp-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.qpp-workspaces,.qpp-panel{
+  border:1px solid #e3e8f0;
+  border-radius:17px;
+  background:#fff;
+  box-shadow:0 8px 26px rgba(30,48,83,.04);
+}
+.qpp-workspaces{padding:25px}
+.qpp-section-heading{align-items:center;margin-bottom:20px}
+.qpp-section-heading h2,.qpp-panel-heading h2{
+  color:#1d2942;
+  font-family:"Space Grotesk","DM Sans",sans-serif;
+  font-size:22px;
+  letter-spacing:-.7px;
+}
+.qpp-section-heading p,.qpp-panel-description{color:#78859b;font-size:11px}
+.qpp-primary-button{
+  min-height:42px;
+  border-color:#405cf5;
+  border-radius:10px;
+  background:#405cf5;
+  box-shadow:0 7px 16px rgba(64,92,245,.17);
+}
+.qpp-primary-button:hover{background:#2d48dd;border-color:#2d48dd}
+.qpp-secondary-button{border-color:#dfe5ef;color:#53617a}
+.qpp-secondary-button:hover{border-color:#c8d0e2;background:#f7f8fc}
+.qpp-business-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.qpp-business-card{
+  position:relative;
+  min-height:190px;
+  padding:19px;
+  overflow:hidden;
+  border:1px solid #e3e8f0;
+  border-radius:15px;
+  background:linear-gradient(160deg,#fff 0%,#fbfcff 100%);
+  box-shadow:0 4px 14px rgba(34,51,82,.025);
+}
+.qpp-business-card::before{
+  position:absolute;inset:0 0 auto;height:3px;content:"";
+  background:linear-gradient(90deg,#405cf5,#91a0ff);
+  opacity:.8;
+}
+.qpp-business-card:hover{border-color:#cbd4ff;box-shadow:0 13px 27px rgba(47,69,145,.075)}
+.qpp-business-card-top{margin-bottom:17px}
+.qpp-business-mark{
+  width:54px;height:54px;
+  border:1px solid rgba(224,230,241,.9);
+  border-radius:15px;
+  background:#f5f7ff!important;
+  color:#405cf5;
+  box-shadow:0 5px 13px rgba(29,48,100,.07);
+}
+.qpp-business-mark img{
+  width:100%;height:100%;
+  padding:5px;
+  object-fit:contain;
+  border-radius:14px;
+  background:#fff;
+}
+.qpp-business-card h3{color:#1d2942;font-size:18px;margin-bottom:8px}
+.qpp-business-meta{
+  flex-wrap:wrap;
+  gap:7px;
+  color:#748198;
+  font-size:10px;
+}
+.qpp-business-role,.qpp-business-location,.qpp-business-currency{
+  display:inline-flex;align-items:center;gap:5px;
+}
+.qpp-business-role{
+  padding:4px 7px;border:1px solid #e7eaf2;border-radius:6px;
+  background:#f7f8fb;color:#596780;font-weight:750;
+}
+.qpp-business-location svg{color:#7584b5}
+.qpp-business-currency{
+  padding:4px 7px;border:1px solid #e0e5ff;border-radius:6px;
+  background:#f2f4ff;color:#405cf5;font-weight:800;
+}
+.qpp-business-card-foot{margin-top:17px;padding-top:12px;border-top-color:#edf0f5}
+.qpp-business-slug{color:#8994a8}
+.qpp-business-card-foot a{color:#405cf5}
+.qpp-status.is-active{background:#edf8f1;color:#24784f}
+.qpp-status.is-setup{background:#fff7e9;color:#9c7333}
+.qpp-add-business{
+  min-height:190px;
+  border-color:#cfd7eb;
+  border-radius:15px;
+  background:linear-gradient(145deg,#fbfcff,#f4f6ff);
+  color:#53617a;
+}
+.qpp-add-business:hover{border-color:#aebcff;background:#f0f3ff}
+.qpp-add-business>span{width:42px;height:42px;background:#e9edff;color:#405cf5}
+.qpp-add-business strong{font-size:12px;color:#34415c}
+.qpp-add-business small{font-size:10px;color:#8490a5}
+.qpp-info-strip{border-color:#e2e8f7;background:#f6f8ff;color:#697895}
+.qpp-info-strip>svg{color:#405cf5}
+.qpp-info-strip strong{color:#354b9c}
+.qpp-sidebar{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:16px;
+}
+.qpp-panel{min-width:0;padding:22px}
+.qpp-panel-heading{margin-bottom:17px}
+.qpp-panel-heading h2{font-size:19px}
+.qpp-panel-description{margin:-6px 0 15px;line-height:1.7}
+.qpp-preferences-panel{grid-column:1/-1}
+.qpp-profile-fields{gap:12px 14px}
+.qpp-profile-fields>div{
+  padding:12px 13px;
+  border:1px solid #edf0f5;
+  border-radius:10px;
+  background:#fafbfe;
+}
+.qpp-profile-fields span{color:#8792a6;font-size:9px}
+.qpp-profile-fields strong{color:#293751;font-size:11px}
+.qpp-profile-form{gap:13px}
+.qpp-profile-form label,.qpp-create-form label{color:#40506a;font-size:10px}
+.qpp-profile-form input,.qpp-profile-form select,.qpp-create-form input,.qpp-create-form select,.qpp-create-form textarea{
+  border-color:#dfe5ef;
+  border-radius:9px;
+  background:#fff;
+  color:#26344e;
+}
+.qpp-profile-form input:focus,.qpp-profile-form select:focus,.qpp-create-form input:focus,.qpp-create-form select:focus,.qpp-create-form textarea:focus{
+  border-color:#8b9afa;
+  box-shadow:0 0 0 3px rgba(64,92,245,.11);
+}
+.qpp-profile-footer{border-top-color:#edf0f5;color:#8b96a8}
+.qpp-icon-action:hover{border-color:#c9d2ff;background:#f4f6ff;color:#405cf5}
+.qpp-security-icon{background:#eef1ff;color:#405cf5}
+.qpp-current-device{
+  border-color:#e2e8fa;
+  border-radius:11px;
+  background:#f6f8ff;
+  padding:12px;
+}
+.qpp-device-icon{border-color:#e1e7ff;color:#405cf5}
+.qpp-current-device strong,.qpp-device-row strong{color:#293751;font-size:10px}
+.qpp-current-device small,.qpp-device-row small{color:#7e8aa0;font-size:8px;line-height:1.5}
+.qpp-current-device>div,.qpp-device-row>div{gap:5px}
+.qpp-device-expiry{display:block;white-space:normal!important;overflow-wrap:anywhere}
+.qpp-device-list{gap:0;margin-top:12px}
+.qpp-device-row{
+  align-items:flex-start;
+  padding:11px 0;
+  border-bottom:1px solid #f0f2f6;
+}
+.qpp-device-row:last-child{border-bottom:0}
+.qpp-device-row button{
+  align-self:center;
+  min-height:30px;
+  padding:0 10px;
+  border-color:#e8dede;
+  border-radius:8px;
+  background:#fff;
+  color:#9b5555;
+  font-size:9px;
+}
+.qpp-device-row button:hover{background:#fff6f6}
+.qpp-current-badge{font-size:9px}
+.qpp-session-note{margin-top:12px;padding-top:12px;border-top-color:#edf0f5;color:#78869d}
+.qpp-session-note span{font-size:9px;line-height:1.65}
+.qpp-session-note svg{color:#6375c4}
+.qpp-password-management{margin-top:13px;padding-top:13px;border-top-color:#edf0f5}
+.qpp-password-management strong{color:#2c3952;font-size:10px}
+.qpp-password-management small{color:#8793a7;font-size:9px}
+.qpp-password-management button{
+  min-height:34px;padding:0 11px;
+  border-color:#dfe5ff;border-radius:8px;
+  background:#f4f6ff;color:#405cf5;font-size:9px;
+}
+.qpp-password-management button:hover:not(:disabled){border-color:#c6d0ff;background:#e9edff}
+.qpp-security-actions{border-top-color:#edf0f5}
+.qpp-security-actions button{min-height:35px;font-size:9px}
+.qpp-preferences-panel .qpp-profile-form{gap:13px}
+.qpp-setting-value{
+  min-height:45px;
+  border-color:#e5e9f1;
+  border-radius:9px;
+  background:#f8f9fc;
+  color:#34435a;
+}
+.qpp-time-preview{border-color:#e6eaf2;background:#fafbfe}
+.qpp-time-preview strong{color:#2d3d55}
+.qpp-preferences-divider{background:#edf0f5}
+.qpp-export-row{
+  padding:14px 15px;
+  border:1px solid #e8ebf3;
+  border-radius:11px;
+  background:#fafbfe;
+}
+.qpp-export-row strong{color:#2d3d55;font-size:11px}
+.qpp-export-row small{color:#8793a7;font-size:9px}
+.qpp-export-row button{min-height:36px;font-size:9px}
+.qpp-footer{
+  margin-top:5px;
+  padding:20px 2px 8px;
+  border-top:1px solid #e7ebf2;
+  color:#8793a8;
+  font-size:9px;
+}
+.qpp-footer>span:first-child{color:#60709c}
+.qpp-footer a{color:#405cf5}
+.qpp-modal-backdrop{background:rgba(15,25,48,.48)}
+.qpp-create-modal{
+  border-color:#e1e6f0;
+  border-radius:18px;
+  box-shadow:0 28px 90px rgba(12,25,61,.2);
+}
+.qpp-modal-heading h2{color:#1d2942;font-family:"Space Grotesk","DM Sans",sans-serif}
+.qpp-stepper span.is-current{color:#405cf5}
+.qpp-stepper span.is-current i,.qpp-stepper span.is-complete i{
+  border-color:#dce2ff;background:#eef1ff;color:#405cf5;
+}
+.qpp-icon-action:focus-visible,.qpp-primary-button:focus-visible,.qpp-secondary-button:focus-visible,
+.qpp-account-nav a:focus-visible,.qpp-logout:focus-visible{
+  outline:3px solid rgba(64,92,245,.2);outline-offset:3px;
+}
+#qpp-workspaces,#qpp-personal,#qpp-security,#qpp-preferences{scroll-margin-top:94px}
+@media(max-width:1040px){
+  .qpp-account-body{grid-template-columns:190px minmax(0,1fr);gap:14px}
+  .qpp-account-menu{top:86px}
+  .qpp-sidebar{grid-template-columns:1fr}
+  .qpp-preferences-panel{grid-column:auto}
+  .qpp-business-grid{grid-template-columns:1fr}
+}
+@media(max-width:900px){
+  .qpp-account-body{grid-template-columns:1fr;gap:13px}
+  .qpp-account-menu{position:static;padding:9px}
+  .qpp-account-menu-label{padding:3px 7px 8px}
+  .qpp-account-nav{
+    display:flex;gap:5px;
+    overflow-x:auto;overscroll-behavior-x:contain;
+    scrollbar-width:none;
+  }
+  .qpp-account-nav::-webkit-scrollbar{display:none}
+  .qpp-account-nav a{width:auto;flex:0 0 auto;min-height:39px;padding:0 11px}
+  .qpp-account-nav a svg:last-child{display:none}
+  .qpp-business-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .qpp-sidebar{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .qpp-preferences-panel{grid-column:1/-1}
+}
+@media(max-width:680px){
+  .qpp-topbar{height:66px;padding:0 16px}
+  .qpp-topbar-actions{gap:8px}
+  .qpp-back-overview{font-size:0;padding:9px}
+  .qpp-back-overview svg{width:16px;height:16px}
+  .qpp-logout{height:37px;padding:0 10px;font-size:10px}
+  .qpp-shell{width:calc(100% - 28px)}
+  .qpp-hero{padding:27px 0 18px;gap:16px}
+  .qpp-hero h1{font-size:32px;letter-spacing:-1.35px}
+  .qpp-hero p{font-size:11px}
+  .qpp-identity-card{width:100%;min-width:0}
+  .qpp-summary-grid{grid-template-columns:1fr;gap:8px;margin-bottom:14px}
+  .qpp-summary-card{min-height:72px;padding:11px 13px}
+  .qpp-summary-icon{width:39px;height:39px}
+  .qpp-account-nav a{min-height:37px;font-size:9px;padding:0 9px}
+  .qpp-workspaces{padding:18px 14px}
+  .qpp-section-heading{align-items:flex-start;flex-direction:column}
+  .qpp-section-heading .qpp-primary-button{width:100%}
+  .qpp-business-grid,.qpp-sidebar{grid-template-columns:1fr}
+  .qpp-business-card,.qpp-add-business{min-height:165px}
+  .qpp-panel{padding:18px 15px}
+  .qpp-profile-fields{grid-template-columns:1fr}
+  .qpp-device-row{gap:8px}
+  .qpp-device-row button{padding:0 8px}
+  .qpp-footer{align-items:flex-start;flex-direction:row}
+  .qpp-create-modal{padding:19px 15px;border-radius:15px}
+  .qpp-form-grid{grid-template-columns:1fr}
+  .qpp-create-form .qpp-wide-field{grid-column:auto}
+  .qpp-modal-foot{align-items:flex-start;flex-direction:column}
+  .qpp-modal-foot>div{width:100%;justify-content:flex-end}
+}
+@media(prefers-reduced-motion:reduce){
+  .qpp-page *,.qpp-page *::before,.qpp-page *::after{animation:none!important;transition:none!important}
+}
