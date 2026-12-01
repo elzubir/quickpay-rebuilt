@@ -13,6 +13,7 @@ import {
   forgetBusinessSession, hasActiveTabSession, readJwtSessionId, rememberBusinessSession
 } from "@/lib/session-preferences";
 import "./profile.css";
+import "./profile-polish.css";
 
 type Profile = {
   user_id: string;
@@ -113,6 +114,14 @@ function formatTimeInZone(timeZone: string) {
   }
 }
 
+function countryName(code: string) {
+  try {
+    return new Intl.DisplayNames(["en-GB"], { type: "region" }).of(code) || code;
+  } catch {
+    return code;
+  }
+}
+
 function niceRole(role: string) {
   return role === "collector" ? "Team member" : role.charAt(0).toUpperCase() + role.slice(1);
 }
@@ -138,6 +147,7 @@ export default function BusinessProfilePage() {
   const [otherDevicesBusy, setOtherDevicesBusy] = useState(false);
   const [createStep, setCreateStep] = useState<1 | 2>(1);
   const [businessForm, setBusinessForm] = useState<BusinessForm>(emptyBusinessForm);
+  const [activeAccountSection, setActiveAccountSection] = useState("qpp-workspaces");
 
   const displayName = profileData?.profile.full_name || profileData?.user.email.split("@")[0] || "there";
   const currentDevice = useMemo(
@@ -488,7 +498,7 @@ export default function BusinessProfilePage() {
       <header className="qpp-topbar">
         <QuickPayBrand href="/" className="qpp-brand"/>
         <div className="qpp-topbar-actions">
-          <a className="qpp-back-overview" href="/business/home"><Building2 size={15}/> Project overview <ArrowUpRight size={13}/></a><span className="qpp-secure-indicator"><i/> Account settings</span>
+          <a className="qpp-back-overview" href="/business/home"><Building2 size={15}/> Project overview <ArrowUpRight size={13}/></a>
           <button type="button" className="qpp-logout" onClick={signOut}><LogOut size={16}/> Sign out</button>
         </div>
       </header>
@@ -530,13 +540,17 @@ export default function BusinessProfilePage() {
           </article>
         </section>
 
-        <nav className="qpp-account-nav" aria-label="Personal account sections">
-          <a className="is-active" href="#qpp-workspaces"><Building2 size={15}/> Overview</a>
-          <a href="#qpp-personal"><UserRound size={15}/> Personal details</a>
-          <a href="#qpp-security"><ShieldCheck size={15}/> Security</a>
-          <a href="#qpp-preferences"><Settings2 size={15}/> Preferences</a>
-        </nav>
-
+        <div className="qpp-account-body">
+          <aside className="qpp-account-menu" aria-label="Account menu">
+            <span className="qpp-account-menu-label">ACCOUNT MENU</span>
+            <nav className="qpp-account-nav" aria-label="Personal account sections">
+              <a className={activeAccountSection === "qpp-workspaces" ? "is-active" : ""} href="#qpp-workspaces" onClick={()=>setActiveAccountSection("qpp-workspaces")}><Building2 size={16}/> Overview <ChevronRight size={14}/></a>
+              <a className={activeAccountSection === "qpp-personal" ? "is-active" : ""} href="#qpp-personal" onClick={()=>setActiveAccountSection("qpp-personal")}><UserRound size={16}/> Personal details <ChevronRight size={14}/></a>
+              <a className={activeAccountSection === "qpp-security" ? "is-active" : ""} href="#qpp-security" onClick={()=>setActiveAccountSection("qpp-security")}><ShieldCheck size={16}/> Security <ChevronRight size={14}/></a>
+              <a className={activeAccountSection === "qpp-preferences" ? "is-active" : ""} href="#qpp-preferences" onClick={()=>setActiveAccountSection("qpp-preferences")}><Settings2 size={16}/> Preferences <ChevronRight size={14}/></a>
+            </nav>
+          </aside>
+          <div className="qpp-account-content">
         <div className="qpp-layout">
           <section className="qpp-workspaces" id="qpp-workspaces">
             <div className="qpp-section-heading">
@@ -555,8 +569,8 @@ export default function BusinessProfilePage() {
                 {businesses.map((business,index)=>(
                   <article className="qpp-business-card" key={business.id} style={{animationDelay:(index*55)+"ms"}}>
                     <div className="qpp-business-card-top">
-                      <span className="qpp-business-mark" style={{background:business.brand_primary_color || "#176b58"}}>
-                        {business.logo_url ? <img src={business.logo_url} alt="" /> : <Building2 size={20}/>}
+                      <span className="qpp-business-mark" style={{background:business.brand_primary_color || "#405cf5"}}>
+                        {business.logo_url ? <img src={business.logo_url} alt={business.name + " logo"} /> : <Building2 size={23}/>}
                       </span>
                       <span className={"qpp-status "+(business.status==="active"?"is-active":"is-setup")}>
                         <i/>{business.status==="active"?"Active":"Setup"}
@@ -564,7 +578,9 @@ export default function BusinessProfilePage() {
                     </div>
                     <h3>{business.name}</h3>
                     <div className="qpp-business-meta">
-                      <span>{niceRole(business.role)}</span><span>·</span><span>{business.country_code || "GB"} / {business.currency || "GBP"}</span>
+                      <span className="qpp-business-role">{niceRole(business.role)}</span>
+                      <span className="qpp-business-location"><MapPin size={13}/>{countryName(business.country_code || "GB")}</span>
+                      <span className="qpp-business-currency">{business.currency || "GBP"}</span>
                     </div>
                     <div className="qpp-business-card-foot">
                       <span className="qpp-business-slug">{business.slug}</span>
@@ -638,7 +654,7 @@ export default function BusinessProfilePage() {
               {currentDevice && (
                 <div className="qpp-current-device">
                   <span className="qpp-device-icon"><Smartphone size={17}/></span>
-                  <div><strong>{currentDevice.device_label}</strong><small>This browser · {currentDevice.remember_device?"Remembered":"This tab only"}</small></div>
+                  <div><strong>{currentDevice.device_label}</strong><small>Current browser · {currentDevice.remember_device?"Remembered device":"Tab-only session"}</small><small className="qpp-device-expiry">Last active {formatDate(currentDevice.last_seen_at)} · Inactivity expiry {formatDate(currentDevice.idle_expires_at)}</small></div>
                   <span className="qpp-current-badge"><i/> Current</span>
                 </div>
               )}
@@ -646,7 +662,7 @@ export default function BusinessProfilePage() {
                 {(profileData?.devices || []).filter(device=>!device.current).map(device=>(
                   <div className="qpp-device-row" key={device.id}>
                     <span className="qpp-device-icon"><Globe2 size={16}/></span>
-                    <div><strong>{device.device_label}</strong><small>Last active {formatDate(device.last_seen_at)}</small></div>
+                    <div><strong>{device.device_label}</strong><small>Last active {formatDate(device.last_seen_at)}</small><small className="qpp-device-expiry">{device.remember_device?"Remembered device":"Tab-only session"} · Inactivity expiry {formatDate(device.idle_expires_at)}</small></div>
                     <button type="button" onClick={()=>void revokeDevice(device)} disabled={busy}>Revoke</button>
                   </div>
                 ))}
@@ -674,6 +690,7 @@ export default function BusinessProfilePage() {
                 <div><span className="qpp-overline">ACCOUNT PREFERENCES</span><h2>Language &amp; regional settings</h2></div>
                 <span className="qpp-security-icon"><Globe2 size={18}/></span>
               </div>
+              <p className="qpp-panel-description">Set the time zone used for your account and keep a copy of your QuickPay information.</p>
               <form className="qpp-profile-form" onSubmit={saveProfile}>
                 <label>Interface language
                   <span className="qpp-setting-value">English (United Kingdom) <small>Current available language</small></span>
@@ -699,10 +716,11 @@ export default function BusinessProfilePage() {
             </section>
           </aside>
         </div>
+          </div>
+        </div>
 
         <footer className="qpp-footer">
           <span>QUICKPAY <i/> PERSONAL ACCOUNT</span>
-          <span>Use the same QuickPay address after updates to keep your browser session.</span>
           <a href="/help">Need help? <ExternalLink size={13}/></a>
         </footer>
       </div>
