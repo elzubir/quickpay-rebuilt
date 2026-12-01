@@ -516,7 +516,7 @@ export default function BusinessProfilePage() {
               <strong>{profileData?.profile.full_name || "Complete your profile"}</strong>
               <span>{profileData?.user.email}</span>
               <small className={profileData?.user.emailVerified ? "is-verified" : "is-pending"}>
-                {profileData?.user.emailVerified ? <><BadgeCheck size={14}/> Email verified</> : "Email verification pending"}
+                {profileData?.user.emailVerified ? <><img className="qpp-custom-status-icon" src="/icons/quickpay-verified.svg" alt="" /> Email verified</> : "Email verification pending"}
               </small>
             </div>
           </div>
@@ -527,11 +527,11 @@ export default function BusinessProfilePage() {
 
         <section className="qpp-summary-grid" aria-label="Account summary">
           <article className="qpp-summary-card">
-            <span className="qpp-summary-icon"><Building2 size={19}/></span>
+            <span className="qpp-summary-icon"><img className="qpp-custom-summary-icon" src="/icons/quickpay-workspace.svg" alt="" /></span>
             <div><small>BUSINESS WORKSPACES</small><strong>{businesses.length}</strong><span>{businesses.length === 1 ? "Workspace available" : "Workspaces available"}</span></div>
           </article>
           <article className="qpp-summary-card">
-            <span className="qpp-summary-icon"><ShieldCheck size={19}/></span>
+            <span className="qpp-summary-icon"><img className="qpp-custom-summary-icon" src="/icons/quickpay-protected.svg" alt="" /></span>
             <div><small>ACCOUNT STATUS</small><strong>{profileData?.user.emailVerified ? "Verified" : "Email pending"}</strong><span>{profileData?.user.emailVerified ? "Your email is confirmed" : "Check your inbox to confirm your email"}</span></div>
           </article>
           <article className="qpp-summary-card">
@@ -570,7 +570,7 @@ export default function BusinessProfilePage() {
                   <article className="qpp-business-card" key={business.id} style={{animationDelay:(index*55)+"ms"}}>
                     <div className="qpp-business-card-top">
                       <span className="qpp-business-mark" style={{background:business.brand_primary_color || "#405cf5"}}>
-                        {business.logo_url ? <img src={business.logo_url} alt={business.name + " logo"} /> : <Building2 size={23}/>}
+                        {business.logo_url ? <img src={business.logo_url} alt={business.name + " logo"} /> : <img className="qpp-business-workspace-icon" src="/icons/quickpay-workspace.svg" alt="" />}
                       </span>
                       <span className={"qpp-status "+(business.status==="active"?"is-active":"is-setup")}>
                         <i/>{business.status==="active"?"Active":"Setup"}
@@ -599,7 +599,7 @@ export default function BusinessProfilePage() {
                 <div className="qpp-empty-art">
                   <span className="qpp-empty-orbit qpp-orbit-one"/>
                   <span className="qpp-empty-orbit qpp-orbit-two"/>
-                  <div><Building2 size={31}/></div>
+                  <div><img className="qpp-empty-workspace-icon" src="/icons/quickpay-workspace.svg" alt="" /></div>
                 </div>
                 <span className="qpp-overline">A GOOD PLACE TO START</span>
                 <h3>Your first workspace starts here.</h3>
@@ -648,7 +648,7 @@ export default function BusinessProfilePage() {
             <section className="qpp-panel qpp-security-panel" id="qpp-security">
               <div className="qpp-panel-heading">
                 <div><span className="qpp-overline">ACCOUNT SECURITY</span><h2>Remembered devices</h2></div>
-                <span className="qpp-security-icon"><ShieldCheck size={18}/></span>
+                <span className="qpp-security-icon"><img className="qpp-protected-icon" src="/icons/quickpay-protected.svg" alt="" /></span>
               </div>
               <p className="qpp-panel-description">Manage browsers that have access to your QuickPay account.</p>
               {currentDevice && (
