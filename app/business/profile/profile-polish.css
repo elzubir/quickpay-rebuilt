@@ -404,3 +404,10 @@
 @media(prefers-reduced-motion:reduce){
   .qpp-page *,.qpp-page *::before,.qpp-page *::after{animation:none!important;transition:none!important}
 }
+
+/* User-supplied icons: verified, protected accounts and workspaces only. */
+.qpp-custom-status-icon { width: 18px; height: 18px; object-fit: contain; vertical-align: -4px; }
+.qpp-custom-summary-icon { width: 30px; height: 30px; object-fit: contain; display: block; }
+.qpp-protected-icon { width: 28px; height: 28px; object-fit: contain; display: block; flex: 0 0 auto; }
+.qpp-business-workspace-icon { width: 36px; height: 36px; object-fit: contain; display: block; }
+.qpp-empty-workspace-icon { width: 54px; height: 54px; object-fit: contain; display: block; }
