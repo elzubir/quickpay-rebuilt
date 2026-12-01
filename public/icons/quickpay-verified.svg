@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4DFFB0"/><stop offset="1" stop-color="#00D67C"/></linearGradient>
+    <linearGradient id="handle" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F2FF4D"/><stop offset="1" stop-color="#C9E600"/></linearGradient>
+    <linearGradient id="stamp" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6DB8FF"/><stop offset="1" stop-color="#2F86F0"/></linearGradient>
+  </defs>
+  <ellipse cx="128" cy="246" rx="70" ry="6" fill="#000" opacity=".08"/>
+  <circle cx="112" cy="112" r="82" fill="#F4FFFA"/>
+  <g transform="rotate(-12 112 112)">
+    <path d="M112 38 q-16 0 -16 15 q0 9 8 13 l0 8 l16 0 l0 -8 q8 -4 8 -13 q0 -15 -16 -15z" fill="url(#stamp)"/>
+    <rect x="76" y="74" width="72" height="14" rx="4" fill="url(#stamp)"/>
+    <rect x="80" y="88" width="64" height="5" rx="2.5" fill="#111"/>
+    <rect x="62" y="104" width="100" height="50" rx="5" fill="#fff" stroke="#00B866" stroke-width="4"/>
+    <text x="112" y="125" text-anchor="middle" font-family="Verdana,Arial,sans-serif" font-size="14" font-weight="800" fill="#111">quickpay</text>
+    <text x="112" y="144" text-anchor="middle" font-family="Verdana,Arial,sans-serif" font-size="14" font-weight="800" fill="#00B866">Verified ✓</text>
+  </g>
+  <circle cx="112" cy="112" r="82" fill="none" stroke="url(#ring)" stroke-width="15"/>
+  <path d="M52 76 a68 68 0 0 1 36 -28" stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none" opacity=".7"/>
+  <polyline points="158,178 204,240 216,196" fill="none" stroke="url(#handle)" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
