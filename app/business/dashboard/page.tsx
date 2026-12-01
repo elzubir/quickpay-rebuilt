@@ -1654,7 +1654,7 @@ export default function BusinessDashboardPage() {
 
           <div className="qpn-sidebar-business">
             <span className="qpn-sidebar-business-mark">
-              {business?.logo_url ? <img src={business.logo_url} alt=""/> : <Building2 size={18}/>}
+              {business?.logo_url ? <img src={business.logo_url} alt=""/> : <img src="/icons/quickpay-workspace.svg" alt="" width="20" height="20"/>}
             </span>
             <div>
               <small>ACTIVE BUSINESS</small>
@@ -1689,7 +1689,7 @@ export default function BusinessDashboardPage() {
           {!business ? (
             <section className="qp-create-workspace qp-onboarding-workspace">
                 <div className="qp-onboarding-heading">
-                  <span className="qp-section-icon"><Building2 size={22}/></span>
+                  <span className="qp-section-icon"><img src="/icons/quickpay-workspace.svg" alt="" width="24" height="24"/></span>
                   <div><span className="qp-eyebrow"><span/> BUSINESS SETUP / 01</span><h1>Let’s set up your business properly.</h1><p>Build a complete business record now. These details help prepare your profile for a future payment-provider verification process.</p></div>
                 </div>
                 <div className="qp-onboarding-progress"><span style={{ width: "100%" }}/></div>
@@ -2303,13 +2303,13 @@ export default function BusinessDashboardPage() {
               </section>}
 
               {tab==="account" && <section className="qp-panel qp-account-page">
-                <div className="qp-panel-head"><div><span className="qp-eyebrow">PERSONAL ACCESS</span><h2>Account &amp; security</h2><p className="qp-panel-copy">Manage the account you use to access QuickPay and review the controls around it.</p></div><span className="qp-section-icon"><ShieldCheck size={19}/></span></div>
+                <div className="qp-panel-head"><div><span className="qp-eyebrow">PERSONAL ACCESS</span><h2>Account &amp; security</h2><p className="qp-panel-copy">Manage the account you use to access QuickPay and review the controls around it.</p></div><span className="qp-section-icon"><img src="/icons/quickpay-protected.svg" alt="" width="21" height="21"/></span></div>
                 <div className="qph-account-grid">
                   <article><small>SIGNED-IN EMAIL</small><strong>{accountEmail||"Email unavailable"}</strong><span>Personal QuickPay sign-in</span></article>
                   <article><small>WORKSPACE ACCESS</small><strong>{business?.roleName || business?.role || "—"}</strong><span>{business?.name||"No selected business"}</span></article>
-                  <article><small>SECURITY</small><strong>Password protected</strong><span>Re-authentication is required before destructive actions.</span></article>
+                  <article><small>SECURITY</small><strong><img src="/icons/quickpay-protected.svg" alt="" width="16" height="16"/> Password protected</strong><span>Re-authentication is required before destructive actions.</span></article>
                 </div>
-                <div className="qph-security-note"><ShieldCheck size={18}/><div><strong>Keep access personal</strong><p>Every person should use their own verified QuickPay account. Invite team members with only the access they need, review remembered browsers regularly, and suspend or remove access when someone leaves.</p></div></div>
+                <div className="qph-security-note"><img src="/icons/quickpay-protected.svg" alt="" width="20" height="20"/><div><strong>Keep access personal</strong><p>Every person should use their own verified QuickPay account. Invite team members with only the access they need, review remembered browsers regularly, and suspend or remove access when someone leaves.</p></div></div>
                 <RememberedDevices endpoint="/api/business/sessions" token={session?.access_token} title="Remembered browsers" description="Review browsers with access to your QuickPay account. You can sign out any device you no longer recognise."/>
                 <div className="qph-danger-zone"><div><span className="qph-overline">DANGER ZONE</span><h3>Delete your QuickPay account</h3><p>Account deletion is separate from business closure. Every business must be closed or transferred and every team membership removed first. Payment records that must be retained are never silently erased.</p></div>{isOwner ? <button className="qph-danger-button" type="button" onClick={()=>{setAccountDeleteEmail("");setAccountDeletePhrase("");setAccountDeletePassword("");setAccountDeleteOpen(true);}}>Delete account <Trash2 size={15}/></button> : <span className="qph-danger-unavailable">Ask the business owner to remove your workspace access first.</span>}</div>
               </section>}
@@ -2429,7 +2429,7 @@ export default function BusinessDashboardPage() {
 
       {accountDeleteOpen && <div className="qp-modal-backdrop" role="presentation" onClick={()=>setAccountDeleteOpen(false)}><section className="qp-editor-modal qp-danger-modal qp-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="qp-delete-account-title" onClick={event=>event.stopPropagation()}>
         <button className="qp-modal-close" type="button" onClick={()=>setAccountDeleteOpen(false)} aria-label="Close"><X size={18}/></button>
-        <span className="qp-danger-icon"><ShieldCheck size={19}/></span><span className="qp-eyebrow">ACCOUNT CLOSURE</span>
+        <span className="qp-danger-icon"><img src="/icons/quickpay-protected.svg" alt="" width="20" height="20"/></span><span className="qp-eyebrow">ACCOUNT CLOSURE</span>
         <h2 id="qp-delete-account-title">Delete your QuickPay account</h2>
         <p>This is separate from closing a business. You must first close or transfer every business workspace and leave any team you belong to. If a staff identity is required by payment history, deletion is blocked so financial records remain accurate.</p>
         <form className="qp-editor-form" onSubmit={deleteQuickPayAccount}>
