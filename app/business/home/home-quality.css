@@ -1,0 +1,15 @@
+/* Signed-in business selection: bring the secondary workspace into QuickPay's brand system. */
+.qph-page{background:#f6f8f5;color:#173327}
+.qph-topbar{background:#fff;border-color:#e3eae3}
+.qph-intro h1,.qph-section-heading h2{color:#173327}
+.qph-intro h1 em{color:#628d55}
+.qph-intro p,.qph-section-heading p{color:#6b7b70}
+.qph-account-avatar,.qph-stat-icon,.qph-empty>span{background:#edf4eb;color:#477b55}
+.qph-create-link,.qph-empty>a{background:#176b4d;color:#fff}
+.qph-create-link:hover,.qph-empty>a:hover{background:#11563d}
+.qph-stats article,.qph-project-card,.qph-empty{border-color:#e2e9e2;box-shadow:0 8px 26px rgba(22,49,34,.035)}
+.qph-bottom-note{background:#edf4e9;border-color:#dce8d7}
+.qph-bottom-note>span,.qph-bottom-note>a{color:#477b55}
+.qph-bottom-note p{color:#66796b}
+.qph-bottom-note p strong{color:#294b38}
+.qph-page :where(a,button):focus-visible{outline:3px solid #478a61;outline-offset:3px}
