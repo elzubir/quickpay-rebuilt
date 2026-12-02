@@ -8,6 +8,7 @@ import QuickPayIcon from "@/components/QuickPayIcon";
 import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
 import { forgetBusinessSession, hasActiveTabSession, readJwtSessionId, rememberBusinessSession } from "@/lib/session-preferences";
 import "./home.css";
+import "./home-quality.css";
 
 type Business = {
   id: string; name: string; slug: string; status: string; role: string;
