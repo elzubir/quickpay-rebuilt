@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getQuickPayDeveloper } from "@/lib/developer-auth";
 export const runtime = "nodejs";
+const defaultIcons = { globals: { workspace: { type:"custom", value:"quickpay-workspace" }, protected: { type:"custom", value:"quickpay-protected" }, verified: { type:"custom", value:"quickpay-verified" } }, placements: {}, custom: [ { id:"quickpay-workspace", name:"Workspace", url:"/icons/quickpay-workspace.svg" }, { id:"quickpay-protected", name:"Protected", url:"/icons/quickpay-protected.svg" }, { id:"quickpay-verified", name:"Verified", url:"/icons/quickpay-verified.svg" } ] };
 const allowedLucide = new Set(["Activity","AlertCircle","ArrowDown","ArrowLeft","ArrowRight","ArrowUp","BadgeCheck","Banknote","Bell","BookOpen","BriefcaseBusiness","Building2","CalendarDays","ChartNoAxesCombined","Check","CheckCircle2","ChevronDown","CircleHelp","ClipboardList","Clock","CreditCard","FileText","Fingerprint","Globe","Grid2X2","HandCoins","House","KeyRound","LayoutDashboard","Link2","LockKeyhole","Mail","MapPin","Menu","MessageSquare","Monitor","Package","PanelLeft","PanelsTopLeft","Pencil","Plus","QrCode","Receipt","Search","Settings","Settings2","Shield","ShieldCheck","Sparkles","Star","Store","Trash2","User","UserCheck","UserRound","Users","Wallet","WalletCards","X"]);
 function cleanChoice(value: unknown) {
   if (!value || typeof value !== "object") throw new Error("An icon assignment is invalid.");
@@ -29,7 +30,9 @@ function validate(input: unknown) {
     const id = typeof item.id === "string" ? item.id : "";
     const name = typeof item.name === "string" ? item.name.trim().slice(0, 40) : "";
     const url = typeof item.url === "string" ? item.url : "";
-    if (!/^[a-z0-9-]{8,50}$/.test(id) || !name || !/^https:\/\/.+\/storage\/v1\/object\/public\/quickpay-brand-assets\/icons\/[a-z0-9-]+\.(svg|png|webp)$/.test(url)) throw new Error("A custom icon must be uploaded through this editor.");
+    const builtIn = id === "quickpay-workspace" && url === "/icons/quickpay-workspace.svg" || id === "quickpay-protected" && url === "/icons/quickpay-protected.svg" || id === "quickpay-verified" && url === "/icons/quickpay-verified.svg";
+    const uploaded = /^https:\/\/.+\/storage\/v1\/object\/public\/quickpay-brand-assets\/icons\/[a-z0-9-]+\.(svg|png|webp)$/.test(url);
+    if (!/^[a-z0-9-]{8,50}$/.test(id) || !name || (!builtIn && !uploaded)) throw new Error("A custom icon must be uploaded through this editor.");
     return { id, name, url };
   });
   const ids = new Set(custom.map(item => item.id));
@@ -43,7 +46,7 @@ export async function GET(request: Request) {
   const { data, error } = await auth.db.from("quickpay_site_content").select("content").eq("content_key","public_site").maybeSingle();
   if (error) return NextResponse.json({ error: "Icon settings are unavailable." }, { status: 503 });
   const content = data?.content as Record<string, unknown> | null;
-  return NextResponse.json({ icons: content?.iconSettings || { globals: {}, placements: {}, custom: [] } });
+  return NextResponse.json({ icons: content?.iconSettings || defaultIcons });
 }
 export async function PUT(request: Request) {
   const auth = await getQuickPayDeveloper(request);
