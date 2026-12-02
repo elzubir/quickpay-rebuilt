@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, ArrowUpRight, Check, Eye, EyeOff, LockKeyhole, Mail, UserRound, Building2, ShieldCheck, Fingerprint, CircleHelp } from "lucide-react";
 import QuickPayBrand from "@/components/QuickPayBrand";
+import QuickPayIcon from "@/components/QuickPayIcon";
 import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
 import { forgetBusinessSession, hasActiveTabSession, readJwtSessionId, rememberBusinessSession } from "@/lib/session-preferences";
 import "./business.css";
@@ -243,7 +244,7 @@ export default function BusinessAccessPage() {
           </form>
           {confirmationPending && <button className="qpa-v3-resend" type="button" disabled={resending} onClick={()=>void resendConfirmation()}>{resending?"Sending confirmation…":"Resend confirmation email"}</button>}
           {teamAccess ? <div className="qpa-v3-switch"><span>Have not received or accepted an invitation?</span><a href="/staff">View team access instructions</a></div> : <div className="qpa-v3-switch"><span>{mode==="signup"?"Already have an account?":"New to QuickPay?"}</span><button type="button" onClick={()=>{setMode(mode==="signup"?"login":"signup");setError("");setMessage("");setConfirmationPending(false);}}>{mode==="signup"?"Sign in":"Create an account"}</button></div>}
-          <div className="qpa-v3-security-note"><img src="/icons/quickpay-protected.svg" alt="" width="17" height="17"/><span>{teamAccess ? "Your business owner controls your team permissions. Never share your password or use another person’s account." : "Team members use their own verified QuickPay account. Never share your owner password."}</span></div>
+          <div className="qpa-v3-security-note"><QuickPayIcon name="protected" placement="business-login.protected-note" fallback="ShieldCheck" size={17}/><span>{teamAccess ? "Your business owner controls your team permissions. Never share your password or use another person’s account." : "Team members use their own verified QuickPay account. Never share your owner password."}</span></div>
           <div className="qpa-v3-help"><CircleHelp size={14}/><span>Need help with access?</span><a href="/help">Help centre</a></div>
         </section>
       </div>
