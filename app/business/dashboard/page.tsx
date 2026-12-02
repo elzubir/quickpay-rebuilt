@@ -2430,7 +2430,7 @@ export default function BusinessDashboardPage() {
 
       {accountDeleteOpen && <div className="qp-modal-backdrop" role="presentation" onClick={()=>setAccountDeleteOpen(false)}><section className="qp-editor-modal qp-danger-modal qp-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="qp-delete-account-title" onClick={event=>event.stopPropagation()}>
         <button className="qp-modal-close" type="button" onClick={()=>setAccountDeleteOpen(false)} aria-label="Close"><X size={18}/></button>
-        <span className="qp-danger-icon"><img src="/icons/quickpay-protected.svg" alt="" width="20" height="20"/></span><span className="qp-eyebrow">ACCOUNT CLOSURE</span>
+        <span className="qp-danger-icon"><QuickPayIcon name="protected" placement="business-dashboard.protected-delete-warning" fallback="ShieldCheck" size={20}/></span><span className="qp-eyebrow">ACCOUNT CLOSURE</span>
         <h2 id="qp-delete-account-title">Delete your QuickPay account</h2>
         <p>This is separate from closing a business. You must first close or transfer every business workspace and leave any team you belong to. If a staff identity is required by payment history, deletion is blocked so financial records remain accurate.</p>
         <form className="qp-editor-form" onSubmit={deleteQuickPayAccount}>
