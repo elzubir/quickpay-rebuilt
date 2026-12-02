@@ -14,7 +14,7 @@ function cleanChoice(value: unknown) {
 function validate(input: unknown) {
   if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("Invalid icon settings.");
   const body = input as Record<string, unknown>;
-  const cleanMap = (value: unknown) => {
+  const cleanMap = (value: unknown): Record<string, ReturnType<typeof cleanChoice>> => {
     if (!value || typeof value !== "object" || Array.isArray(value)) return {};
     const entries = Object.entries(value as Record<string, unknown>);
     if (entries.length > 100) throw new Error("There are too many icon assignments.");
