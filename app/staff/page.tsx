@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { ArrowRight, Mail, UserRound, LockKeyhole } from "lucide-react";
 import QuickPayPublicNav from "@/components/QuickPayPublicNav";
+import QuickPayIcon from "@/components/QuickPayIcon";
 
 export const metadata: Metadata = {
   title: "Staff access | QuickPay",
@@ -16,7 +17,7 @@ export default function StaffAccessPage() {
         <header className="qpi-hero">
           <span className="qpi-eyebrow"><i/> QUICKPAY / TEAM ACCESS</span>
           <h1>Your access.<br/><em>Your own account.</em></h1>
-          <p><img src="/icons/quickpay-verified.svg" alt="" width="17" height="17" style={{verticalAlign:"-3px",marginRight:7}}/>QuickPay team members sign in with their own verified account. You do not need the business owner's password or a shared staff PIN.</p>
+          <p><QuickPayIcon name="verified" placement="staff.verified-note" fallback="BadgeCheck" size={17} className="qpi-verified-icon"/>QuickPay team members sign in with their own verified account. You do not need the business owner's password or a shared staff PIN.</p>
           <div className="qpi-hero-actions">
             <a className="qpi-button qp-rocket-launch" href="/business?mode=login&amp;from=staff">Team member sign in <ArrowRight size={16}/></a>
             <a className="qpi-button qpi-button-secondary" href="/help">Read the help guide</a>
