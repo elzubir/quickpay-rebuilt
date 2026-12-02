@@ -181,6 +181,7 @@ const navGroups: NavGroup[] = [
   ] }
 ];
 const tabs: NavItem[] = navGroups.flatMap(group => group.items);
+const iconFallbacks: Record<TabId, string> = { overview:"LayoutDashboard", tutorials:"BookOpen", tap:"Smartphone", payments:"Receipt", disputes:"ShieldCheck", payouts:"Wallet", links:"Link2", invoices:"FileText", customers:"Users", products:"Package", team:"Users", qr:"QrCode", locations:"MapPin", reports:"BarChart3", activity:"Activity", settings:"Settings2", account:"ShieldCheck" };
 const tabPermissions: Record<TabId, string | null> = {
   overview: "overview.view", tutorials: "overview.view", tap: "tap.view",
   payments: "payments.view", disputes: "disputes.view", payouts: "payouts.view",
@@ -1668,7 +1669,7 @@ export default function BusinessDashboardPage() {
             {visibleNavGroups.map(group=><section className="qpn-sidebar-group" key={group.label}>
               <span className="qpn-sidebar-section-label">{group.label}</span>
               {group.items.map(item=><button type="button" key={item.id} className={`qpn-nav-link ${tab===item.id ? "is-active" : ""}`} aria-current={tab===item.id ? "page" : undefined} onClick={()=>navigateTab(item.id)}>
-                <QuickPayIcon name="dashboard-nav" placement={"dashboard-nav."+item.id} fallback={item.icon} size={17}/><span>{item.label}</span>{tab===item.id && <i className="qpn-nav-active-mark"/>}
+                <QuickPayIcon name="dashboard-nav" placement={"dashboard-nav."+item.id} fallback={iconFallbacks[item.id]} size={17}/><span>{item.label}</span>{tab===item.id && <i className="qpn-nav-active-mark"/>}
               </button>)}
             </section>)}
           </div>
