@@ -52,12 +52,17 @@ export async function PUT(request: Request) {
     const icons = validate(await request.json());
     const { data, error } = await auth.db.from("quickpay_site_content").select("content").eq("content_key","public_site").maybeSingle();
     if (error) throw error;
-    const previousContent = (data?.content || {}) as Record<string, unknown>;\n    const previousIcons = previousContent.iconSettings as { custom?: Array<{ id:string; url:string }> } | undefined;\n    const content = { ...previousContent, iconSettings: icons };
+    const previousContent = (data?.content || {}) as Record<string, unknown>;
+    const previousIcons = previousContent.iconSettings as { custom?: Array<{ id:string; url:string }> } | undefined;
+    const content = { ...previousContent, iconSettings: icons };
     const now = new Date().toISOString();
     const { error: saveError } = await auth.db.from("quickpay_site_content").upsert({ content_key:"public_site", content, updated_by:auth.user.id, updated_at:now }, { onConflict:"content_key" });
     if (saveError) throw saveError;
     const { error: auditError } = await auth.db.from("quickpay_developer_audit").insert({ actor_user_id:auth.user.id, action:"site_icons_updated", target:"icon_settings", details:{ customCount:icons.custom.length, globalCount:Object.keys(icons.globals).length, placementCount:Object.keys(icons.placements).length } });
     if (auditError) throw auditError;
+    const retained = new Set(icons.custom.map(item => item.id));
+    const removedPaths = (previousIcons?.custom || []).filter(item => !retained.has(item.id)).map(item => { const marker = "/quickpay-brand-assets/"; const at = item.url.indexOf(marker); return at >= 0 ? item.url.slice(at + marker.length) : ""; }).filter(Boolean);
+    if (removedPaths.length) await auth.db.storage.from("quickpay-brand-assets").remove(removedPaths);
     return NextResponse.json({ ok:true, icons, updatedAt:now });
   } catch (error) {
     return NextResponse.json({ error:error instanceof Error ? error.message : "Could not save icon settings." }, { status:400 });
