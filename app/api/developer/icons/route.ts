@@ -42,7 +42,8 @@ export async function GET(request: Request) {
   if (!auth.ok) return auth.error;
   const { data, error } = await auth.db.from("quickpay_site_content").select("content").eq("content_key","public_site").maybeSingle();
   if (error) return NextResponse.json({ error: "Icon settings are unavailable." }, { status: 503 });
-  return NextResponse.json({ icons: data?.content?.iconSettings || { globals: {}, placements: {}, custom: [] } });
+  const content = data?.content as Record<string, unknown> | null;
+  return NextResponse.json({ icons: content?.iconSettings || { globals: {}, placements: {}, custom: [] } });
 }
 export async function PUT(request: Request) {
   const auth = await getQuickPayDeveloper(request);
