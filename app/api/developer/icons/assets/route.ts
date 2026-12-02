@@ -13,7 +13,7 @@ export async function POST(request: Request) {
     let body: Buffer, mime: string, ext: string;
     if (file.type === "image/svg+xml" || file.name.toLowerCase().endsWith(".svg")) {
       const svg = await file.text();
-      if (svg.length > 512 * 1024 || !/<svg\b/i.test(svg) || /<\s*(script|foreignObject|iframe|image|use|audio|video)\b|\bon[a-z]+\s*=|javascript:|data:|https?:\/\/|xlink:href|\bhref\s*=/i.test(svg)) return NextResponse.json({ error:"This SVG contains unsupported or unsafe content. Upload a simple vector icon." }, { status:415 });
+      if (svg.length > 512 * 1024 || !/<svg\b/i.test(svg) || /<\s*(script|foreignObject|iframe|image|use|audio|video)\b|\bon[a-z]+\s*=|javascript:|data:|https?:\/\/|xlink:href|\bhref\s*=|url\s*\(|@import|<\s*style\b/i.test(svg)) return NextResponse.json({ error:"This SVG contains unsupported or unsafe content. Upload a simple vector icon." }, { status:415 });
       body = Buffer.from(svg, "utf8"); mime = "image/svg+xml"; ext = "svg";
     } else {
       const bytes = Buffer.from(await file.arrayBuffer());
