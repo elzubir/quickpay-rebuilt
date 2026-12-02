@@ -1,0 +1,84 @@
+/* QuickPay app-wide product polish for account, sign-in and public guidance pages. */
+:root{
+  --qp-ink:#1b3528;--qp-muted:#6c7d70;--qp-line:#e3ebe2;--qp-canvas:#f6f8f5;
+  --qp-surface:#fff;--qp-brand:#176b4d;--qp-brand-hover:#11583e;--qp-soft:#edf5ed;
+  --qp-focus:#4d8b5e;
+}
+.qpa-v3{
+  background:#f6f8f5!important;color:#1c3528!important;
+  font-family:"DM Sans",Inter,Arial,sans-serif!important;
+}
+.qpa-v3 .qpa-v3-header{
+  min-height:68px!important;border-color:#e4ebe3!important;
+  background:rgba(255,255,255,.96)!important;backdrop-filter:blur(14px)!important;
+}
+.qpa-v3 .qpa-v3-layout{
+  width:min(1190px,calc(100% - 52px))!important;
+  grid-template-columns:minmax(0,1fr) minmax(360px,.78fr)!important;
+  gap:clamp(28px,5vw,72px)!important;
+}
+.qpa-v3 .qpa-v3-story{
+  border:1px solid #194936!important;border-radius:18px!important;
+  background:linear-gradient(145deg,#123b2b 0%,#18553b 70%,#286849 100%)!important;
+  box-shadow:0 18px 44px rgba(19,57,35,.11)!important;
+}
+.qpa-v3 .qpa-v3-form-panel{
+  border:1px solid #e2e9e2!important;border-radius:14px!important;background:#fff!important;
+  box-shadow:0 10px 28px rgba(24,52,34,.045)!important;
+}
+.qpa-v3 .qpa-v3-form-heading h2{color:#1d3b29!important}
+.qpa-v3 .qpa-v3-form-heading p,.qpa-v3 .qpa-v3-help{color:#768477!important}
+.qpa-v3 .qpa-v3-field>span{color:#425747!important}
+.qpa-v3 .qpa-v3-input{
+  min-height:44px!important;border-color:#dfe8df!important;border-radius:8px!important;
+  background:#fff!important;color:#294433!important;
+}
+.qpa-v3 .qpa-v3-input:focus-within{border-color:#78a77e!important;box-shadow:0 0 0 3px rgba(80,139,91,.12)!important}
+.qpa-v3 .qpa-v3-submit{
+  min-height:44px!important;border-radius:8px!important;background:#176b4d!important;box-shadow:none!important;
+}
+.qpa-v3 .qpa-v3-submit:hover{background:#11583e!important}
+.qpa-v3 .qpa-v3-switch a,.qpa-v3 .qpa-v3-forgot{color:#31724a!important}
+.qpa-v3 .qpa-v3-alert{border-radius:8px!important}
+.qpa-v3 :where(button,a,input):focus-visible{outline:2px solid #4d8b5e!important;outline-offset:3px!important}
+.qpp-page{background:#f6f8f5!important;color:#1b3528!important}
+.qpp-topbar{background:#fff!important;border-color:#e4ebe3!important}
+.qpp-shell{background:transparent!important}
+.qpp-hero{border-radius:14px!important;box-shadow:0 8px 26px rgba(23,48,31,.045)!important}
+.qpp-summary-grid{gap:10px!important}
+.qpp-summary-card,.qpp-business-card,.qpp-panel{
+  border:1px solid #e2e9e2!important;border-radius:10px!important;background:#fff!important;box-shadow:none!important;
+}
+.qpp-account-menu{border-color:#e3ebe2!important;border-radius:10px!important;background:#fff!important}
+.qpp-account-nav a,.qpp-account-nav button{border-radius:7px!important}
+.qpp-account-nav .active{background:#edf5ed!important;color:#276441!important}
+.qpp-primary-button{background:#176b4d!important;border-color:#176b4d!important;border-radius:8px!important}
+.qpp-primary-button:hover{background:#11583e!important}
+.qpp-secondary-button{border-color:#dfe8df!important;border-radius:8px!important;background:#fff!important;color:#436047!important}
+.qpp-profile-fields input,.qpp-profile-fields select,.qpp-profile-fields textarea{
+  border-color:#dfe8df!important;border-radius:7px!important;background:#fff!important;
+}
+.qpi-shell{background:#f6f8f5!important;color:#1b3528!important}
+.qpi-nav-wrap{background:rgba(255,255,255,.96)!important;border-color:#e4ebe3!important}
+.qpi-hero{
+  border-color:#194936!important;border-radius:16px!important;
+  background:linear-gradient(145deg,#123b2b 0%,#18553b 70%,#286849 100%)!important;
+  box-shadow:0 14px 34px rgba(19,57,35,.09)!important;
+}
+.qpi-card{border-color:#e2e9e2!important;border-radius:10px!important;background:#fff!important;box-shadow:none!important}
+.qpi-note{border-radius:8px!important}
+.qpi-links a,.qpi-inline-link{color:#31724a!important}
+.qpa-reset-shell{background:#f6f8f5!important}
+.qpa-reset-card{border:1px solid #e2e9e2!important;border-radius:13px!important;box-shadow:0 12px 34px rgba(23,48,31,.06)!important}
+.qpa-reset-card .qpa-submit-button{background:#176b4d!important;border-radius:8px!important}
+:where(.qpa-v3,.qpp-page,.qpi-shell,.qpa-reset-shell) :where(button,a,input,select,textarea):focus-visible{
+  outline:2px solid #4d8b5e!important;outline-offset:3px!important;
+}
+@media(max-width:820px){
+  .qpa-v3 .qpa-v3-layout{width:calc(100% - 30px)!important;grid-template-columns:1fr!important;gap:20px!important}
+  .qpa-v3 .qpa-v3-story{min-height:0!important;padding:26px!important}
+  .qpp-layout{grid-template-columns:1fr!important}
+}
+@media(prefers-reduced-motion:reduce){
+  :where(.qpa-v3,.qpp-page,.qpi-shell,.qpa-reset-shell) *{animation:none!important;transition:none!important}
+}
