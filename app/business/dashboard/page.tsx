@@ -13,6 +13,7 @@ import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
 import { forgetBusinessSession, hasActiveTabSession, readJwtSessionId, rememberBusinessSession } from "@/lib/session-preferences";
 import RememberedDevices from "@/components/RememberedDevices";
 import QuickPayBrand from "@/components/QuickPayBrand";
+import QuickPayIcon from "@/components/QuickPayIcon";
 
 import "../business.css";
 import "./dashboard.css";
@@ -1654,7 +1655,7 @@ export default function BusinessDashboardPage() {
 
           <div className="qpn-sidebar-business">
             <span className="qpn-sidebar-business-mark">
-              {business?.logo_url ? <img src={business.logo_url} alt=""/> : <img src="/icons/quickpay-workspace.svg" alt="" width="20" height="20"/>}
+              {business?.logo_url ? <img src={business.logo_url} alt=""/> : <QuickPayIcon name="workspace" placement="business-dashboard.workspace-brand" fallback="PanelsTopLeft" size={20}/>}
             </span>
             <div>
               <small>ACTIVE BUSINESS</small>
@@ -1667,7 +1668,7 @@ export default function BusinessDashboardPage() {
             {visibleNavGroups.map(group=><section className="qpn-sidebar-group" key={group.label}>
               <span className="qpn-sidebar-section-label">{group.label}</span>
               {group.items.map(item=><button type="button" key={item.id} className={`qpn-nav-link ${tab===item.id ? "is-active" : ""}`} aria-current={tab===item.id ? "page" : undefined} onClick={()=>navigateTab(item.id)}>
-                <item.icon size={17}/><span>{item.label}</span>{tab===item.id && <i className="qpn-nav-active-mark"/>}
+                <QuickPayIcon name="dashboard-nav" placement={"dashboard-nav."+item.id} fallback={item.icon} size={17}/><span>{item.label}</span>{tab===item.id && <i className="qpn-nav-active-mark"/>}
               </button>)}
             </section>)}
           </div>
@@ -1689,7 +1690,7 @@ export default function BusinessDashboardPage() {
           {!business ? (
             <section className="qp-create-workspace qp-onboarding-workspace">
                 <div className="qp-onboarding-heading">
-                  <span className="qp-section-icon"><img src="/icons/quickpay-workspace.svg" alt="" width="24" height="24"/></span>
+                  <span className="qp-section-icon"><QuickPayIcon name="workspace" placement="business-dashboard.workspace-section" fallback="PanelsTopLeft" size={24}/></span>
                   <div><span className="qp-eyebrow"><span/> BUSINESS SETUP / 01</span><h1>Let’s set up your business properly.</h1><p>Build a complete business record now. These details help prepare your profile for a future payment-provider verification process.</p></div>
                 </div>
                 <div className="qp-onboarding-progress"><span style={{ width: "100%" }}/></div>
@@ -1732,7 +1733,7 @@ export default function BusinessDashboardPage() {
             <>
               <div className="qp-page-heading">
                 <div><h1>{tabs.find(item=>item.id===tab)?.label}</h1><p>{({overview:"Business at a glance.",tutorials:"Quick guides to common tasks.",payments:"Search and review payments.",disputes:"Review disputes and deadlines.",tap:"Contactless payments on mobile.",payouts:"Provider settlement activity.",links:"Create and manage payment links.",invoices:"Create and track invoices.",customers:"Customer payment history.",products:"Manage your catalogue.",team:"Manage staff and access.",qr:"Staff QR codes.",locations:"Manage business locations.",reports:"Payment performance.",activity:"Recent workspace changes.",settings:"Business profile and Stripe connection.",account:"Login and security."} as Record<TabId,string>)[tab]}</p></div>
-                <div className={"qp-status-chip "+(business.status==="active"?"ready":"setup")}><img src="/icons/quickpay-workspace.svg" alt="" width="15" height="15"/>{business.status==="active"?"Active workspace":"Setup in progress"}</div>
+                <div className={"qp-status-chip "+(business.status==="active"?"ready":"setup")}><QuickPayIcon name="workspace" placement="business-dashboard.workspace-status" fallback="PanelsTopLeft" size={15}/>{business.status==="active"?"Active workspace":"Setup in progress"}</div>
               </div>
 
               {tab==="overview" && <div className="qph-home">
