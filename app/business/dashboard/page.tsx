@@ -1677,7 +1677,6 @@ export default function BusinessDashboardPage() {
           <div className="qpn-navigation-meta">
             <a className="qpn-sidebar-footer-link" href="/business/profile" data-qp-transition><UserRound size={16}/><span>Personal account</span><ArrowUpRight size={13}/></a>
             <a className="qpn-sidebar-footer-link" href="/help"><CircleHelp size={16}/><span>Help centre</span><ArrowUpRight size={13}/></a>
-            {accountEmail.trim().toLowerCase()==="elzubirkuk@gmail.com" && <a className="qpn-dev-link" href="/developer"><ShieldCheck size={15}/> Website editor</a>}
             <div className="qpn-sidebar-version">QUICKPAY · BUSINESS WORKSPACE</div>
           </div>
         </div>
