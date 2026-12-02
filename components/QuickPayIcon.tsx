@@ -20,7 +20,7 @@ export function refreshQuickPayIcons() { cached = null; if (typeof window !== "u
 function resolveLucide(name?: string): LucideIcon | null {
   if (!name) return null;
   const candidate = (Lucide as unknown as Record<string, unknown>)[name];
-  return typeof candidate === "function" ? candidate as LucideIcon : null;
+  return candidate && (typeof candidate === "function" || typeof candidate === "object") ? candidate as LucideIcon : null;
 }
 export default function QuickPayIcon({ name, placement, fallback, size = 18, className, strokeWidth = 2 }: {
   name: string; placement?: string; fallback?: LucideIcon | string; size?: number; className?: string; strokeWidth?: number;
@@ -28,7 +28,7 @@ export default function QuickPayIcon({ name, placement, fallback, size = 18, cla
   const [settings, setSettings] = useState<IconSettings>(empty);
   useEffect(() => {
     let active = true;
-    const refresh = () => { cached = null; void loadSettings().then(value => { if (active) setSettings(value); }); };
+    const refresh = () => { void loadSettings().then(value => { if (active) setSettings(value); }); };
     void loadSettings().then(value => { if (active) setSettings(value); });
     window.addEventListener("quickpay-icons-updated", refresh);
     return () => { active = false; window.removeEventListener("quickpay-icons-updated", refresh); };
