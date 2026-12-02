@@ -7,7 +7,7 @@ export async function GET() {
     const db = supabaseAdmin();
     const { data, error } = await db.from("quickpay_site_content").select("content").eq("content_key", "public_site").maybeSingle();
     if (error) throw error;
-    const icons = data?.content?.iconSettings;
+    const content = data?.content as Record<string, unknown> | null;\n    const icons = content?.iconSettings;
     return NextResponse.json({ icons: icons && typeof icons === "object" ? icons : { globals: {}, placements: {}, custom: [] } }, {
       headers: { "Cache-Control": "no-store, max-age=0" }
     });
