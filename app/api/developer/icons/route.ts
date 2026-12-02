@@ -51,7 +51,7 @@ export async function PUT(request: Request) {
     const icons = validate(await request.json());
     const { data, error } = await auth.db.from("quickpay_site_content").select("content").eq("content_key","public_site").maybeSingle();
     if (error) throw error;
-    const content = { ...(data?.content || {}), iconSettings: icons };
+    const previousContent = (data?.content || {}) as Record<string, unknown>;\n    const previousIcons = previousContent.iconSettings as { custom?: Array<{ id:string; url:string }> } | undefined;\n    const content = { ...previousContent, iconSettings: icons };
     const now = new Date().toISOString();
     const { error: saveError } = await auth.db.from("quickpay_site_content").upsert({ content_key:"public_site", content, updated_by:auth.user.id, updated_at:now }, { onConflict:"content_key" });
     if (saveError) throw saveError;
