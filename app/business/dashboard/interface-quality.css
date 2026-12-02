@@ -1,0 +1,32 @@
+/* Dashboard refinement: simplify surface hierarchy without changing workflows. */
+.qp-dashboard-shell{
+  --qp-lime:#d6e7c4;
+  --qp-forest:#1d6047;
+  --qp-green:#2f7754;
+  --qp-paper:#f5f7f4;
+  --qp-line:#e1e8e1;
+}
+.qp-dashboard-shell .qp-dashboard-main{background:#f5f7f4}
+.qp-dashboard-shell .qp-dashboard-content{color:#1c3529}
+.qp-dashboard-shell .qp-panel,.qp-dashboard-shell .qph-card{
+  border-color:#e1e8e1;
+  box-shadow:0 5px 20px rgba(20,48,32,.035);
+}
+.qp-dashboard-shell .qp-page-heading h1{color:#173327;letter-spacing:-.045em}
+.qp-dashboard-shell .qp-page-heading p{color:#6b7b70}
+.qp-dashboard-shell .qp-side-nav button:focus-visible,
+.qp-dashboard-shell .qp-dashboard-content :where(a,button,input,select,textarea):focus-visible{
+  outline:3px solid #78a77d!important;
+  outline-offset:3px!important;
+}
+.qp-dashboard-shell .qp-side-nav button.active{
+  background:#dcebdc!important;
+  border-color:#cfdfd0!important;
+  color:#173e2c!important;
+  box-shadow:inset 3px 0 #56845a!important;
+}
+.qp-dashboard-shell .qp-side-nav button.active svg{color:#477b55!important}
+.qp-dashboard-shell .qp-side-nav button:hover{transform:none!important}
+@media(prefers-reduced-motion:reduce){
+  .qp-dashboard-shell .qp-dashboard-content,.qp-dashboard-shell .qp-panel,.qp-dashboard-shell .qph-card{animation:none!important}
+}
