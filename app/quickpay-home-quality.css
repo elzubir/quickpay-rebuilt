@@ -1,0 +1,60 @@
+/* QuickPay public homepage — coherent evergreen palette and deliberate motion. */
+.qp5{
+  --qp5-ink:#173327;
+  --qp5-muted:#68796f;
+  --qp5-line:#e2e9e2;
+  --qp5-green:#176b4d;
+  --qp5-green-dark:#102f22;
+  --qp5-green-soft:#eaf3eb;
+  background:#f7f8f5;
+  color:var(--qp5-ink);
+}
+.qp5-header{
+  position:sticky;
+  top:0;
+  z-index:50;
+  background:rgba(247,248,245,.94);
+  backdrop-filter:blur(16px) saturate(135%);
+  border-color:var(--qp5-line);
+}
+.qp5-header nav a,.qp5-header-actions>a:first-child{color:#596d61;transition:color .18s ease}
+.qp5-header nav a:hover,.qp5-header-actions>a:first-child:hover,.qp5-footer a:hover{color:#6b9557}
+.qp5-start,.qp5-primary{background:var(--qp5-green-dark);border:1px solid var(--qp5-green-dark);border-radius:9px;box-shadow:none;transition:background .18s ease,border-color .18s ease,transform .18s ease}
+.qp5-start:hover,.qp5-primary:hover{background:var(--qp5-green);border-color:var(--qp5-green);transform:translateY(-1px)}
+.qp5-hero h1 em,.qp5-product-heading h2 em,.qp5-flow-head h2 em,.qp5-workspace-head h2 em,.qp5-roadmap-copy h2 em{
+  background:none!important;
+  color:#628d55!important;
+  -webkit-text-fill-color:#628d55!important;
+}
+.qp5-window{transform:none;border-color:#dfe7df;border-radius:15px;box-shadow:0 22px 55px rgba(22,49,34,.11)}
+.qp5-float{animation:none!important;box-shadow:0 12px 32px rgba(22,49,34,.09);border:1px solid #e3eae2}
+.qp5-float svg,.qp5-product-card-head>div,.qp5-flow-symbol,.qp5-roadmap-points>div>svg{color:#477b55!important}
+.qp5-product-card,.qp5-bento-card{border-color:#e2e9e2;box-shadow:0 8px 28px rgba(22,49,34,.035)}
+.qp5-product-card:hover,.qp5-bento-card:hover{transform:translateY(-3px);box-shadow:0 16px 34px rgba(22,49,34,.075)}
+.qp5-roadmap-visual{background:linear-gradient(145deg,#102d21 0%,#174d38 68%,#286447 100%)}
+.qp5-roadmap-orbit{border-color:#ffffff20}
+.qp5-phone{border-color:#315744}
+.qp5-nfc{color:#8bb66d}
+.qp5-phone-status,.qp5-roadmap-copy .qp5-development{color:#315f42;background:#edf4e8}
+.qp5-development i{background:#73a05a}
+.qp5-roadmap-points,.qp5-roadmap-points>div{border-color:#dfe8df}
+.qp5-roadmap-copy>p{color:#68796f}
+.qp5-roadmap-points b{color:#294b38}
+.qp5-roadmap-points small{color:#788a7c}
+.qp5-roadmap-stamp{background:#dce9cd;color:#294431;box-shadow:0 10px 28px rgba(0,0,0,.18)}
+.qp5-cta{background:#edf4e9;border:1px solid #dce8d7}
+.qp5-cta>div>span{color:#57784f}
+.qp5-cta h2{color:#173327}
+.qp5-cta p{color:#66796b}
+.qp5-footer{background:#102d21;color:#eaf1e9}
+.qp5-footer p{color:#b9cbbd}
+.qp5-footer a{color:#dce9dc}
+.qp5-footer small{color:#a9bead}
+.qp5 :where(a,button):focus-visible{outline-color:#568b5c}
+.qp5 a,.qp5 button{scroll-margin-top:100px}
+@media(max-width:700px){
+  .qp5-header{position:relative;backdrop-filter:none}
+  .qp5-window{transform:none}
+  .qp5-float{display:none}
+  .qp5-hero h1{letter-spacing:-.045em}
+}
