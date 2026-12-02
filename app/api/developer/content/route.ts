@@ -89,7 +89,10 @@ export async function PUT(request: Request) {
   const auth = await getQuickPayDeveloper(request);
   if (!auth.ok) return auth.error;
   try {
-    const content = validate(await request.json());
+    const validated = validate(await request.json());
+    const { data: existing } = await auth.db.from("quickpay_site_content").select("content").eq("content_key","public_site").maybeSingle();
+    const existingContent = (existing?.content || {}) as Record<string, unknown>;
+    const content = { ...validated, ...(existingContent.iconSettings ? { iconSettings: existingContent.iconSettings } : {}) };
     const now = new Date().toISOString();
     const { error } = await auth.db.from("quickpay_site_content").upsert({ content_key: "public_site", content, updated_by: auth.user.id, updated_at: now }, { onConflict: "content_key" });
     if (error) throw error;
