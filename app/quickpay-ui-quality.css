@@ -1,0 +1,23 @@
+/* QuickPay interface foundations — restrained, accessible and consistent across the product. */
+:root{
+  --quickpay-ink:#173327;
+  --quickpay-muted:#68796f;
+  --quickpay-line:#e2e9e2;
+  --quickpay-canvas:#f6f8f5;
+  --quickpay-surface:#ffffff;
+  --quickpay-brand:#176b4d;
+  --quickpay-brand-hover:#11563d;
+  --quickpay-brand-soft:#eaf3eb;
+  --quickpay-accent:#b9d59e;
+  --quickpay-danger:#a6403b;
+}
+::selection{background:#cfe2c6;color:#173327}
+:where(a,button,input,select,textarea,[tabindex]):focus-visible{
+  outline:3px solid #478a61;
+  outline-offset:3px;
+}
+:where(button,input,select,textarea):disabled{cursor:not-allowed;opacity:.58}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto!important}
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
