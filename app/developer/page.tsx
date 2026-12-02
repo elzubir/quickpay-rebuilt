@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { ChangeEvent } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Check, ChevronDown, ExternalLink, ImagePlus, LoaderCircle, MessageSquare, Plus, Save, ShieldCheck, Trash2, UploadCloud, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ChevronDown, ExternalLink, Grid2X2, ImagePlus, LoaderCircle, MessageSquare, Pencil, Plus, Save, ShieldCheck, Trash2, UploadCloud, X } from "lucide-react";
 import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
 import DeveloperIconManager from "@/components/DeveloperIconManager";
 import "./developer.css";
