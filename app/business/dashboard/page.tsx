@@ -18,23 +18,13 @@ import QuickPayIcon from "@/components/QuickPayIcon";
 import "../business.css";
 import "./dashboard.css";
 import "./ux.css";
-import "./premium.css";
 import "./home-v3.css";
-import "./polish.css";
-import "./studio.css";
-import "./workspace-v4.css";
-import "./dashboard-redesign.css";
 import "./payment-first.css";
 import "./tutorials.css";
-import "./workspace-polish.css";
-import "./workspace-next.css";
-import "./workspace-refinement.css";
 import "./team-management.css";
 import "./reports.css";
-import "./workspace-motion-fix.css";
 import "./tap-to-pay.css";
-import "./workspace-official.css";
-import "./interface-quality.css";
+import "./workspace-next.css";
 import "./professional-ui.css";
 
 const QUICKPAY_BUILD_COMMIT = process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA || "";
@@ -1636,8 +1626,6 @@ export default function BusinessDashboardPage() {
           <button type="button" className="qpn-search-button" onClick={() => setCommandOpen(true)} aria-label="Search workspace sections">
             <Search size={16}/><span>Search</span><kbd>Ctrl K</kbd>
           </button>
-          <a className="qpn-profile-link" href="/business/home" data-qp-transition>All projects <ArrowUpRight size={13}/></a>
-          <a className="qpn-profile-link" href="/business/profile" data-qp-transition>My profile <ArrowUpRight size={13}/></a>
           <div className="qpn-user-pill">
             <span className="qpn-user-avatar">{(accountEmail || business?.name || "Q").trim().slice(0,1).toUpperCase()}</span>
             <span className="qpn-user-copy"><strong>{business?.roleName || business?.role || "owner"}</strong><small>{accountEmail || "QuickPay account"}</small></span>
@@ -1676,6 +1664,7 @@ export default function BusinessDashboardPage() {
           </div>
 
           <div className="qpn-navigation-meta">
+            <a className="qpn-sidebar-footer-link" href="/business/home" data-qp-transition><Store size={16}/><span>All projects</span><ArrowUpRight size={13}/></a>
             <a className="qpn-sidebar-footer-link" href="/business/profile" data-qp-transition><UserRound size={16}/><span>Personal account</span><ArrowUpRight size={13}/></a>
             <a className="qpn-sidebar-footer-link" href="/help"><CircleHelp size={16}/><span>Help centre</span><ArrowUpRight size={13}/></a>
             <div className="qpn-sidebar-version">QUICKPAY · BUSINESS WORKSPACE</div>
@@ -1739,8 +1728,7 @@ export default function BusinessDashboardPage() {
 
               {tab==="overview" && <div className="qph-home">
                 <div className="qph-dashboard-customise">
-                  <div><span>YOUR WORKSPACE</span><strong>Make this overview yours</strong><small>Your layout is saved in this browser for this business.</small></div>
-                  <button type="button" className="qph-customise-trigger" aria-expanded={dashboardCustomisationOpen} onClick={()=>setDashboardCustomisationOpen(open=>!open)}><Settings2 size={15}/>{dashboardCustomisationOpen?"Close customisation":"Customise dashboard"}</button>
+                  <button type="button" className="qph-customise-trigger" aria-expanded={dashboardCustomisationOpen} onClick={()=>setDashboardCustomisationOpen(open=>!open)}><Settings2 size={15}/>{dashboardCustomisationOpen?"Close layout":"Customise overview"}</button>
                 </div>
                 {dashboardCustomisationOpen && <section className="qph-customise-panel" aria-label="Customise dashboard widgets">
                   <div className="qph-customise-panel-heading"><div><strong>Dashboard layout</strong><p>Show, hide or reorder the sections in your overview.</p></div><button type="button" onClick={()=>saveDashboardLayout(defaultDashboardWidgets,{welcome:true,shortcuts:true,metrics:true,performance:true,activity:true})}>Reset layout</button></div>
