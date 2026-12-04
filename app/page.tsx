@@ -1,6 +1,7 @@
 import {ArrowRight,ArrowUpRight,Activity,Building2,Check,LockKeyhole,QrCode,Receipt,Smartphone,Users,WalletCards} from "lucide-react";
 import QuickPayBrand from "@/components/QuickPayBrand"; import QuickPayIcon from "@/components/QuickPayIcon"; import type { CSSProperties } from "react"; import {getPublicSiteContent} from "@/lib/public-site-content";
-import "./home-editor.css"; import "./home.css"; import "./quickpay-home-redesign.css"; import "./quickpay-home-v4.css"; import "./quickpay-home-layout-v5.css"; import "./quickpay-home-quality.css";
+import "./quickpay-home-layout-v5.css";
+import "./quickpay-home-quality.css";
 const qrPattern="1111111001001011111111001011010100101110111010010101001000111111101000101111111001101010010110101011000100110110101001110001110001100101011010011101111001011011111111111011000100110110001001111111101100100010010001000111111101110101010010011111111";
 function Qr(){return <div className="qp5-qr">{qrPattern.slice(0,49).split("").map((c,i)=><i className={c==="1"?"on":""} key={i}/>)}</div>}
 export const dynamic="force-dynamic";
